@@ -30,3 +30,6 @@ flutter_*.log
 android/key.properties
 *.jks
 *.keystore
+
+# 本地构建产物
+dist/
