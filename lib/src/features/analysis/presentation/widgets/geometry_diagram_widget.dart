@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 
 class GeometryDiagramWidget extends StatefulWidget {
   const GeometryDiagramWidget({
@@ -33,6 +34,14 @@ class _GeometryDiagramWidgetState extends State<GeometryDiagramWidget>
     _animation =
         CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _diagram = _GeometryDiagram.tryFromJson(widget.diagramData);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 墨水屏不做 800ms 的辅助线渐显：只留一帧，避免整块重绘。
+    _animController.duration =
+        isEinkMode(context) ? Duration.zero : const Duration(milliseconds: 800);
   }
 
   @override
@@ -79,6 +88,7 @@ class _GeometryDiagramWidgetState extends State<GeometryDiagramWidget>
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: colorScheme.outlineVariant,
+              width: isEinkMode(context) ? 1.5 : 1,
             ),
           ),
           child: AspectRatio(

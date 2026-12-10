@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/katex_math_view.dart';
 
@@ -36,9 +37,14 @@ class MathContentView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = content.trim();
-    final ts = (style ?? DefaultTextStyle.of(context).style).copyWith(
+    final base = style ?? DefaultTextStyle.of(context).style;
+    // 墨水屏：字号 +1.5、字重 w500，公式的分数线/根号在 300ppi 灰阶上才不会断线；
+    // 且不走 KaTeX WebView（每条公式一个 WebView，翻页/滚动都要重新合成）。
+    final eink = isEinkMode(context);
+    final ts = base.copyWith(
       color: color,
-      fontWeight: fontWeight,
+      fontWeight: eink ? FontWeight.w500 : fontWeight,
+      fontSize: eink ? (base.fontSize ?? 15.0) + 1.5 : null,
     );
 
     if (trimmed.isEmpty) {
@@ -63,7 +69,7 @@ class MathContentView extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: _parseDisplay(norm)
-            .map((b) => _buildBlock(b, ts))
+            .map((b) => _buildBlock(b, ts, eink))
             .toList(),
       );
     } catch (_) {
@@ -73,11 +79,11 @@ class MathContentView extends StatelessWidget {
 
   // ── Rendering ──
 
-  Widget _buildBlock(_Span b, TextStyle ts) {
+  Widget _buildBlock(_Span b, TextStyle ts, bool eink) {
     if (b.math) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: _renderMath(b.text, ts, display: true),
+        child: _renderMath(b.text, ts, display: true, eink: eink),
       );
     }
     final segs = _parseInline(b.text);
@@ -89,14 +95,15 @@ class MathContentView extends StatelessWidget {
         runSpacing: 4,
         children: segs
             .map((s) => s.math
-                ? _renderMath(s.text, ts)
+                ? _renderMath(s.text, ts, eink: eink)
                 : Text(s.text, style: ts))
             .toList(),
       ),
     );
   }
 
-  Widget _renderMath(String raw, TextStyle ts, {bool display = false}) {
+  Widget _renderMath(String raw, TextStyle ts,
+      {bool display = false, bool eink = false}) {
     final tex = _cleanTex(raw);
     final ms = display || _isDisplayTex(tex)
         ? MathStyle.display
@@ -106,16 +113,16 @@ class MathContentView extends StatelessWidget {
         tex.trim(),
         mathStyle: ms,
         textStyle: ts,
-        onErrorFallback: (_) => _katexFallback(tex, ts),
+        onErrorFallback: (_) => _katexFallback(tex, ts, eink),
       );
     } catch (_) {
-      return _katexFallback(tex, ts);
+      return _katexFallback(tex, ts, eink);
     }
   }
 
-  Widget _katexFallback(String tex, TextStyle ts) {
+  Widget _katexFallback(String tex, TextStyle ts, bool eink) {
     final plain = Text(_toReadable(tex), style: ts);
-    if (!KatexMathView.enabled) return plain;
+    if (eink || !KatexMathView.enabled) return plain;
     return KatexMathView(tex, fallback: plain);
   }
 

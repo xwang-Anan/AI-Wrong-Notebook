@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 
 class QuestionTextCorrectionScreen extends ConsumerStatefulWidget {
@@ -77,6 +78,8 @@ class _QuestionTextCorrectionScreenState
                           child: Image.file(
                             File(record.imagePath),
                             width: double.infinity,
+                            cacheWidth: 900,
+                            filterQuality: FilterQuality.medium,
                             fit: BoxFit.contain,
                           ),
                         ),
@@ -174,17 +177,24 @@ class _QuestionTextCorrectionScreenState
   }
 
   void _showFullImage(BuildContext context, String imagePath) {
+    final eink = isEinkMode(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
+            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+            foregroundColor: eink ? const Color(0xFF111111) : Colors.white,
             title: const Text('原图'),
           ),
           body: Center(
-            child: InteractiveViewer(child: Image.file(File(imagePath))),
+            child: InteractiveViewer(
+              child: Image.file(
+                File(imagePath),
+                cacheWidth: 1600,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
           ),
         ),
       ),

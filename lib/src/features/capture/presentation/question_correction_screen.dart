@@ -29,7 +29,12 @@ class QuestionCorrectionScreen extends ConsumerWidget {
                     child: InteractiveViewer(
                       minScale: 0.5,
                       maxScale: 4.0,
-                      child: Image.file(File(imagePath), fit: BoxFit.contain),
+                      child: Image.file(
+                        File(imagePath),
+                        cacheWidth: 1600,
+                        filterQuality: FilterQuality.medium,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   )
                 : Center(

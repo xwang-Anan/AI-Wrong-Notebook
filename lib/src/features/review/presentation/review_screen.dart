@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
@@ -15,6 +16,7 @@ class ReviewScreen extends ConsumerWidget {
     final questionsAsync = ref.watch(questionListProvider);
     final batchGroups = ref.watch(questionBatchGroupsProvider).valueOrNull;
     final colorScheme = Theme.of(context).colorScheme;
+    final eink = isEinkMode(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('复习')),
@@ -38,57 +40,81 @@ class ReviewScreen extends ConsumerWidget {
                   mastered: mastered.length,
                 ),
                 const SizedBox(height: 20),
-                Container(
-                  height: 40,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: colorScheme.outlineVariant),
+                // 墨水屏：两个列表直接平铺，不用 TabBar/TabBarView 的横滑与切换动画，
+                // 也避免「外层 ListView + 内层 ListView」的双层滚动。
+                if (eink) ...<Widget>[
+                  _EinkSectionHeader(title: '待复习 ${pending.length}'),
+                  const SizedBox(height: 8),
+                  _ReviewQuestionList(
+                    questions: pending,
+                    emptyMessage: '暂无待复习错题',
+                    batchGroups: batchGroups,
+                    ref: ref,
+                    shrinkWrap: true,
                   ),
-                  child: TabBar(
-                    dividerColor: Colors.transparent,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicator: BoxDecoration(
-                      color: colorScheme.primary,
+                  const SizedBox(height: 24),
+                  _EinkSectionHeader(title: '已掌握 ${mastered.length}'),
+                  const SizedBox(height: 8),
+                  _ReviewQuestionList(
+                    questions: mastered,
+                    emptyMessage: '暂无已掌握错题',
+                    batchGroups: batchGroups,
+                    ref: ref,
+                    shrinkWrap: true,
+                  ),
+                ] else ...<Widget>[
+                  Container(
+                    height: 40,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
                       borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: colorScheme.outlineVariant),
                     ),
-                    labelColor: colorScheme.onPrimary,
-                    unselectedLabelColor: colorScheme.onSurfaceVariant,
-                    labelStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    tabs: <Widget>[
-                      Tab(text: '待复习 ${pending.length}'),
-                      Tab(text: '已掌握 ${mastered.length}'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 420,
-                  child: TabBarView(
-                    children: <Widget>[
-                      _ReviewQuestionList(
-                        questions: pending,
-                        emptyMessage: '暂无待复习错题',
-                        batchGroups: batchGroups,
-                        ref: ref,
+                    child: TabBar(
+                      dividerColor: Colors.transparent,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicator: BoxDecoration(
+                        color: colorScheme.primary,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      _ReviewQuestionList(
-                        questions: mastered,
-                        emptyMessage: '暂无已掌握错题',
-                        batchGroups: batchGroups,
-                        ref: ref,
+                      labelColor: colorScheme.onPrimary,
+                      unselectedLabelColor: colorScheme.onSurfaceVariant,
+                      labelStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
+                      unselectedLabelStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      tabs: <Widget>[
+                        Tab(text: '待复习 ${pending.length}'),
+                        Tab(text: '已掌握 ${mastered.length}'),
+                      ],
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 420,
+                    child: TabBarView(
+                      children: <Widget>[
+                        _ReviewQuestionList(
+                          questions: pending,
+                          emptyMessage: '暂无待复习错题',
+                          batchGroups: batchGroups,
+                          ref: ref,
+                        ),
+                        _ReviewQuestionList(
+                          questions: mastered,
+                          emptyMessage: '暂无已掌握错题',
+                          batchGroups: batchGroups,
+                          ref: ref,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 GestureDetector(
                   onTap: () => context.go('/review/history'),
@@ -243,18 +269,45 @@ class _EmptyCard extends StatelessWidget {
   }
 }
 
+/// 墨水屏模式下的分组标题：粗体 + 底部粗分隔线，代替 TabBar 的胶囊切换。
+class _EinkSectionHeader extends StatelessWidget {
+  const _EinkSectionHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.only(bottom: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Colors.black, width: 1.5)),
+      ),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: Colors.black,
+        ),
+      ),
+    );
+  }
+}
+
 class _ReviewQuestionList extends StatelessWidget {
   const _ReviewQuestionList({
     required this.questions,
     required this.emptyMessage,
     required this.batchGroups,
     required this.ref,
+    this.shrinkWrap = false,
   });
 
   final List<QuestionRecord> questions;
   final String emptyMessage;
   final Map<String, QuestionBatchGroup>? batchGroups;
   final WidgetRef ref;
+  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +315,8 @@ class _ReviewQuestionList extends StatelessWidget {
 
     return ListView(
       padding: EdgeInsets.zero,
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       children: questions
           .map((q) => _ReviewCard(
                 question: q,

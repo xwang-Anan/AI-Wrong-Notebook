@@ -27,12 +27,19 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
   bool _showApiKey = false;
   _ConnectionStatus? _connectionStatus;
 
+  /// DeepSeek 思考模式开关与推理强度（仅对支持思考模式的服务商生效）。
+  bool _thinkingEnabled = true;
+  String _reasoningEffort = 'high';
+
   @override
   void initState() {
     super.initState();
-    _urlController = TextEditingController(text: _selectedPreset!.baseUrl);
-    _modelController = TextEditingController();
+    _urlController =
+        TextEditingController(text: _selectedPreset?.baseUrl ?? '');
+    _modelController =
+        TextEditingController(text: _selectedPreset?.defaultModel ?? '');
     _apiKeyController = TextEditingController();
+    _thinkingEnabled = _selectedPreset?.supportsThinking ?? false;
   }
 
   @override
@@ -55,16 +62,28 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
 
     setState(() {
       _loaded = true;
-      if (config == null) return;
+      if (config == null) {
+        // 全新安装：默认填入当前预设的推荐模型，用户只需粘贴 Key。
+        if (_modelController.text.trim().isEmpty) {
+          _modelController.text = _selectedPreset?.defaultModel ?? '';
+        }
+        _thinkingEnabled = _selectedPreset?.supportsThinking ?? false;
+        return;
+      }
       _selectedPreset = AiProviderPreset.fromConfig(config);
       _urlController.text = config.baseUrl;
       _modelController.text = config.model;
       _apiKeyController.text = config.apiKey;
+      _thinkingEnabled = config.thinkingEnabled ??
+          (_selectedPreset?.supportsThinking ?? false);
+      _reasoningEffort = config.reasoningEffort ?? 'high';
       if (config.model.trim().isNotEmpty) {
         _availableModels = <String>[config.model.trim()];
       }
     });
   }
+
+  bool get _supportsThinking => _selectedPreset?.supportsThinking ?? false;
 
   AiProviderConfig _buildConfig() {
     final preset = _selectedPreset;
@@ -74,6 +93,9 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
       baseUrl: _urlController.text.trim(),
       model: _modelController.text.trim(),
       apiKey: _apiKeyController.text.trim(),
+      thinkingEnabled: _supportsThinking ? _thinkingEnabled : null,
+      reasoningEffort:
+          _supportsThinking && _thinkingEnabled ? _reasoningEffort : null,
     );
   }
 
@@ -141,9 +163,14 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
       _selectedPreset = selected;
       _urlController.text = selected?.baseUrl ?? '';
       _apiKeyController.clear();
-      _modelController.clear();
+      if (selected != null && selected.defaultModel.isNotEmpty) {
+        _modelController.text = selected.defaultModel;
+      } else {
+        _modelController.clear();
+      }
       _availableModels = const <String>[];
       _connectionStatus = null;
+      _thinkingEnabled = selected?.supportsThinking ?? false;
     });
   }
 
@@ -299,10 +326,12 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           key: const Key('provider-config-scroll'),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: <Widget>[
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
             _ConfigurationSurface(
               child: InkWell(
                 key: const Key('provider-selector'),
@@ -363,7 +392,7 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
             Text(
               _selectedPreset == null
                   ? '自定义服务需要支持 OpenAI 兼容的图片输入。'
-                  : '创建 API Key 时请选择 codex 分组。',
+                  : _selectedPreset!.keyHint,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -444,6 +473,79 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
               ],
             ),
             const SizedBox(height: 16),
+            if (_supportsThinking) ...<Widget>[
+              Text('生成参数', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              _ConfigurationSurface(
+                child: Column(
+                  children: <Widget>[
+                    SwitchListTile(
+                      key: const Key('thinking-mode-switch'),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 16),
+                      secondary: const _LeadingIcon(
+                        icon: CupertinoIcons.lightbulb,
+                        color: Color(0xFFB45309),
+                        background: Color(0xFFFFFBEB),
+                      ),
+                      title: const Text('思考模式'),
+                      subtitle: const Text(
+                        '先推理再作答，数学、物理题的正确率更高；代价是每次请求更慢、消耗更多 token。'
+                        '批量识别题目图片时建议关闭。',
+                      ),
+                      value: _thinkingEnabled,
+                      onChanged: (value) => setState(() {
+                        _thinkingEnabled = value;
+                        _connectionStatus = null;
+                      }),
+                    ),
+                    if (_thinkingEnabled) ...<Widget>[
+                      Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: colorScheme.outlineVariant,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text('推理强度', style: theme.textTheme.titleSmall),
+                            const SizedBox(height: 8),
+                            SegmentedButton<String>(
+                              key: const Key('reasoning-effort-selector'),
+                              segments: const <ButtonSegment<String>>[
+                                ButtonSegment<String>(
+                                    value: 'low', label: Text('快速')),
+                                ButtonSegment<String>(
+                                    value: 'high', label: Text('标准')),
+                                ButtonSegment<String>(
+                                    value: 'max', label: Text('更稳')),
+                              ],
+                              selected: <String>{_reasoningEffort},
+                              onSelectionChanged: (selection) {
+                                if (selection.isEmpty) return;
+                                setState(
+                                    () => _reasoningEffort = selection.first);
+                              },
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '强度越高越准确、也越慢；日常解析建议保持「标准」。',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             _ConfigurationSurface(
               child: Column(
                 children: <Widget>[
@@ -456,7 +558,12 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
                     ),
                     title: const Text('模型'),
                     subtitle: Text(
-                      selectedModel.isEmpty ? '粘贴 Key 后获取可用模型' : selectedModel,
+                      selectedModel.isNotEmpty
+                          ? selectedModel
+                          : (_selectedPreset?.exampleModels.isNotEmpty ?? false)
+                              ? '粘贴 Key 后获取可用模型，例如 '
+                                  '${_selectedPreset!.exampleModels.first}'
+                              : '粘贴 Key 后获取可用模型',
                     ),
                     trailing: _availableModels.isEmpty
                         ? null
@@ -535,7 +642,8 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

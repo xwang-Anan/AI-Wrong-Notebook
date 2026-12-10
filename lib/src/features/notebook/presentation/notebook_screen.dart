@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
@@ -318,6 +319,7 @@ class _QuestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final eink = isEinkMode(context);
     final masteryColor = _masteryColor(context, question.masteryLevel);
     final aiTags = question.aiTags ?? <String>[];
     final customTags = question.customTags ?? <String>[];
@@ -354,14 +356,10 @@ class _QuestionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colorScheme.outlineVariant),
-                boxShadow: [
-                  BoxShadow(
-                      color:
-                          Colors.black.withValues(alpha: isDark ? 0.12 : 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2))
-                ],
+                border: Border.all(
+                  color: colorScheme.outlineVariant,
+                  width: eink ? 1.5 : 1,
+                ),
               ),
               child: Row(
                 children: <Widget>[
@@ -369,33 +367,31 @@ class _QuestionCard extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: question.subject.color.withValues(alpha: 0.1),
+                      color: eink
+                          ? colorScheme.surface
+                          : question.subject.color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(22),
+                      border: eink
+                          ? Border.all(
+                              color: question.subject.color, width: 1.5)
+                          : null,
                     ),
-                    child: Hero(
-                      tag: 'subject_icon_${question.id}',
-                      child: Icon(question.subject.icon,
-                          size: 20, color: question.subject.color),
-                    ),
+                    // 墨水屏：去掉 Hero 与半透明底色，改为白底彩色描边图标。
+                    child: Icon(question.subject.icon,
+                        size: 20, color: question.subject.color),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Hero(
-                          tag: 'question_text_${question.id}',
-                          child: Material(
-                            color: Colors.transparent,
-                            child: MathContentView(
-                              question.correctedText,
-                              contentFormat: question.contentFormat,
-                              mode: MathContentViewMode.compact,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w500, fontSize: 14),
-                            ),
-                          ),
+                        MathContentView(
+                          question.correctedText,
+                          contentFormat: question.contentFormat,
+                          mode: MathContentViewMode.compact,
+                          maxLines: 1,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w500, fontSize: 15),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -403,22 +399,31 @@ class _QuestionCard extends StatelessWidget {
                             Text(
                               '${question.subject.label} · ${_formatDate(question.createdAt)}',
                               style: TextStyle(
-                                  fontSize: 12, color: question.subject.color),
+                                  fontSize: 13,
+                                  color: eink
+                                      ? colorScheme.onSurface
+                                      : question.subject.color),
                             ),
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: masteryColor.withValues(alpha: 0.1),
+                                color: eink
+                                    ? colorScheme.surface
+                                    : masteryColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
+                                border: eink
+                                    ? Border.all(
+                                        color: masteryColor, width: 1.5)
+                                    : null,
                               ),
                               child: Text(
                                 _masteryLabel(question.masteryLevel),
                                 style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 13,
                                     color: masteryColor,
-                                    fontWeight: FontWeight.w500),
+                                    fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -428,7 +433,7 @@ class _QuestionCard extends StatelessWidget {
                           Text(
                             _batchLabel(question)!,
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: colorScheme.onSurfaceVariant),
                           ),
                         ],
@@ -441,13 +446,15 @@ class _QuestionCard extends StatelessWidget {
                             children: allTags.take(5).map((tag) {
                               final isAiTag = aiTags.contains(tag);
                               final tagColor = isAiTag
-                                  ? const Color(0xFFD97706)
+                                  ? const Color(0xFFB45309)
                                   : const Color(0xFF4F46E5);
-                              final tagBackground = isDark
-                                  ? tagColor.withValues(alpha: 0.14)
-                                  : isAiTag
-                                      ? const Color(0xFFFFF7ED)
-                                      : const Color(0xFFEEF2FF);
+                              final tagBackground = eink
+                                  ? colorScheme.surface
+                                  : isDark
+                                      ? tagColor.withValues(alpha: 0.14)
+                                      : isAiTag
+                                          ? const Color(0xFFFFF7ED)
+                                          : const Color(0xFFEEF2FF);
                               return GestureDetector(
                                 onTap: () => onKnowledgePointTap(tag),
                                 child: Container(
@@ -457,20 +464,25 @@ class _QuestionCard extends StatelessWidget {
                                     color: tagBackground,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
-                                      color: isDark
-                                          ? tagColor.withValues(alpha: 0.22)
-                                          : colorScheme.outlineVariant
-                                              .withValues(alpha: 0.5),
+                                      color: eink
+                                          ? tagColor
+                                          : isDark
+                                              ? tagColor.withValues(alpha: 0.22)
+                                              : colorScheme.outlineVariant
+                                                  .withValues(alpha: 0.5),
+                                      width: eink ? 1.5 : 1,
                                     ),
                                   ),
                                   child: MathContentView(
                                     tag,
                                     mode: MathContentViewMode.compact,
                                     style: TextStyle(
-                                      fontSize: 10,
-                                      color: isDark
+                                      fontSize: 13,
+                                      color: eink
                                           ? colorScheme.onSurface
-                                          : tagColor,
+                                          : isDark
+                                              ? colorScheme.onSurface
+                                              : tagColor,
                                     ),
                                   ),
                                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 
 class ErrorView extends StatelessWidget {
   const ErrorView({
@@ -29,10 +30,15 @@ class ErrorView extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: isDark
-                    ? orange.withValues(alpha: 0.16)
-                    : const Color(0xFFFFF7ED),
+                color: isEinkMode(context)
+                    ? colorScheme.surface
+                    : isDark
+                        ? orange.withValues(alpha: 0.16)
+                        : const Color(0xFFFFF7ED),
                 borderRadius: BorderRadius.circular(32),
+                border: isEinkMode(context)
+                    ? Border.all(color: orange, width: 1.5)
+                    : null,
               ),
               child: Icon(
                 icon ?? CupertinoIcons.exclamationmark_circle,
@@ -44,7 +50,11 @@ class ErrorView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: colorScheme.onSurface,
+              ),
             ),
             if (onRetry != null) ...<Widget>[
               const SizedBox(height: 20),
@@ -90,18 +100,24 @@ class EmptyView extends StatelessWidget {
             Icon(
               icon ?? CupertinoIcons.question,
               size: 64,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+              // 墨水屏不用 45% 透明灰：在灰阶下几乎看不见。
+              color: isEinkMode(context)
+                  ? colorScheme.onSurfaceVariant
+                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
             ),
             const SizedBox(height: 16),
             Text(message,
                 style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             if (description != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 description!,
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 12, color: colorScheme.onSurfaceVariant),
+                    fontSize: 14,
+                    height: 1.5,
+                    color: colorScheme.onSurfaceVariant),
               ),
             ],
             if (action != null && actionLabel != null) ...<Widget>[
@@ -132,20 +148,29 @@ class LoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final eink = isEinkMode(context);
 
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 48, color: colorScheme.primary),
+            Icon(icon,
+                size: 48,
+                color: eink ? colorScheme.onSurface : colorScheme.primary),
             const SizedBox(height: 16),
           ],
-          const CircularProgressIndicator(),
-          const SizedBox(height: 16),
+          // 墨水屏不画旋转进度圈：每帧重绘会在整块区域留下残影。
+          if (!eink) ...[
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+          ] else
+            const SizedBox(height: 4),
           Text(message,
-              style:
-                  TextStyle(fontSize: 14, color: colorScheme.onSurfaceVariant)),
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.5,
+                  color: colorScheme.onSurfaceVariant)),
         ],
       ),
     );

@@ -22,3 +22,11 @@ pubspec.lock
 .vercel/
 codex-patches/
 flutter_*.log
+
+# Local toolchain (Flutter/Android SDK, caches) - machine specific
+.toolchain/
+
+# Signing secrets
+android/key.properties
+*.jks
+*.keystore

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
@@ -297,6 +298,8 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                                 File(record.imagePath),
                                 width: double.infinity,
                                 height: 120,
+                                cacheWidth: 720,
+                                filterQuality: FilterQuality.medium,
                                 fit: BoxFit.contain,
                               ),
                             ),
@@ -835,18 +838,24 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
   }
 
   void _showFullImage(BuildContext context, String imagePath) {
+    final eink = isEinkMode(context);
+    final fg = eink ? const Color(0xFF111111) : Colors.white;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
+            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+            foregroundColor: fg,
             title: const Text('原图'),
           ),
           body: Center(
             child: InteractiveViewer(
-              child: Image.file(File(imagePath)),
+              child: Image.file(
+                File(imagePath),
+                cacheWidth: 1600,
+                filterQuality: FilterQuality.medium,
+              ),
             ),
           ),
         ),

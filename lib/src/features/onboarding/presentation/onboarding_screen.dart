@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -73,6 +74,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: PageView.builder(
                 controller: _controller,
                 itemCount: _pages.length,
+                // 墨水屏：禁止手指横滑翻页，保留按钮翻页，避免大块内容滑动重绘。
+                physics: isEinkMode(context)
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
                 onPageChanged: (i) => setState(() => _currentPage = i),
                 itemBuilder: (_, i) => _pages[i],
               ),
@@ -86,7 +91,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     (i) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: isEinkMode(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 200),
                             width: _currentPage == i ? 20 : 8,
                             height: 8,
                             decoration: BoxDecoration(
@@ -105,7 +112,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: FilledButton(
                 onPressed: _currentPage < _pages.length - 1
                     ? () => _controller.nextPage(
-                        duration: const Duration(milliseconds: 300),
+                        duration: isEinkMode(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 300),
                         curve: Curves.easeInOut)
                     : _finish,
                 style: FilledButton.styleFrom(

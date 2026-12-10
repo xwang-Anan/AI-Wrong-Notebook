@@ -369,16 +369,22 @@ class AiAnalysisService {
         );
       } else {
         debugPrint('[AiAnalysisService] Testing default OpenAI endpoint');
-        await dio.post('/chat/completions', data: <String, dynamic>{
-          'model': config.model,
-          'messages': [
-            {
-              'role': 'user',
-              'content': _visionProbeContent(),
-            },
-          ],
-          'max_tokens': 8,
-        });
+        // 探测请求不开启思考模式：8 个 token 的预算下思考模型会直接回空内容。
+        final payload = _applyProviderOptions(
+          <String, dynamic>{
+            'model': config.model,
+            'messages': [
+              {
+                'role': 'user',
+                'content': _visionProbeContent(),
+              },
+            ],
+            'max_tokens': 8,
+          },
+          config,
+          allowThinking: false,
+        );
+        await dio.post('/chat/completions', data: payload);
       }
 
       debugPrint('[AiAnalysisService] Connection test passed (HTTP 200)');
@@ -1711,6 +1717,16 @@ class AiAnalysisService {
           buffer.write(
               ': ${body.length > 100 ? '${body.substring(0, 100)}...' : body}');
         }
+        final hint = switch (status) {
+          401 || 403 => 'API Key 无效、已过期或无权限，请重新复制',
+          402 => '账户余额不足，请前往服务商充值',
+          429 => '请求过于频繁或超出配额，请稍后再试',
+          500 || 502 || 503 || 504 => '服务商繁忙，请稍后重试',
+          _ => null,
+        };
+        if (hint != null) {
+          buffer.write('；$hint');
+        }
       } else if (e.message != null) {
         buffer.write(': ${e.message}');
       }
@@ -1991,25 +2007,78 @@ class AiAnalysisService {
     double temperature = 0.7,
   }) async {
     final dio = _createClient(config);
-    final response =
-        await _retryPost(dio, '/chat/completions', data: <String, dynamic>{
-      'model': config.model,
-      'messages': <Map<String, String>>[
-        <String, String>{'role': 'system', 'content': systemPrompt},
-        <String, String>{'role': 'user', 'content': prompt},
-      ],
-      'temperature': temperature,
-      'max_tokens': maxTokens,
-    });
+    final payload = _applyProviderOptions(
+      <String, dynamic>{
+        'model': config.model,
+        'messages': <Map<String, String>>[
+          <String, String>{'role': 'system', 'content': systemPrompt},
+          <String, String>{'role': 'user', 'content': prompt},
+        ],
+        'temperature': temperature,
+        'max_tokens': maxTokens,
+      },
+      config,
+    );
+    final response = await _retryPost(dio, '/chat/completions', data: payload);
 
     return _extractContentFromResponse(response);
   }
 
-  bool _usesOpenAiCompatibleChat(AiProviderConfig config) {
+  /// 当前服务商是否为 DeepSeek 官方 API。
+  bool isDeepSeekProvider(AiProviderConfig config) {
     final baseUrl = config.baseUrl.toLowerCase();
+    return config.id.toLowerCase() == 'deepseek' ||
+        baseUrl.contains('deepseek');
+  }
+
+  /// 给请求体附加服务商专有参数。
+  ///
+  /// DeepSeek 官方 API 与 OpenAI 兼容，但思考模式（thinking）是它独有的：
+  /// * 默认开启，`temperature` 等采样参数不生效；
+  /// * 开启后回答会先消耗推理 token，输出预算太小会导致正文被截断，
+  ///   因此这里保证至少 8192 的输出预算；
+  /// * 图片识别等低延迟场景可以显式关闭（`allowThinking: false`）。
+  Map<String, dynamic> _applyProviderOptions(
+    Map<String, dynamic> payload,
+    AiProviderConfig config, {
+    bool allowThinking = true,
+  }) {
+    if (!isDeepSeekProvider(config)) return payload;
+
+    final thinkingEnabled = allowThinking && (config.thinkingEnabled ?? true);
+    if (!thinkingEnabled) {
+      payload['thinking'] = <String, dynamic>{'type': 'disabled'};
+      return payload;
+    }
+
+    payload['thinking'] = <String, dynamic>{'type': 'enabled'};
+    final effort = config.reasoningEffort;
+    payload['reasoning_effort'] =
+        (effort != null && effort.isNotEmpty) ? effort : 'high';
+    // 思考模式下采样参数不生效，去掉以免误导。
+    payload.remove('temperature');
+    final maxTokens = payload['max_tokens'];
+    if (maxTokens is int && maxTokens < 8192) {
+      payload['max_tokens'] = 8192;
+    }
+    return payload;
+  }
+
+  /// 测试用入口：暴露请求体改写逻辑，避免为了断言而发起真实网络请求。
+  @visibleForTesting
+  Map<String, dynamic> debugApplyProviderOptions(
+    Map<String, dynamic> payload,
+    AiProviderConfig config, {
+    bool allowThinking = true,
+  }) {
+    return _applyProviderOptions(payload, config, allowThinking: allowThinking);
+  }
+
+  bool _usesOpenAiCompatibleChat(AiProviderConfig config) {    final baseUrl = config.baseUrl.toLowerCase();
     final model = config.model.toLowerCase();
     return baseUrl.contains('/v1') ||
         baseUrl.contains('openrouter') ||
+        baseUrl.contains('deepseek') ||
         model.contains('gpt') ||
         model.contains('4o') ||
         model.contains('4-turbo');
@@ -2031,28 +2100,31 @@ class AiAnalysisService {
     final model = config.model.toLowerCase();
 
     if (_usesOpenAiCompatibleChat(config)) {
-      final response =
-          await _retryPost(dio, '/chat/completions', data: <String, dynamic>{
-        'model': config.model,
-        'messages': <Map<String, dynamic>>[
-          {'role': 'system', 'content': systemPrompt},
-          {
-            'role': 'user',
-            'content': [
-              {
-                'type': 'image_url',
-                'image_url': {
-                  'url': 'data:$mimeType;base64,$base64Image',
-                  'detail': imageDetail
+      final payload = _applyProviderOptions(
+        <String, dynamic>{
+          'model': config.model,
+          'messages': <Map<String, dynamic>>[
+            {'role': 'system', 'content': systemPrompt},
+            {
+              'role': 'user',
+              'content': [
+                {
+                  'type': 'image_url',
+                  'image_url': {
+                    'url': 'data:$mimeType;base64,$base64Image',
+                    'detail': imageDetail
+                  },
                 },
-              },
-              {'type': 'text', 'text': prompt},
-            ],
-          },
-        ],
-        'temperature': temperature,
-        'max_tokens': maxTokens,
-      });
+                {'type': 'text', 'text': prompt},
+              ],
+            },
+          ],
+          'temperature': temperature,
+          'max_tokens': maxTokens,
+        },
+        config,
+      );
+      final response = await _retryPost(dio, '/chat/completions', data: payload);
       return _extractContentFromResponse(response);
     }
 
@@ -2080,28 +2152,32 @@ class AiAnalysisService {
           as String;
     }
 
-    final response =
-        await _retryPost(dio, '/chat/completions', data: <String, dynamic>{
-      'model': config.model,
-      'messages': <Map<String, dynamic>>[
-        {'role': 'system', 'content': systemPrompt},
-        {
-          'role': 'user',
-          'content': [
-            {
-              'type': 'image_url',
-              'image_url': {
-                'url': 'data:$mimeType;base64,$base64Image',
-                'detail': imageDetail
+    final fallbackPayload = _applyProviderOptions(
+      <String, dynamic>{
+        'model': config.model,
+        'messages': <Map<String, dynamic>>[
+          {'role': 'system', 'content': systemPrompt},
+          {
+            'role': 'user',
+            'content': [
+              {
+                'type': 'image_url',
+                'image_url': {
+                  'url': 'data:$mimeType;base64,$base64Image',
+                  'detail': imageDetail
+                },
               },
-            },
-            {'type': 'text', 'text': prompt},
-          ],
-        },
-      ],
-      'temperature': temperature,
-      'max_tokens': maxTokens,
-    });
+              {'type': 'text', 'text': prompt},
+            ],
+          },
+        ],
+        'temperature': temperature,
+        'max_tokens': maxTokens,
+      },
+      config,
+    );
+    final response =
+        await _retryPost(dio, '/chat/completions', data: fallbackPayload);
     return response.data['choices'][0]['message']['content'] as String;
   }
 

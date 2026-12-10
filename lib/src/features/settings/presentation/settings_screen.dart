@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -16,40 +17,83 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
-      body: ListView(
+      // 设置页条目不多，用 SingleChildScrollView 一次性布局全部条目：
+      // 墨水屏上不会因为懒加载出现空白块，也便于测试与无障碍朗读定位。
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        children: <Widget>[
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
           // Appearance
           Text('外观',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              _ThemeButton(
-                  label: '系统',
+          _SettingsSection(
+            child: Column(
+              children: <Widget>[
+                _SettingsListItem(
                   icon: CupertinoIcons.device_phone_portrait,
-                  isSelected: themeMode == ThemeMode.system,
-                  onTap: () => ref
-                      .read(themeModeProvider.notifier)
-                      .setMode(ThemeMode.system)),
-              const SizedBox(width: 8),
-              _ThemeButton(
-                  label: '浅色',
-                  icon: CupertinoIcons.sun_max,
-                  isSelected: themeMode == ThemeMode.light,
-                  onTap: () => ref
-                      .read(themeModeProvider.notifier)
-                      .setMode(ThemeMode.light)),
-              const SizedBox(width: 8),
-              _ThemeButton(
-                  label: '深色',
-                  icon: CupertinoIcons.moon,
-                  isSelected: themeMode == ThemeMode.dark,
-                  onTap: () => ref
-                      .read(themeModeProvider.notifier)
-                      .setMode(ThemeMode.dark)),
-            ],
+                  iconColor: const Color(0xFF1A4F8B),
+                  lightIconBg: const Color(0xFFEDF2F8),
+                  title: '墨屏与显示',
+                  subtitle: '墨水屏模式 / 全局字号 / 照片增强',
+                  onTap: () => context.go('/settings/display'),
+                ),
+                Divider(
+                    height: 1, indent: 56, color: colorScheme.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: <Widget>[
+                      _ThemeButton(
+                          label: '系统',
+                          icon: CupertinoIcons.device_phone_portrait,
+                          isSelected: themeMode == ThemeMode.system,
+                          onTap: () => ref
+                              .read(themeModeProvider.notifier)
+                              .setMode(ThemeMode.system)),
+                      const SizedBox(width: 8),
+                      _ThemeButton(
+                          label: '浅色',
+                          icon: CupertinoIcons.sun_max,
+                          isSelected: themeMode == ThemeMode.light,
+                          onTap: () => ref
+                              .read(themeModeProvider.notifier)
+                              .setMode(ThemeMode.light)),
+                      const SizedBox(width: 8),
+                      _ThemeButton(
+                          label: '深色',
+                          icon: CupertinoIcons.moon,
+                          isSelected: themeMode == ThemeMode.dark,
+                          onTap: () => ref
+                              .read(themeModeProvider.notifier)
+                              .setMode(ThemeMode.dark)),
+                    ],
+                  ),
+                ),
+                if (isEinkMode(context))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Icon(CupertinoIcons.info_circle,
+                            size: 16, color: colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '墨水屏模式下固定使用浅色主题，深色主题在该设备上灰雾较重。',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           // Notifications
@@ -146,7 +190,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

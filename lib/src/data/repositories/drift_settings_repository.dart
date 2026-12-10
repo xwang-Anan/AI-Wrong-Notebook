@@ -15,12 +15,16 @@ class DriftSettingsRepository implements SettingsRepository {
     final apiKey = await getString('ai_api_key');
     final model = await getString('ai_model');
     if (id == null || displayName == null || baseUrl == null || apiKey == null || model == null) return null;
+    final thinking = await getString('ai_thinking_enabled');
+    final reasoningEffort = await getString('ai_reasoning_effort');
     return AiProviderConfig(
       id: id,
       displayName: displayName,
       baseUrl: baseUrl,
       apiKey: apiKey,
       model: model,
+      thinkingEnabled: thinking == null ? null : thinking == '1',
+      reasoningEffort: reasoningEffort,
     );
   }
 
@@ -31,6 +35,23 @@ class DriftSettingsRepository implements SettingsRepository {
     await setString('ai_base_url', config.baseUrl);
     await setString('ai_api_key', config.apiKey);
     await setString('ai_model', config.model);
+    final thinking = config.thinkingEnabled;
+    if (thinking == null) {
+      await _remove('ai_thinking_enabled');
+    } else {
+      await setString('ai_thinking_enabled', thinking ? '1' : '0');
+    }
+    final effort = config.reasoningEffort;
+    if (effort == null || effort.isEmpty) {
+      await _remove('ai_reasoning_effort');
+    } else {
+      await setString('ai_reasoning_effort', effort);
+    }
+  }
+
+  Future<void> _remove(String key) async {
+    await (_db.delete(_db.settingsEntries)..where((t) => t.key.equals(key)))
+        .go();
   }
 
   @override

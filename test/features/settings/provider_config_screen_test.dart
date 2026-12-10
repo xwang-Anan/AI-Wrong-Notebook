@@ -39,6 +39,9 @@ class _ProviderConfigTestService extends AiAnalysisService {
 
   @override
   Future<List<String>> fetchAvailableModels(AiProviderConfig config) async {
+    if (config.baseUrl.contains('deepseek')) {
+      return <String>['deepseek-flash', 'deepseek-v4-pro'];
+    }
     return <String>['gpt-5.4-mini', 'gpt-5.5', 'gpt-5.6-terra'];
   }
 
@@ -103,7 +106,7 @@ void main() {
       find.descendant(of: baseUrlFinder, matching: find.byType(TextField)),
     );
     expect(baseUrlField.readOnly, isTrue);
-    expect(baseUrlField.controller!.text, 'https://www.vbcode.io/v1');
+    expect(baseUrlField.controller!.text, 'https://api.deepseek.com/v1');
     expect(find.text('高级设置'), findsNothing);
 
     await tester.tap(find.byKey(const Key('provider-selector')));
@@ -182,31 +185,77 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('provider-api-key-field')),
-      'vbcode-key',
+      'sk-deepseek-key',
     );
+    await tester.ensureVisible(find.byKey(const Key('fetch-models-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fetch-models-button')));
     await tester.pumpAndSettle();
 
     expect(find.text('选择模型'), findsOneWidget);
     expect(find.text('推荐用于图片识题'), findsNothing);
     expect(find.text('图片识题能力未验证'), findsNothing);
-    await tester.tap(find.text('gpt-5.5'));
+    await tester.tap(find.text('deepseek-flash'));
+    await tester.pumpAndSettle();
+
+    final saveButton = find.byKey(const Key('save-and-test-button'));
+    await tester.ensureVisible(saveButton);
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+
+    expect(settings.config?.id, 'deepseek');
+    expect(settings.config?.baseUrl, 'https://api.deepseek.com/v1');
+    expect(settings.config?.model, 'deepseek-flash');
+    expect(settings.config?.apiKey, 'sk-deepseek-key');
+    // 思考模式默认开启，推理强度默认「标准」。
+    expect(settings.config?.thinkingEnabled, isTrue);
+    expect(settings.config?.reasoningEffort, 'high');
+    expect(service.testedConfigurations, hasLength(1));
+    expect(find.text('连接正常，配置已保存', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('saves DeepSeek with thinking mode disabled', (tester) async {
+    final settings = _RecordingSettingsRepository();
+    final service = _ProviderConfigTestService();
+
+    await tester.pumpWidget(buildSubject(settings: settings, service: service));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('provider-api-key-field')),
+      'sk-deepseek-key',
+    );
+    await tester.drag(
+      find.byKey(const Key('provider-config-scroll')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('thinking-mode-switch')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reasoning-effort-selector')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('manual-model-id-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('manual-model-id-field')),
+      'deepseek-flash',
+    );
+    await tester.tap(find.byKey(const Key('confirm-manual-model-id-button')));
     await tester.pumpAndSettle();
 
     await tester.drag(
       find.byKey(const Key('provider-config-scroll')),
-      const Offset(0, -600),
+      const Offset(0, -800),
     );
     await tester.pumpAndSettle();
-    final saveButton = find.byKey(const Key('save-and-test-button'));
-    await tester.tap(saveButton);
+    await tester.tap(find.byKey(const Key('save-and-test-button')));
     await tester.pumpAndSettle();
 
-    expect(settings.config?.id, 'vbcode');
-    expect(settings.config?.model, 'gpt-5.5');
-    expect(settings.config?.apiKey, 'vbcode-key');
-    expect(service.testedConfigurations, hasLength(1));
-    expect(find.text('连接正常，配置已保存', skipOffstage: false), findsOneWidget);
+    expect(settings.config?.id, 'deepseek');
+    expect(settings.config?.model, 'deepseek-flash');
+    expect(settings.config?.thinkingEnabled, isFalse);
+    expect(settings.config?.reasoningEffort, isNull);
   });
 
   testWidgets('keeps a configuration when connection verification fails',
@@ -220,7 +269,7 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('provider-api-key-field')),
-      'vbcode-key',
+      'sk-deepseek-key',
     );
     await tester.drag(
       find.byKey(const Key('provider-config-scroll')),
@@ -231,22 +280,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('manual-model-id-field')),
-      'gpt-5.5',
+      'deepseek-flash',
     );
     await tester.tap(find.byKey(const Key('confirm-manual-model-id-button')));
     await tester.pumpAndSettle();
 
     await tester.drag(
       find.byKey(const Key('provider-config-scroll')),
-      const Offset(0, -600),
+      const Offset(0, -800),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('save-and-test-button')));
     await tester.pumpAndSettle();
 
-    expect(settings.config?.baseUrl, 'https://www.vbcode.io/v1');
-    expect(settings.config?.apiKey, 'vbcode-key');
-    expect(settings.config?.model, 'gpt-5.5');
+    expect(settings.config?.baseUrl, 'https://api.deepseek.com/v1');
+    expect(settings.config?.apiKey, 'sk-deepseek-key');
+    expect(settings.config?.model, 'deepseek-flash');
     expect(service.testedConfigurations, hasLength(1));
     expect(
       find.textContaining('配置已保存，但连接失败', skipOffstage: false),

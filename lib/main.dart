@@ -16,6 +16,8 @@ import 'package:smart_wrong_notebook/src/data/services/ai_learning_task_coordina
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/services/analysis_job_queue_executor.dart';
 import 'package:smart_wrong_notebook/src/app/theme/app_theme.dart';
+import 'package:smart_wrong_notebook/src/app/theme/display_settings.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/features/home/presentation/home_screen.dart';
 import 'package:smart_wrong_notebook/src/features/notebook/presentation/notebook_screen.dart';
 import 'package:smart_wrong_notebook/src/features/notebook/presentation/question_detail_screen.dart';
@@ -26,6 +28,7 @@ import 'package:smart_wrong_notebook/src/features/settings/presentation/provider
 import 'package:smart_wrong_notebook/src/features/settings/presentation/subject_management_screen.dart';
 import 'package:smart_wrong_notebook/src/features/settings/presentation/prompt_settings_screen.dart';
 import 'package:smart_wrong_notebook/src/features/settings/presentation/data_management_screen.dart';
+import 'package:smart_wrong_notebook/src/features/settings/presentation/display_settings_screen.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/question_correction_screen.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/image_crop_screen.dart';
 import 'package:smart_wrong_notebook/src/features/ocr/presentation/question_save_confirmation_screen.dart';
@@ -108,6 +111,9 @@ void main() async {
                 GoRoute(
                     path: 'data',
                     builder: (_, __) => const DataManagementScreen()),
+                GoRoute(
+                    path: 'display',
+                    builder: (_, __) => const DisplaySettingsScreen()),
               ],
             ),
           ]),
@@ -172,14 +178,36 @@ void main() async {
         imageStorageServiceProvider.overrideWithValue(ImageStorageService()),
       ],
       child: Consumer(
-        builder: (context, ref, _) => MaterialApp.router(
-          title: 'AI错题本',
-          theme: buildLightTheme(),
-          darkTheme: buildDarkTheme(),
-          themeMode: ref.watch(themeModeProvider),
-          routerConfig: router,
-          debugShowCheckedModeBanner: false,
-        ),
+        builder: (context, ref, _) {
+          final display = ref.watch(displaySettingsProvider);
+          final themeMode = ref.watch(themeModeProvider);
+          // 墨水屏模式下强制浅色高对比主题：深色主题在 Kaleido 屏上灰雾严重。
+          final effectiveThemeMode =
+              display.einkMode ? ThemeMode.light : themeMode;
+          return MaterialApp.router(
+            title: 'AI错题本',
+            theme: buildAppTheme(display),
+            darkTheme: buildDarkTheme(),
+            themeMode: effectiveThemeMode,
+            routerConfig: router,
+            debugShowCheckedModeBanner: false,
+            scrollBehavior: display.einkMode
+                ? const EinkScrollBehavior()
+                : const MaterialScrollBehavior(),
+            builder: (context, child) {
+              final mediaQuery = MediaQuery.of(context);
+              return MediaQuery(
+                data: mediaQuery.copyWith(
+                  // 全局字号独立于系统设置，便于墨水屏平板统一放大正文。
+                  textScaler: TextScaler.linear(display.textScale),
+                  // 墨水屏上禁用隐式动画，避免整屏刷新时的残影。
+                  disableAnimations: display.einkMode,
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+          );
+        },
       ),
     ),
   );
@@ -198,6 +226,9 @@ class ScaffoldWithNavBar extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (int index) => navigationShell.goBranch(index),
+        // 墨水屏关掉指示器的滑动补间动画。
+        animationDuration:
+            isEinkMode(context) ? Duration.zero : const Duration(milliseconds: 300),
         destinations: const [
           NavigationDestination(
             icon: Icon(CupertinoIcons.house),

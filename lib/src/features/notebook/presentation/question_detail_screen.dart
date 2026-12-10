@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_conversation_message.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
@@ -285,6 +286,8 @@ class QuestionDetailScreen extends ConsumerWidget {
                                 File(current.imagePath),
                                 width: double.infinity,
                                 height: 120,
+                                cacheWidth: 720,
+                                filterQuality: FilterQuality.medium,
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, __, ___) => Center(
                                   child: Column(
@@ -757,18 +760,25 @@ class QuestionDetailScreen extends ConsumerWidget {
   }
 
   void _showFullImage(BuildContext context, String imagePath) {
+    // 墨水屏不做黑白闪屏：黑底→白底的全屏切换要刷 3-4 次、留残影。
+    final eink = isEinkMode(context);
+    final fg = eink ? const Color(0xFF111111) : Colors.white;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
+            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+            foregroundColor: fg,
             title: const Text('原图'),
           ),
           body: Center(
             child: InteractiveViewer(
-              child: Image.file(File(imagePath)),
+              child: Image.file(
+                File(imagePath),
+                cacheWidth: 1600,
+                filterQuality: FilterQuality.medium,
+              ),
             ),
           ),
         ),

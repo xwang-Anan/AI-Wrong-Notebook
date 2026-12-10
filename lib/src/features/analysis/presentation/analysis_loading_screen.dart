@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
@@ -238,27 +239,17 @@ class _LoadingView extends StatefulWidget {
   State<_LoadingView> createState() => _LoadingViewState();
 }
 
-class _LoadingViewState extends State<_LoadingView>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(seconds: 3),
-      vsync: this,
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+class _LoadingViewState extends State<_LoadingView> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final eink = isEinkMode(context);
+    final total = widget.steps.length;
+    final progress = total == 0
+        ? null
+        : ((widget.step + 1) / total).clamp(0.0, 1.0).toDouble();
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -269,29 +260,44 @@ class _LoadingViewState extends State<_LoadingView>
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF6366F1).withValues(alpha: 0.18)
-                    : const Color(0xFFEEF2FF),
+                color: eink
+                    ? colorScheme.surface
+                    : Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF6366F1).withValues(alpha: 0.18)
+                        : const Color(0xFFEEF2FF),
                 borderRadius: BorderRadius.circular(44),
+                border: eink
+                    ? Border.all(color: colorScheme.outline, width: 1.5)
+                    : null,
               ),
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (_, __) => Transform.rotate(
-                  angle: _controller.value * 2 * 3.14159,
-                  child: const Icon(CupertinoIcons.smiley,
-                      size: 44, color: Color(0xFF6366F1)),
-                ),
+              // 墨水屏上不再旋转：整块区域每帧刷新会留下明显的圆形残影。
+              child: Icon(
+                CupertinoIcons.smiley,
+                size: 44,
+                color: eink ? colorScheme.primary : const Color(0xFF6366F1),
               ),
             ),
             const SizedBox(height: 28),
-            const CircularProgressIndicator(
-              strokeWidth: 3,
-              color: Color(0xFF6366F1),
+            SizedBox(
+              width: 220,
+              child: LinearProgressIndicator(
+                // 墨水屏使用确定进度条：只在步骤变化时重绘。
+                value: eink ? progress : null,
+                minHeight: eink ? 6 : 4,
+                color: colorScheme.primary,
+                backgroundColor: colorScheme.surfaceContainerHighest,
+              ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+            Text(
+              '第 ${widget.step + 1} / $total 步',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
             Text(
               widget.progressText ?? widget.steps[widget.step],
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
             ),
             if (widget.onContinueInBackground != null) ...<Widget>[
               const SizedBox(height: 24),
@@ -306,9 +312,10 @@ class _LoadingViewState extends State<_LoadingView>
               widget.progressText != null
                   ? '多题依次分析中，请稍候...'
                   : 'AI 正在生成学习分析，请稍候...',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

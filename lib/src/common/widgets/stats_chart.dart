@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 
 class StatsBarChart extends StatelessWidget {
@@ -17,9 +18,9 @@ class StatsBarChart extends StatelessWidget {
   final int newQ;
 
   static const _colors = {
-    MasteryLevel.mastered: Color(0xFF16A34A),
-    MasteryLevel.reviewing: Color(0xFFD97706),
-    MasteryLevel.newQuestion: Color(0xFF6B7280),
+    MasteryLevel.mastered: Color(0xFF0B6B2E),
+    MasteryLevel.reviewing: Color(0xFF8A4B00),
+    MasteryLevel.newQuestion: Color(0xFF444444),
   };
 
   static const _labels = {
@@ -31,6 +32,15 @@ class StatsBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // 墨水屏不用 fl_chart：没有柱体动画、没有抗锯齿圆角，
+    // 纯 Container 画的柱子边缘锐利，也不会每次重绘都闪一下。
+    if (isEinkMode(context)) {
+      return _EinkStatsBars(
+        mastered: mastered,
+        reviewing: reviewing,
+        newQ: newQ,
+      );
+    }
     final maxY =
         [mastered, reviewing, newQ].reduce((a, b) => a > b ? a : b).toDouble();
 
@@ -69,8 +79,8 @@ class StatsBarChart extends StatelessWidget {
                         child: Text(
                           _labels[level]!,
                           style: TextStyle(
-                            fontSize: 11,
-                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 13,
+                            color: colorScheme.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -149,6 +159,81 @@ class StatsBarChart extends StatelessWidget {
   }
 }
 
+class _EinkStatsBars extends StatelessWidget {
+  const _EinkStatsBars({
+    required this.mastered,
+    required this.reviewing,
+    required this.newQ,
+  });
+
+  final int mastered;
+  final int reviewing;
+  final int newQ;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final maxValue = [mastered, reviewing, newQ]
+        .reduce((a, b) => a > b ? a : b)
+        .clamp(1, 1 << 30);
+
+    Widget bar(String label, int value, Color color) {
+      final ratio = value / maxValue;
+      return Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              height: 12 + 96 * ratio,
+              width: 40,
+              decoration: BoxDecoration(
+                color: color,
+                border: Border.all(color: colorScheme.outline, width: 1.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SizedBox(
+        height: 190,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            bar('新增', newQ, StatsBarChart._colors[MasteryLevel.newQuestion]!),
+            bar('复习中', reviewing,
+                StatsBarChart._colors[MasteryLevel.reviewing]!),
+            bar('已掌握', mastered,
+                StatsBarChart._colors[MasteryLevel.mastered]!),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LegendDot extends StatelessWidget {
   const _LegendDot({required this.color, required this.label});
 
@@ -171,7 +256,7 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 13, color: colorScheme.onSurface),
         ),
       ],
     );
@@ -297,13 +382,20 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final eink = isEinkMode(context);
 
     return Material(
-      color: isDark ? darkBg : bg,
+      color: eink ? colorScheme.surface : (isDark ? darkBg : bg),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: isDark ? darkBorder : border),
+        side: BorderSide(
+          color: eink
+              ? colorScheme.outline
+              : (isDark ? darkBorder : border),
+          width: eink ? 1.5 : 1,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -317,7 +409,7 @@ class _StatCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: text,
+                  color: eink ? colorScheme.onSurface : text,
                 ),
               ),
               const SizedBox(height: 2),
@@ -325,10 +417,18 @@ class _StatCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(label, style: TextStyle(fontSize: 11, color: text)),
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: eink ? colorScheme.onSurface : text,
+                          // 墨水屏保留语义色的 4px 色条即可，文字用纯黑。
+                          )),
                   if (onTap != null) ...<Widget>[
                     const SizedBox(width: 2),
-                    Icon(Icons.chevron_right, size: 14, color: text),
+                    Icon(Icons.chevron_right,
+                        size: 14,
+                        color: eink ? colorScheme.onSurface : text),
                   ],
                 ],
               ),

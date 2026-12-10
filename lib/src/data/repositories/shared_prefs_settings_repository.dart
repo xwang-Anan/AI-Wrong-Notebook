@@ -22,12 +22,16 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
     if (json == null || json.isEmpty) return null;
     try {
       final map = jsonDecode(json) as Map<String, dynamic>;
+      final thinking = map['thinkingEnabled'];
+      final effort = map['reasoningEffort'];
       return AiProviderConfig(
         id: map['id'] as String? ?? 'default',
         displayName: map['displayName'] as String? ?? '默认',
         baseUrl: map['baseUrl'] as String? ?? '',
         model: map['model'] as String? ?? '',
         apiKey: map['apiKey'] as String? ?? '',
+        thinkingEnabled: thinking is bool ? thinking : null,
+        reasoningEffort: effort is String && effort.isNotEmpty ? effort : null,
       );
     } catch (e) {
       return null;
@@ -42,6 +46,8 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       'baseUrl': config.baseUrl,
       'model': config.model,
       'apiKey': config.apiKey,
+      'thinkingEnabled': config.thinkingEnabled,
+      'reasoningEffort': config.reasoningEffort,
     }));
   }
 
