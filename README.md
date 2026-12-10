@@ -113,7 +113,18 @@ flutter run
 flutter build apk --release
 ```
 
-发布构建需要在本地创建并妥善保管 `android/key.properties` 和签名 keystore；两者均已被 Git 忽略，不应提交到仓库。
+发布构建需要在本地创建并妥善保管 `android/key.properties` 和签名 keystore；两者均已被 Git 忽略，不应提交到仓库。若本机没有 `key.properties`，release 包会自动回退使用 debug 签名，不影响安装与使用。
+
+#### 一键构建（Windows，本机离线工具链）
+
+仓库根目录提供 `build_apk.bat`：它会自动使用本机 `.toolchain` 目录中的 Flutter / JDK 17 / Android SDK，并通过 8.3 短路径规避「项目路径含空格导致 Dart 原生资源钩子失败」的问题。
+
+```bat
+build_apk.bat
+```
+
+构建产物：`build\app\outputs\flutter-apk\app-release.apk`（arm64，BOOX Tab10C Pro 可直接安装）。
+
 
 ### 测试
 ```bash
