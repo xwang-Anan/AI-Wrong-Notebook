@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class ReviewScreen extends ConsumerWidget {
   const ReviewScreen({super.key});
@@ -81,11 +82,11 @@ class ReviewScreen extends ConsumerWidget {
                       labelColor: colorScheme.onPrimary,
                       unselectedLabelColor: colorScheme.onSurfaceVariant,
                       labelStyle: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontSizes.caption,
                         fontWeight: FontWeight.w700,
                       ),
                       unselectedLabelStyle: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontSizes.caption,
                         fontWeight: FontWeight.w600,
                       ),
                       tabs: <Widget>[
@@ -134,7 +135,7 @@ class ReviewScreen extends ConsumerWidget {
                         Expanded(
                             child: Text('复习记录',
                                 style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: AppFontSizes.caption,
                                     color: colorScheme.onSurface))),
                         Icon(CupertinoIcons.chevron_right,
                             size: 22,
@@ -187,7 +188,7 @@ class _SummaryCard extends StatelessWidget {
               const Spacer(),
               Text('共 $total 题',
                   style: TextStyle(
-                      fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 16),
@@ -226,9 +227,9 @@ class _MiniStat extends StatelessWidget {
       children: <Widget>[
         Text(value,
             style: TextStyle(
-                fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+                fontSize: AppFontSizes.sectionTitle, fontWeight: FontWeight.bold, color: color)),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: 11, color: color)),
+        Text(label, style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
       ],
     );
   }
@@ -260,7 +261,7 @@ class _EmptyCard extends StatelessWidget {
               size: 48, color: green.withValues(alpha: 0.65)),
           const SizedBox(height: 12),
           const Text('太棒了！',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSizes.secondary)),
           const SizedBox(height: 4),
           Text(message, style: TextStyle(color: colorScheme.onSurfaceVariant)),
         ],
@@ -285,7 +286,7 @@ class _EinkSectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: const TextStyle(
-          fontSize: 17,
+          fontSize: AppFontSizes.body,
           fontWeight: FontWeight.w700,
           color: Colors.black,
         ),
@@ -384,7 +385,7 @@ class _MasteryChip extends StatelessWidget {
       ),
       child: Text(
         _masteryLabel(level),
-        style: TextStyle(fontSize: 10, color: color),
+        style: TextStyle(fontSize: AppFontSizes.caption, color: color),
       ),
     );
   }
@@ -442,7 +443,7 @@ class _ReviewCard extends StatelessWidget {
                       maxLines: 1,
                       style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          fontSize: 14,
+                          fontSize: AppFontSizes.caption,
                           color: colorScheme.onSurface),
                     ),
                     if (batchLabel != null) ...<Widget>[
@@ -450,7 +451,7 @@ class _ReviewCard extends StatelessWidget {
                       Text(
                         batchLabel!,
                         style: TextStyle(
-                            fontSize: 11, color: colorScheme.onSurfaceVariant),
+                            fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
                       ),
                     ],
                     const SizedBox(height: 4),
@@ -462,7 +463,7 @@ class _ReviewCard extends StatelessWidget {
                         Text(
                           question.subject.label,
                           style: TextStyle(
-                              fontSize: 12, color: question.subject.color),
+                              fontSize: AppFontSizes.caption, color: question.subject.color),
                         ),
                         _MasteryChip(level: question.masteryLevel),
                         ...question.aiTags.take(3).map((tag) {
@@ -486,7 +487,7 @@ class _ReviewCard extends StatelessWidget {
                               tag,
                               mode: MathContentViewMode.compact,
                               style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppFontSizes.caption,
                                   color: isDark
                                       ? colorScheme.onSurface
                                       : tagColor),

@@ -95,6 +95,12 @@ void main() {
     expect(find.text('复习记录总量'), findsOneWidget);
     expect(find.text('1 条'), findsOneWidget);
     expect(find.text('AI 失败任务'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('删除错题、复习记录和扫题任务，不可恢复'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('删除错题、复习记录和扫题任务，不可恢复'), findsOneWidget);
 
     await tester.tap(find.text('清空所有数据'));
@@ -107,6 +113,8 @@ void main() {
 
     expect(await questionRepository.listAll(), isEmpty);
     expect(await reviewLogRepository.listAll(), isEmpty);
+    await tester.drag(find.byType(ListView), const Offset(0, 1400));
+    await tester.pumpAndSettle();
     expect(find.text('0 题'), findsOneWidget);
     expect(find.text('0 条'), findsNWidgets(3));
   });
@@ -130,6 +138,12 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('清空所有数据'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('清空所有数据'));
     await tester.pumpAndSettle();
 

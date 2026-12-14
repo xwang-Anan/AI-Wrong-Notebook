@@ -257,6 +257,88 @@ void main() {
     }
   });
 
+  test('材料题举一反三按同原文模式读取材料上下文并保留 generationMode', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final requests = <String>[];
+    final handler = server.listen((request) async {
+      final body = await utf8.decoder.bind(request).join();
+      requests.add(body);
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(r'''
+{
+  "choices": [
+    {
+      "message": {
+        "content": "{\"generatedExercises\":[{\"difficulty\":\"标准\",\"generationMode\":\"materialRequestion\",\"question\":\"文中“春天来了”说明什么？\",\"options\":[\"A. 万物复苏\",\"B. 万物凋零\",\"C. 天气变冷\",\"D. 树叶变黄\"],\"answer\":\"A\",\"explanation\":\"材料说春天来了，万物复苏。\"}]}"
+      }
+    }
+  ]
+}
+''');
+      await request.response.close();
+    });
+
+    final settings = InMemorySettingsRepository();
+    await settings.saveAiProviderConfig(
+      AiProviderConfig(
+        id: 'local',
+        displayName: 'Local',
+        baseUrl: 'http://${server.address.address}:${server.port}/v1',
+        model: 'gpt-5.5',
+        apiKey: 'test-key',
+      ),
+    );
+    final service = AiAnalysisService(
+      settingsRepository: settings,
+      materialContextLoader: (id) async =>
+          id == 'mat1' ? '春天来了，万物复苏。' : '',
+    );
+    final question = QuestionRecord(
+      id: 'q-mat',
+      imagePath: '/tmp/unused.jpg',
+      subject: Subject.chinese,
+      extractedQuestionText: '1. 根据材料，春天来了会怎样？',
+      normalizedQuestionText: '1. 根据材料，春天来了会怎样？',
+      contentFormat: QuestionContentFormat.plain,
+      tags: const <String>[],
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+      lastReviewedAt: null,
+      reviewCount: 0,
+      isFavorite: false,
+      contentStatus: ContentStatus.ready,
+      masteryLevel: MasteryLevel.newQuestion,
+      materialId: 'mat1',
+      analysisResult: const AnalysisResult(
+        subject: Subject.chinese,
+        finalAnswer: 'A',
+        finalAnswerDerivation: '',
+        steps: <String>['读材料'],
+        aiTags: <String>[],
+        knowledgePoints: <String>[],
+        mistakeReason: '',
+        studyAdvice: '',
+      ),
+    );
+
+    try {
+      final exercises = await service.generateMaterialExercisesForQuestion(
+        question,
+        mode: ExerciseGenerationMode.materialRequestion,
+      );
+      expect(exercises, hasLength(1));
+      expect(exercises.single.generationMode,
+          ExerciseGenerationMode.materialRequestion);
+      expect(exercises.single.question, contains('【材料】'));
+      expect(exercises.single.question, contains('春天来了，万物复苏。'));
+      expect(requests.single, contains('春天来了，万物复苏。'));
+      expect(requests.single, contains('materialRequestion'));
+    } finally {
+      await handler.cancel();
+      await server.close(force: true);
+    }
+  });
+
   test('service answers follow-up from saved question without image or OCR',
       () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

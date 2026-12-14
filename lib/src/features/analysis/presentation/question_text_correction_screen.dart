@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class QuestionTextCorrectionScreen extends ConsumerStatefulWidget {
   const QuestionTextCorrectionScreen({super.key});
@@ -91,7 +92,7 @@ class _QuestionTextCorrectionScreenState
                     Text(
                       note,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontSizes.caption,
                         height: 1.45,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),

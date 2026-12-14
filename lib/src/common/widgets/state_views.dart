@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import '../../app/theme/design_tokens.dart';
 
 class ErrorView extends StatelessWidget {
   const ErrorView({
@@ -51,7 +52,7 @@ class ErrorView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFontSizes.label,
                 height: 1.5,
                 color: colorScheme.onSurface,
               ),
@@ -108,14 +109,14 @@ class EmptyView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(message,
                 style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    const TextStyle(fontSize: AppFontSizes.body, fontWeight: FontWeight.w600)),
             if (description != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 description!,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     height: 1.5,
                     color: colorScheme.onSurfaceVariant),
               ),
@@ -168,7 +169,7 @@ class LoadingView extends StatelessWidget {
             const SizedBox(height: 4),
           Text(message,
               style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFontSizes.label,
                   height: 1.5,
                   color: colorScheme.onSurfaceVariant)),
         ],

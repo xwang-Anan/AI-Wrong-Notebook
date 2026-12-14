@@ -2,6 +2,7 @@ import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:smart_wrong_notebook/src/app/theme/display_settings.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'design_tokens.dart';
 
 const Color _einkInk = Color(0xFF111111);
 const Color _einkPaper = Color(0xFFFFFFFF);
@@ -183,7 +184,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
       actionsIconTheme: IconThemeData(color: _einkInk, size: 24),
       titleTextStyle: TextStyle(
         color: _einkInk,
-        fontSize: 20,
+        fontSize: AppFontSizes.option,
         fontWeight: FontWeight.w700,
       ),
       shape: Border(bottom: BorderSide(color: _einkInk, width: 1.5)),
@@ -244,20 +245,20 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
         borderRadius: BorderRadius.circular(8),
         borderSide: const BorderSide(color: Color(0xFFB3261E), width: 2.5),
       ),
-      labelStyle: const TextStyle(color: Color(0xFF3D3D3D), fontSize: 15),
+      labelStyle: const TextStyle(color: Color(0xFF3D3D3D), fontSize: AppFontSizes.label),
       floatingLabelStyle: const TextStyle(
         color: _einkPrimary,
-        fontSize: 14,
+        fontSize: AppFontSizes.caption,
         fontWeight: FontWeight.w600,
       ),
-      hintStyle: const TextStyle(color: Color(0xFF6B6B6B), fontSize: 15),
-      helperStyle: const TextStyle(color: Color(0xFF3D3D3D), fontSize: 13),
-      errorStyle: const TextStyle(color: Color(0xFFB3261E), fontSize: 13),
+      hintStyle: const TextStyle(color: Color(0xFF6B6B6B), fontSize: AppFontSizes.label),
+      helperStyle: const TextStyle(color: Color(0xFF3D3D3D), fontSize: AppFontSizes.caption),
+      errorStyle: const TextStyle(color: Color(0xFFB3261E), fontSize: AppFontSizes.caption),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 50),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w700),
         shape: buttonShape,
         elevation: 0,
         backgroundColor: _einkPrimary,
@@ -267,7 +268,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 50),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w600),
         shape: buttonShape,
         side: const BorderSide(color: _einkInk, width: 1.5),
         foregroundColor: _einkInk,
@@ -277,7 +278,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(0, 44),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: AppFontSizes.label, fontWeight: FontWeight.w600),
         foregroundColor: _einkPrimary,
         shape: buttonShape,
       ),
@@ -289,7 +290,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
         shape: buttonShape,
         backgroundColor: _einkPrimary,
         foregroundColor: _einkPaper,
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w700),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -312,12 +313,12 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
       ),
       labelStyle: const TextStyle(
         color: _einkInk,
-        fontSize: 14,
+        fontSize: AppFontSizes.caption,
         fontWeight: FontWeight.w500,
       ),
       secondaryLabelStyle: const TextStyle(
         color: _einkPaper,
-        fontSize: 14,
+        fontSize: AppFontSizes.caption,
         fontWeight: FontWeight.w600,
       ),
       showCheckmark: true,
@@ -329,12 +330,12 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
       textColor: _einkInk,
       titleTextStyle: TextStyle(
         color: _einkInk,
-        fontSize: 16,
+        fontSize: AppFontSizes.secondary,
         fontWeight: FontWeight.w600,
       ),
       subtitleTextStyle: TextStyle(
         color: Color(0xFF3D3D3D),
-        fontSize: 14,
+        fontSize: AppFontSizes.caption,
         fontWeight: FontWeight.w400,
       ),
       minVerticalPadding: 10,
@@ -353,7 +354,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
-          fontSize: 13,
+          fontSize: AppFontSizes.caption,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           color: selected ? _einkPrimary : const Color(0xFF3D3D3D),
         );
@@ -368,7 +369,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: _einkInk,
-      contentTextStyle: TextStyle(color: _einkPaper, fontSize: 15),
+      contentTextStyle: TextStyle(color: _einkPaper, fontSize: AppFontSizes.label),
       elevation: 0,
       behavior: SnackBarBehavior.fixed,
       actionTextColor: Color(0xFFB9CDE6),
@@ -378,7 +379,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
         color: _einkInk,
         borderRadius: BorderRadius.all(Radius.circular(4)),
       ),
-      textStyle: TextStyle(color: _einkPaper, fontSize: 14),
+      textStyle: TextStyle(color: _einkPaper, fontSize: AppFontSizes.caption),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: _einkPrimary,
@@ -392,7 +393,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
       trackHeight: 4,
       overlayShape: RoundSliderOverlayShape(overlayRadius: 0),
       valueIndicatorColor: _einkInk,
-      valueIndicatorTextStyle: TextStyle(color: _einkPaper, fontSize: 14),
+      valueIndicatorTextStyle: TextStyle(color: _einkPaper, fontSize: AppFontSizes.caption),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -430,13 +431,13 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: surfaceShape,
-      textStyle: TextStyle(color: _einkInk, fontSize: 16),
+      textStyle: TextStyle(color: _einkInk, fontSize: AppFontSizes.secondary),
     ),
     tabBarTheme: const TabBarThemeData(
       labelColor: _einkInk,
       unselectedLabelColor: Color(0xFF3D3D3D),
-      labelStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-      unselectedLabelStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+      labelStyle: TextStyle(fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: TextStyle(fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w500),
       indicatorColor: _einkInk,
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: _einkOutlineVariant,
@@ -449,7 +450,7 @@ ThemeData buildEinkTheme({required DisplaySettings display}) {
         selectedBackgroundColor: _einkPrimary,
         selectedForegroundColor: _einkPaper,
         side: const BorderSide(color: _einkInk, width: 1.5),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: AppFontSizes.label, fontWeight: FontWeight.w600),
       ),
     ),
     scrollbarTheme: const ScrollbarThemeData(

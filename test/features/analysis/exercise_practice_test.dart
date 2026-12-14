@@ -94,6 +94,7 @@ class _FakeLearningTaskCoordinator implements AiLearningTaskCoordinator {
   Future<List<GeneratedExercise>> generateExercisesForQuestion(
     QuestionRecord question, {
     bool forceNew = false,
+    ExerciseGenerationMode? generationMode,
   }) async {
     if (!forceNew) return question.savedExercises;
     final now = DateTime.now();

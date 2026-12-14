@@ -1,0 +1,223 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
+
+import '../../support/mock_ai_server.dart';
+
+const _deepseek = AiProviderConfig(
+  id: 'deepseek',
+  displayName: 'DeepSeek',
+  baseUrl: 'https://api.deepseek.com/v1',
+  model: 'deepseek-flash',
+  apiKey: 'sk-test',
+);
+
+const _other = AiProviderConfig(
+  id: 'vbcode',
+  displayName: 'VBcode',
+  baseUrl: 'https://www.vbcode.io/v1',
+  model: 'gpt-5.5',
+  apiKey: 'sk-other',
+);
+
+const _messages = [
+  {'role': 'user', 'content': 'hello'}
+];
+
+AiJsonClient _client(MockAiServer server) => AiJsonClient(
+      settingsRepository: InMemorySettingsRepository(),
+      dio: dioWith(server),
+      maxRetries: 2,
+      retryDelay: Duration.zero,
+    );
+
+void main() {
+  group('buildPayload', () {
+    test('DeepSeek 默认关闭思考模式且不带 response_format', () {
+      final server = MockAiServer((_) => MockAiServer.completion('{}'));
+      final payload = _client(server)
+          .buildPayload(_deepseek, messages: _messages, maxTokens: 512);
+      expect(payload['model'], 'deepseek-flash');
+      expect(payload['max_tokens'], 512);
+      expect(payload['thinking'], {'type': 'disabled'});
+      expect(payload.containsKey('response_format'), isFalse);
+      expect(payload['temperature'], 0.2);
+    });
+
+    test('DeepSeek 可开启思考模式，开启时不带 temperature', () {
+      final server = MockAiServer((_) => MockAiServer.completion('{}'));
+      final payload = _client(server).buildPayload(
+        _deepseek,
+        messages: _messages,
+        thinking: true,
+      );
+      expect(payload['thinking'], {'type': 'enabled'});
+      expect(payload.containsKey('temperature'), isFalse);
+    });
+
+    test('其他服务商保持 OpenAI 兼容字段', () {
+      final server = MockAiServer((_) => MockAiServer.completion('{}'));
+      final payload = _client(server).buildPayload(_other, messages: _messages);
+      expect(payload['response_format'], {'type': 'json_object'});
+      expect(payload.containsKey('thinking'), isFalse);
+      expect(payload['temperature'], 0.2);
+    });
+  });
+
+  group('chatJson', () {
+    test('正常返回 JSON 对象', () async {
+      final server = MockAiServer((_) =>
+          MockAiServer.completion('{"subject":"math","candidates":["cnm_p001"]}'));
+      final result = await _client(server).chatJson(_deepseek, messages: _messages);
+      expect(result['subject'], 'math');
+      expect(server.requests.single.path, '/chat/completions');
+      expect(server.requests.single.headers['Authorization'], 'Bearer sk-test');
+    });
+
+    test('兼容 ```json 围栏与前后说明文字', () async {
+      const content = '分析如下：\n```json\n{"ok": true}\n```\n以上。';
+      final server = MockAiServer((_) => MockAiServer.completion(content));
+      final result = await _client(server).chatJson(_deepseek, messages: _messages);
+      expect(result['ok'], true);
+    });
+
+    test('畸形 JSON 抛出 invalidJson', () async {
+      final server = MockAiServer((_) => MockAiServer.completion('不是 JSON'));
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>().having(
+            (e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
+      );
+    });
+
+    test('截断 JSON 抛出 invalidJson', () async {
+      final server =
+          MockAiServer((_) => MockAiServer.completion('{"candidates":[{"id":"cnm_p001"'));
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(
+            isA<AiJsonException>().having((e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
+      );
+    });
+
+    test('超时重试后抛出 timeout', () async {
+      var calls = 0;
+      final server = MockAiServer((options) {
+        calls++;
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.receiveTimeout,
+        );
+      });
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.timeout)),
+      );
+      expect(calls, 3); // 1 次 + 2 次重试
+    });
+
+    test('429 限流重试后抛出 rateLimited', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.error(429, 'rate limited');
+      });
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.rateLimited)
+            .having((e) => e.statusCode, 'statusCode', 429)),
+      );
+      expect(calls, 3);
+    });
+
+    test('网络错误重试后抛出 network', () async {
+      final server = MockAiServer((options) {
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionError,
+        );
+      });
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.network)),
+      );
+    });
+
+    test('401 不重试并抛出 auth', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.error(401, 'invalid key');
+      });
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(
+            isA<AiJsonException>().having((e) => e.kind, 'kind', AiJsonErrorKind.auth)),
+      );
+      expect(calls, 1);
+    });
+
+    test('500 重试后抛出 server', () async {
+      final server = MockAiServer((_) => MockAiServer.error(500, 'boom'));
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.server)
+            .having((e) => e.statusCode, 'statusCode', 500)),
+      );
+    });
+
+    test('缺少 baseUrl 或 model 时抛出 config 且不发请求', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.completion('{}');
+      });
+      await expectLater(
+        _client(server).chatJson(
+          const AiProviderConfig(
+            id: 'deepseek',
+            displayName: 'DeepSeek',
+            baseUrl: '',
+            model: 'deepseek-flash',
+            apiKey: 'k',
+          ),
+          messages: _messages,
+        ),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.config)),
+      );
+      expect(calls, 0);
+    });
+
+    test('请求体包含关闭思考模式的 DeepSeek 字段', () async {
+      late Map<String, dynamic> sent;
+      final server = MockAiServer((options) {
+        sent = options.data as Map<String, dynamic>;
+        return MockAiServer.completion('{"ok":true}');
+      });
+      await _client(server).chatJson(_deepseek, messages: _messages, maxTokens: 300);
+      expect(sent['model'], 'deepseek-flash');
+      expect(sent['thinking'], {'type': 'disabled'});
+      expect(sent['max_tokens'], 300);
+      expect(jsonEncode(sent), contains('"messages"'));
+    });
+  });
+
+  group('parseJsonObject', () {
+    test('解析纯 JSON', () {
+      expect(AiJsonClient.parseJsonObject('{"a":1}'), {'a': 1});
+    });
+    test('解析 JSON 数组视为无效', () {
+      expect(() => AiJsonClient.parseJsonObject('[1,2]'),
+          throwsA(isA<AiJsonException>()));
+    });
+  });
+}

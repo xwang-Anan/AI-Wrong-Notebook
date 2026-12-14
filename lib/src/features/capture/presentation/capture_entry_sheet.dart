@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class CaptureEntrySheet extends ConsumerStatefulWidget {
   const CaptureEntrySheet({super.key});
@@ -44,6 +48,31 @@ class _CaptureEntrySheetState extends ConsumerState<CaptureEntrySheet> {
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 20),
+            // 4.9：录入入口区分普通题与阅读材料题。
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('capture-mode-normal'),
+                    onPressed: _isLoading
+                        ? null
+                        : () => setState(() => _errorMessage = null),
+                    icon: const Icon(CupertinoIcons.doc_text, size: 18),
+                    label: const Text('普通题'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('capture-mode-material'),
+                    onPressed: _isLoading ? null : _openMaterialCapture,
+                    icon: const Icon(CupertinoIcons.book, size: 18),
+                    label: const Text('阅读材料题'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
             if (_isLoading)
               Container(
                 padding: const EdgeInsets.all(40),
@@ -101,7 +130,7 @@ class _CaptureEntrySheetState extends ConsumerState<CaptureEntrySheet> {
                     Expanded(
                       child: Text(_errorMessage!,
                           style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSizes.caption,
                               color:
                                   isDark ? orange : const Color(0xFF9A3412))),
                     ),
@@ -119,6 +148,31 @@ class _CaptureEntrySheetState extends ConsumerState<CaptureEntrySheet> {
         ),
       ),
     );
+  }
+
+  void _openMaterialCapture() {
+    final router = GoRouter.of(context);
+    Navigator.pop(context);
+    router.push('/capture/material');
+  }
+
+  /// 4.8：录题入队即登记导入任务（幂等，clientRequestId 使用题目 id）。
+  Future<void> _enqueueImportTask(QuestionRecord record) async {
+    try {
+      final service = ref.read(importTaskServiceProvider);
+      final mode = await service.defaultMode();
+      await service.enqueue(
+        clientRequestId: record.id,
+        mode: mode,
+        inputJson: jsonEncode(<String, dynamic>{
+          'source': 'capture',
+          'imagePath': record.imagePath,
+          'materialId': record.materialId,
+        }),
+      );
+    } catch (_) {
+      // 任务登记失败不阻塞录题主流程。
+    }
   }
 
   Future<void> _pickAndNavigate({required bool fromCamera}) async {
@@ -170,6 +224,8 @@ class _CaptureEntrySheetState extends ConsumerState<CaptureEntrySheet> {
       }
 
       if (result.record != null) {
+        await _enqueueImportTask(result.record!);
+        if (!mounted) return;
         Navigator.pop(context);
         ref.read(currentQuestionProvider.notifier).state = result.record;
         debugPrint('[CaptureEntrySheet] Navigating to /capture/crop');
@@ -234,13 +290,13 @@ class _EntryOption extends StatelessWidget {
                 children: <Widget>[
                   Text(label,
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppFontSizes.caption,
                           fontWeight: FontWeight.w500,
                           color: colorScheme.onSurface)),
                   const SizedBox(height: 2),
                   Text(description,
                       style: TextStyle(
-                          fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                          fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),

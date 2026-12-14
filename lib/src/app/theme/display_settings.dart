@@ -8,11 +8,19 @@ import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.d
 class DisplaySettings {
   const DisplaySettings({
     this.einkMode = true,
-    this.textScale = 1.1,
+    this.textScale = 1.15,
     this.enhanceImages = true,
   });
 
   static const DisplaySettings defaults = DisplaySettings();
+
+  /// 阅读字号四档：0.92 / 1.00 / 1.15 / 1.30（任务清单 0.7）。
+  static const List<double> textScalePresets = <double>[
+    0.92,
+    1.00,
+    1.15,
+    1.30,
+  ];
 
   /// 墨水屏模式：高对比配色 + 强制浅色 + 去掉动画/阴影/半透明。
   final bool einkMode;
@@ -59,8 +67,8 @@ class DisplaySettingsNotifier extends StateNotifier<DisplaySettings> {
   static const String _textScaleKey = 'display_text_scale';
   static const String _enhanceImagesKey = 'display_enhance_images';
 
-  static const double minTextScale = 0.9;
-  static const double maxTextScale = 1.6;
+  static const double minTextScale = 0.92;
+  static const double maxTextScale = 1.30;
 
   final SettingsRepository? _repository;
 

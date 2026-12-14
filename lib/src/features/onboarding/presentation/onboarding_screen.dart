@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -174,16 +175,16 @@ class _OnboardPage extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '拍照录题，AI 分析，举一反三',
-            style: TextStyle(fontSize: 14, color: colorScheme.onSurfaceVariant),
+            style: TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 48),
           Text(title,
               style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w600, color: color)),
+                  fontSize: AppFontSizes.option, fontWeight: FontWeight.w600, color: color)),
           const SizedBox(height: 8),
           Text(description,
               style:
-                  TextStyle(fontSize: 14, color: colorScheme.onSurfaceVariant)),
+                  TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
         ],
       ),
     );

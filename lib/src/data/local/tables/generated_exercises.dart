@@ -19,6 +19,12 @@ class GeneratedExercises extends Table {
   TextColumn get roundGroupId => text().nullable()();
   TextColumn get sourceExerciseId => text().nullable()();
   TextColumn get diagramDataJson => text().nullable()();
+  // v9：练习归属知识点 / 来源（ai|seed）/ 种子题 id / 质量状态。
+  TextColumn get knowledgePointId => text().nullable()();
+  TextColumn get source => text().withDefault(const Constant('ai'))();
+  TextColumn get seedQuestionId => text().nullable()();
+  TextColumn get analysisVersion => text().nullable()();
+  TextColumn get qualityStatus => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 
   @override

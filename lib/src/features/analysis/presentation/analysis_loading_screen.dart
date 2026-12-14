@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class AnalysisLoadingScreen extends ConsumerStatefulWidget {
   const AnalysisLoadingScreen({super.key});
@@ -82,6 +84,30 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
     if (!mounted) return;
     setState(() => _debugInfo = debugInfo);
 
+    // 4.9：阅读材料题缺少原文（待补材料草稿）时不调用 AI 解析，也不生成举一反三。
+    final materialId = current.materialId;
+    if (materialId != null && materialId.isNotEmpty) {
+      try {
+        final material =
+            await ref.read(materialServiceProvider).byId(materialId);
+        final hasText = material != null &&
+            (material.material.ocrText.trim().isNotEmpty ||
+                material.pages.any((p) => p.ocrText.trim().isNotEmpty));
+        if (!hasText) {
+          unawaited(_markTaskFailed(current.id, errorCode: 'material_missing'));
+          if (mounted) {
+            setState(() {
+              _errorMessage = '阅读材料原文尚未录入，请先补齐材料页文字后再解析。';
+              _debugInfo = debugInfo;
+            });
+          }
+          return;
+        }
+      } catch (_) {
+        // 材料服务读取失败时继续走解析流程。
+      }
+    }
+
     try {
       final coordinator = ref.read(questionAnalysisCoordinatorProvider);
       final QuestionRecord updated;
@@ -111,17 +137,61 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
       if (!mounted) return;
       final activeQuestion = ref.read(currentQuestionProvider);
       if (activeQuestion?.id != current.id) return;
+
+      // 4.8：AI 解析完成后写入草稿，任务进入待校对（自动模式直接进入落库）。
+      // 任务状态回写不阻塞解析结果展示（后台执行）。
+      unawaited(_markTaskReview(current.id, updated));
+      if (!mounted) return;
       ref.read(currentQuestionProvider.notifier).state = updated;
 
       _stepTimer?.cancel();
       context.go('/analysis/result');
     } on AiAnalysisException catch (e) {
+      unawaited(_markTaskFailed(current.id));
       if (mounted) {
         setState(() {
           _errorMessage = e.toString();
           _debugInfo = debugInfo;
         });
       }
+    } catch (e) {
+      unawaited(_markTaskFailed(current.id));
+      if (mounted) {
+        setState(() {
+          _errorMessage = '解析失败：$e';
+          _debugInfo = debugInfo;
+        });
+      }
+    }
+  }
+
+  /// 4.8：解析成功 → 保存草稿并进入 review（auto 模式直接进入 saving）。
+  Future<void> _markTaskReview(String recordId, QuestionRecord updated) async {
+    try {
+      final service = ref.read(importTaskServiceProvider);
+      final task = await service.byClientRequestId(recordId);
+      if (task == null) return;
+      await service.saveDraft(task.id, jsonEncode(updated.toJson()));
+      if (task.mode == 'auto') {
+        await service.beginSaving(task.id);
+      }
+    } catch (_) {
+      // 导入任务状态回写失败不影响解析结果展示。
+    }
+  }
+
+  /// 4.8：解析失败 → 标记任务失败，便于重试。
+  Future<void> _markTaskFailed(
+    String recordId, {
+    String errorCode = 'analyze_failed',
+  }) async {
+    try {
+      final service = ref.read(importTaskServiceProvider);
+      final task = await service.byClientRequestId(recordId);
+      if (task == null) return;
+      await service.fail(task.id, errorCode: errorCode);
+    } catch (_) {
+      // 忽略任务状态回写异常。
     }
   }
 
@@ -173,7 +243,7 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF9A3412)),
+              style: const TextStyle(fontSize: AppFontSizes.caption, color: Color(0xFF9A3412)),
             ),
             const SizedBox(height: 24),
             Container(
@@ -189,13 +259,13 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
                 children: <Widget>[
                   const Text('调试信息:',
                       style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSizes.caption)),
                   const SizedBox(height: 8),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Text(_debugInfo ?? '',
                         style: const TextStyle(
-                            fontSize: 11, fontFamily: 'monospace')),
+                            fontSize: AppFontSizes.caption, fontFamily: 'monospace')),
                   ),
                 ],
               ),

@@ -1,6 +1,40 @@
 import 'dart:convert';
 
-enum ExerciseGenerationMode { practice, similar, followUp, mistakeFocused }
+enum ExerciseGenerationMode {
+  practice,
+  similar,
+  followUp,
+  mistakeFocused,
+
+  /// 7.15：基于同一阅读材料原文换问法（不生成新短文）。
+  materialRequestion,
+
+  /// 7.15：生成新短文 + 新题（完整自带材料）。
+  materialNewPassage,
+}
+
+extension ExerciseGenerationModeLabel on ExerciseGenerationMode {
+  String get label {
+    switch (this) {
+      case ExerciseGenerationMode.materialRequestion:
+        return '同原文换问法';
+      case ExerciseGenerationMode.materialNewPassage:
+        return '新材料新题';
+      case ExerciseGenerationMode.similar:
+        return '同类变式';
+      case ExerciseGenerationMode.followUp:
+        return '追问变式';
+      case ExerciseGenerationMode.mistakeFocused:
+        return '错题强化';
+      case ExerciseGenerationMode.practice:
+        return '';
+    }
+  }
+
+  bool get isMaterialMode =>
+      this == ExerciseGenerationMode.materialRequestion ||
+      this == ExerciseGenerationMode.materialNewPassage;
+}
 
 class GeneratedExercise {
   const GeneratedExercise({

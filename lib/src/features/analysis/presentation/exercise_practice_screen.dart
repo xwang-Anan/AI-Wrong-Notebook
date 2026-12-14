@@ -9,6 +9,7 @@ import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/services/exercise_round_service.dart';
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/widgets/geometry_diagram_widget.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class ExercisePracticeScreen extends ConsumerStatefulWidget {
   const ExercisePracticeScreen({super.key});
@@ -92,7 +93,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                   size: 64,
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(height: 16),
-              const Text('暂无练习题', style: TextStyle(fontSize: 16)),
+              const Text('暂无练习题', style: TextStyle(fontSize: AppFontSizes.secondary)),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => context
@@ -149,7 +150,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                       child: Text(
                         exercise.difficulty,
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSizes.caption,
                             color:
                                 _difficultyColor(context, exercise.difficulty),
                             fontWeight: FontWeight.w500),
@@ -158,7 +159,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                     const Spacer(),
                     Text('$answeredCount/${exercises.length} 已答',
                         style: TextStyle(
-                            fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                            fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -177,7 +178,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                     children: <Widget>[
                       Text('第 ${_index + 1} 题',
                           style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSizes.caption,
                               color: colorScheme.onSurfaceVariant)),
                       const SizedBox(height: 8),
                       MathContentView(exercise.question,
@@ -264,7 +265,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                                   child: Text(
                                     optionLetter,
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: AppFontSizes.caption,
                                       fontWeight: FontWeight.w600,
                                       color: isSelected ||
                                               (answered && isCorrectAnswer)
@@ -279,7 +280,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                                 child: MathContentView(
                                   optionText,
                                   style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: AppFontSizes.caption,
                                       color:
                                           textColor ?? colorScheme.onSurface),
                                 ),
@@ -377,14 +378,14 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                         MathContentView(
                           '正确答案：${exercise.answer}',
                           style: TextStyle(
-                              fontSize: 14, color: colorScheme.onSurface),
+                              fontSize: AppFontSizes.caption, color: colorScheme.onSurface),
                         ),
                         if (exercise.explanation.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 8),
                           MathContentView(
                             exercise.explanation,
                             style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppFontSizes.caption,
                                 color: colorScheme.onSurfaceVariant),
                           ),
                         ],
@@ -504,7 +505,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                           Text(
                             '本轮练习结果已保存到错题本',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFontSizes.caption,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
@@ -576,9 +577,17 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     setState(() => _isGeneratingNextRound = true);
 
     try {
+      final isMaterialQuestion =
+          (question.materialId ?? '').trim().isNotEmpty;
       final exercises = await ref
           .read(aiLearningTaskCoordinatorProvider)
-          .generateExercisesForQuestion(question, forceNew: true);
+          .generateExercisesForQuestion(
+            question,
+            forceNew: true,
+            generationMode: isMaterialQuestion
+                ? ExerciseGenerationMode.materialRequestion
+                : null,
+          );
       if (!mounted) return;
 
       if (exercises.length <= existing.length) {
@@ -768,6 +777,20 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
       exercises[index] = exercises[index].copyWith(isCorrect: isCorrect);
       _isJudging = false;
     });
+    // 阶段 6.1：练习题作答写入统一 attempts 事件表。
+    final currentQuestion = ref.read(currentQuestionProvider);
+    if (currentQuestion != null) {
+      try {
+        await ref.read(masteryServiceProvider).recordAttemptForQuestion(
+              questionId: currentQuestion.id,
+              isCorrect: isCorrect,
+              context: 'exercise',
+              userAnswer: exercise.userAnswer,
+            );
+      } catch (_) {
+        // 事件记录失败不影响练习判题结果。
+      }
+    }
   }
 
   Future<bool> _judgeAnswer(GeneratedExercise exercise) async {

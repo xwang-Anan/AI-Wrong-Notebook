@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import '../../../../app/theme/design_tokens.dart';
 
 class GeometryDiagramWidget extends StatefulWidget {
   const GeometryDiagramWidget({
@@ -120,7 +121,7 @@ class _GeometryDiagramWidgetState extends State<GeometryDiagramWidget>
               ),
               label: Text(
                 _showAuxiliary ? '隐藏辅助线' : '显示辅助线',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: AppFontSizes.caption),
               ),
               style: TextButton.styleFrom(
                 foregroundColor: colorScheme.tertiary,
@@ -245,7 +246,7 @@ class _GeometryPainter extends CustomPainter {
       path,
       Paint()
         ..color = colorScheme.onSurface.withValues(alpha: 0.85 * p)
-        ..strokeWidth = 2
+        ..strokeWidth = 2.5
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round,
     );
@@ -284,7 +285,7 @@ class _GeometryPainter extends CustomPainter {
         false,
         Paint()
           ..color = colorScheme.primary.withValues(alpha: p)
-          ..strokeWidth = 2
+          ..strokeWidth = 2.5
           ..style = PaintingStyle.stroke);
   }
 
@@ -298,7 +299,7 @@ class _GeometryPainter extends CustomPainter {
         rect,
         Paint()
           ..color = colorScheme.onSurface.withValues(alpha: 0.6 * p)
-          ..strokeWidth = 1.5
+          ..strokeWidth = 2.5
           ..style = PaintingStyle.stroke);
   }
 
@@ -353,7 +354,7 @@ class _GeometryPainter extends CustomPainter {
         false,
         Paint()
           ..color = red.withValues(alpha: p)
-          ..strokeWidth = 1.5
+          ..strokeWidth = 2.5
           ..style = PaintingStyle.stroke);
     if (ang.label.isNotEmpty && p > 0.5) {
       final mid = startRad + sweepRad / 2;
@@ -366,7 +367,7 @@ class _GeometryPainter extends CustomPainter {
           text: ang.label,
           style: TextStyle(
             color: red.withValues(alpha: (p - 0.5) * 2),
-            fontSize: 11,
+            fontSize: AppFontSizes.secondary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -412,7 +413,7 @@ class _GeometryPainter extends CustomPainter {
         path,
         Paint()
           ..color = const Color(0xFFE63946).withValues(alpha: p)
-          ..strokeWidth = 1.5
+          ..strokeWidth = 2.5
           ..style = PaintingStyle.stroke);
   }
 
@@ -426,7 +427,7 @@ class _GeometryPainter extends CustomPainter {
     final perp = Offset(-d.dy / len * 6, d.dx / len * 6);
     final paint = Paint()
       ..color = const Color(0xFF2D6A4F).withValues(alpha: p)
-      ..strokeWidth = 2
+      ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
     for (var i = 0; i < tick.ticks; i++) {
       final off = (i - (tick.ticks - 1) / 2) * 4;
@@ -445,7 +446,7 @@ class _GeometryPainter extends CustomPainter {
         text: text,
         style: TextStyle(
           color: color.withValues(alpha: p),
-          fontSize: 14,
+          fontSize: AppFontSizes.secondary,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -559,7 +560,7 @@ class _LineEl extends _GeoElement {
       required this.y2,
       this.style = 'solid',
       this.role,
-      this.strokeWidth = 2});
+      this.strokeWidth = 2.5});
   factory _LineEl.fromJson(Map<String, dynamic> j) => _LineEl(
         x1: (j['x1'] as num).toDouble(),
         y1: (j['y1'] as num).toDouble(),
@@ -567,7 +568,7 @@ class _LineEl extends _GeoElement {
         y2: (j['y2'] as num).toDouble(),
         style: j['style'] as String? ?? 'solid',
         role: j['role'] as String?,
-        strokeWidth: (j['strokeWidth'] as num?)?.toDouble() ?? 2,
+        strokeWidth: (j['strokeWidth'] as num?)?.toDouble() ?? 2.5,
       );
 }
 
@@ -654,7 +655,7 @@ class _TextEl extends _GeoElement {
       required this.x,
       required this.y,
       this.role,
-      this.fontSize = 12});
+      this.fontSize = 16});
   factory _TextEl.fromJson(Map<String, dynamic> j) => _TextEl(
         text: j['text'] as String? ?? '',
         x: (j['x'] as num).toDouble(),

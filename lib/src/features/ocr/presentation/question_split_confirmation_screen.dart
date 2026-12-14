@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -6,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/data/services/import_task_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_session.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 const _mathPreviewFormat = QuestionContentFormat.latexMixed;
 
@@ -94,12 +97,12 @@ class _QuestionSplitConfirmationScreenState
                           children: <Widget>[
                             const Text('逐题确认后保存',
                                 style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.w600)),
+                                    fontSize: AppFontSizes.caption, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text(
                               '保持当前分析结果页体验，保存前按题整理，方便后续检索、复习和继续练习。',
                               style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppFontSizes.caption,
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant),
@@ -195,11 +198,11 @@ class _QuestionSplitConfirmationScreenState
                 children: <Widget>[
                   const Text('题目列表',
                       style:
-                          TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          TextStyle(fontSize: AppFontSizes.caption, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   Text('仅展示解析成功的题目。取消不需要保存的题目，点击卡片切换当前编辑项。',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 8),
@@ -290,7 +293,7 @@ class _QuestionSplitConfirmationScreenState
                                             child: Text(
                                               '${index + 1}',
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppFontSizes.caption,
                                                 fontWeight: FontWeight.w600,
                                                 color: isActive
                                                     ? Colors.white
@@ -310,7 +313,7 @@ class _QuestionSplitConfirmationScreenState
                                             mode: MathContentViewMode.compact,
                                             maxLines: 1,
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: AppFontSizes.caption,
                                               fontWeight: FontWeight.w500,
                                               color: draft.canSave &&
                                                       draft.selected
@@ -360,11 +363,11 @@ class _QuestionSplitConfirmationScreenState
                       children: <Widget>[
                         const Text('当前题目内容',
                             style: TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w600)),
+                                fontSize: AppFontSizes.caption, fontWeight: FontWeight.w600)),
                         const Spacer(),
                         Text('第 ${activeDraft.originalOrder} 题',
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSizes.caption,
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurfaceVariant)),
@@ -373,7 +376,7 @@ class _QuestionSplitConfirmationScreenState
                     const SizedBox(height: 8),
                     Text('支持轻量修改，保存时会按当前内容逐题落库。',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSizes.caption,
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant)),
@@ -435,7 +438,7 @@ class _QuestionSplitConfirmationScreenState
                       child: Text(
                         _errorMessage!,
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSizes.caption,
                             color: isDark
                                 ? const Color(0xFFDC2626)
                                 : const Color(0xFFB91C1C)),
@@ -474,7 +477,7 @@ class _QuestionSplitConfirmationScreenState
                           : '将保存已勾选的 $selectedCount 道题；未勾选题目不会写入错题本。',
               textAlign: TextAlign.center,
               style:
-                  TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                  TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -567,6 +570,8 @@ class _QuestionSplitConfirmationScreenState
       _errorMessage = null;
     });
 
+    final clientRequestId = session.source.id;
+    Future<void>? importSaving;
     try {
       final records = normalizedDrafts.asMap().entries.map((entry) {
         return buildSplitQuestionRecord(
@@ -576,7 +581,16 @@ class _QuestionSplitConfirmationScreenState
         );
       }).toList();
 
+      // 4.8：保存确认 → 任务进入 saving；落库成功后标记 saved。
+      // 任务状态回写为尽力而为，不阻塞保存主流程（后台线程不可用时也能完成保存）。
+      try {
+        final importTasks = ref.read(importTaskServiceProvider);
+        importSaving = _beginImportSaving(importTasks, clientRequestId);
+      } catch (_) {
+        importSaving = null;
+      }
       await ref.read(questionRepositoryProvider).saveDrafts(records);
+      unawaited(_completeImportTask(clientRequestId, importSaving));
       try {
         await ref
             .read(scanTaskLifecycleServiceProvider)
@@ -586,6 +600,20 @@ class _QuestionSplitConfirmationScreenState
       }
       invalidateQuestionList(ref);
       ref.invalidate(scanTaskCountProvider);
+      // 保存成功后异步触发知识点分类；真实实现仅在 App 运行时注入，测试默认空操作。
+      try {
+        final classify = ref.read(questionClassificationRunnerProvider);
+        unawaited(() async {
+          try {
+            await classify(records);
+            if (mounted) invalidateQuestionList(ref);
+          } catch (_) {
+            // 分类失败不影响已保存的错题。
+          }
+        }());
+      } catch (_) {
+        // 分类钩子不可用时忽略。
+      }
       ref.read(currentQuestionProvider.notifier).state = records.first;
       ref.read(currentQuestionSplitSessionProvider.notifier).state = null;
       if (!mounted) return;
@@ -597,11 +625,58 @@ class _QuestionSplitConfirmationScreenState
       );
       router.go('/notebook/question/${records.first.id}');
     } catch (e) {
+      // 4.8：保存失败保留草稿，任务记录 save_ 错误码供“仅重试落库”。
+      unawaited(_failImportTask(clientRequestId, 'save_$e'));
       if (!mounted) return;
       setState(() {
         _isSaving = false;
         _errorMessage = '保存失败：$e';
       });
+    }
+  }
+
+  Future<void> _beginImportSaving(
+    ImportTaskService importTasks,
+    String clientRequestId,
+  ) async {
+    try {
+      final importTask = await importTasks.byClientRequestId(clientRequestId);
+      if (importTask != null &&
+          importTask.status != ImportTaskService.statusSaved) {
+        await importTasks.beginSaving(importTask.id);
+      }
+    } catch (_) {
+      // 任务状态回写失败不影响保存主流程。
+    }
+  }
+
+  Future<void> _completeImportTask(
+    String clientRequestId,
+    Future<void>? beginSaving,
+  ) async {
+    try {
+      if (beginSaving != null) await beginSaving;
+      final importTasks = ref.read(importTaskServiceProvider);
+      final importTask = await importTasks.byClientRequestId(clientRequestId);
+      if (importTask != null &&
+          importTask.status != ImportTaskService.statusSaved) {
+        await importTasks.complete(importTask.id);
+        await importTasks.markRead(importTask.id);
+      }
+    } catch (_) {
+      // 忽略任务状态回写异常。
+    }
+  }
+
+  Future<void> _failImportTask(String clientRequestId, String errorCode) async {
+    try {
+      final importTasks = ref.read(importTaskServiceProvider);
+      final task = await importTasks.byClientRequestId(clientRequestId);
+      if (task != null) {
+        await importTasks.fail(task.id, errorCode: errorCode);
+      }
+    } catch (_) {
+      // 忽略任务状态回写异常。
     }
   }
 
@@ -680,7 +755,7 @@ class _FormulaPreviewCard extends StatelessWidget {
           Text(
             '公式预览',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -689,12 +764,12 @@ class _FormulaPreviewCard extends StatelessWidget {
           trimmed.isEmpty
               ? Text('暂无可预览内容',
                   style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSizes.caption,
                       color: Theme.of(context).colorScheme.onSurfaceVariant))
               : MathContentView(
                   trimmed,
                   contentFormat: contentFormat,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: AppFontSizes.caption),
                 ),
         ],
       ),
@@ -724,7 +799,7 @@ class _SummaryChip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-            fontSize: 12, color: textColor, fontWeight: FontWeight.w500),
+            fontSize: AppFontSizes.caption, color: textColor, fontWeight: FontWeight.w500),
       ),
     );
   }

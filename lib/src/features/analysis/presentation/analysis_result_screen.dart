@@ -11,6 +11,7 @@ import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class AnalysisResultScreen extends ConsumerStatefulWidget {
   const AnalysisResultScreen({super.key});
@@ -162,7 +163,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                     Text(
                       '这张图片已识别为多题内容，保存时会进入逐题确认。',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
@@ -173,7 +174,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                   const SizedBox(height: 10),
                   Text('AI标签',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 4),
@@ -194,7 +195,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                   const SizedBox(height: 8),
                   Text('自定义标签',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 4),
@@ -236,7 +237,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
               contentWidget: MathContentView(
                 _candidateFailureMessage(activeCandidateAnalysis),
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppFontSizes.caption,
                   color:
                       isDark ? colorScheme.onSurface : const Color(0xFFB91C1C),
                   height: 1.5,
@@ -321,7 +322,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                                     SizedBox(width: 3),
                                     Text('查看原图',
                                         style: TextStyle(
-                                            fontSize: 10, color: Colors.white)),
+                                            fontSize: AppFontSizes.caption, color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -338,7 +339,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                         ? QuestionContentFormat.latexMixed
                         : record.contentFormat,
                     style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFontSizes.caption,
                         color: Theme.of(context).colorScheme.onSurface,
                         height: 1.5),
                   ),
@@ -378,7 +379,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                   MathContentView(
                     displayResult.finalAnswer,
                     style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFontSizes.caption,
                         color: isDark
                             ? colorScheme.onSurface
                             : const Color(0xFF15803D),
@@ -420,7 +421,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
               contentWidget: MathContentView(
                 displayResult.mistakeReason,
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     color: isDark
                         ? colorScheme.onSurface
                         : const Color(0xFFC2410C),
@@ -439,7 +440,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
               contentWidget: MathContentView(
                 displayResult.studyAdvice,
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     color: isDark
                         ? colorScheme.onSurface
                         : const Color(0xFFB45309),
@@ -461,7 +462,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                     MathContentView(
                       candidateInsight,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppFontSizes.caption,
                           color: isDark
                               ? colorScheme.onSurface
                               : const Color(0xFF134E4A),
@@ -473,7 +474,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                           ? '当前已切换到第 ${activeCandidate?.order ?? 1} 题独立解析。'
                           : '第 ${activeCandidate?.order ?? 1} 题暂无独立解析。',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.5),
                     ),
@@ -511,7 +512,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                           child: MathContentView(
                             p,
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSizes.caption,
                                 height: 1.45,
                                 color: isDark
                                     ? colorScheme.onSurface
@@ -559,7 +560,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                           child: Center(
                               child: Text('${e.key + 1}',
                                   style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppFontSizes.caption,
                                       fontWeight: FontWeight.w600,
                                       color: isDark
                                           ? colorScheme.primary
@@ -569,7 +570,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                         Expanded(
                             child: MathContentView(e.value,
                                 style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: AppFontSizes.caption,
                                     color: colorScheme.onSurface,
                                     height: 1.5))),
                       ],
@@ -918,7 +919,7 @@ class _CandidateSwitcherCard extends StatelessWidget {
               const SizedBox(width: 10),
               Text('题号切换',
                   style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFontSizes.secondary,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface)),
             ],
@@ -947,7 +948,7 @@ class _CandidateSwitcherCard extends StatelessWidget {
                     selected: isActive,
                     onSelected: (_) => onSelected(entry.key),
                     labelStyle: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSizes.caption,
                       color: isActive ? colorScheme.onPrimary : statusColor,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1022,7 +1023,7 @@ class _SectionCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(title,
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSizes.caption,
                       fontWeight: FontWeight.w600,
                       color: isDark ? colorScheme.onSurface : titleColor)),
             ],
@@ -1079,7 +1080,7 @@ class _ConsistencyNotice extends StatelessWidget {
             child: Text(
               notice.text,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppFontSizes.caption,
                 height: 1.35,
                 color: isDark
                     ? Theme.of(context).colorScheme.onSurface
@@ -1120,7 +1121,7 @@ class _TagChip extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSizes.caption,
               color: isDark ? colorScheme.onSurface : textColor,
               fontWeight: FontWeight.w500)),
     );

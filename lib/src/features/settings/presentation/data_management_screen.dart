@@ -8,7 +8,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/data/services/analysis_failure_log_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/backup_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class DataManagementScreen extends ConsumerWidget {
   const DataManagementScreen({super.key});
@@ -103,6 +105,20 @@ class DataManagementScreen extends ConsumerWidget {
               onTap: questions.isEmpty
                   ? null
                   : () => _exportQuestions(context, questions),
+            ),
+            const SizedBox(height: 8),
+            _DataCard(
+              icon: CupertinoIcons.archivebox,
+              title: '完整备份',
+              subtitle: '导出错题、练习、作答、试卷、图片与非敏感设置（不含 API Key）',
+              onTap: () => _exportFullBackup(context, ref),
+            ),
+            const SizedBox(height: 8),
+            _DataCard(
+              icon: CupertinoIcons.arrow_2_circlepath,
+              title: '从完整备份恢复',
+              subtitle: '校验备份后覆盖当前错题、作答与相关设置（保留 AI 配置与种子知识体系）',
+              onTap: () => _restoreFullBackup(context, ref),
             ),
             const SizedBox(height: 8),
             _DataCard(
@@ -202,6 +218,95 @@ class DataManagementScreen extends ConsumerWidget {
   }
 
   Map<String, dynamic> _questionToJson(QuestionRecord q) => q.toJson();
+
+  Future<void> _exportFullBackup(BuildContext context, WidgetRef ref) async {
+    try {
+      final service = ref.read(backupServiceProvider);
+      final result = await service.exportBackup();
+      final dir = await getApplicationDocumentsDirectory();
+      final exportDir = Directory('${dir.path}/exports');
+      await exportDir.create(recursive: true);
+      final timestamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(RegExp(r'[:.]'), '-')
+          .replaceFirst('Z', '');
+      final file = File('${exportDir.path}/wrong_notebook_backup_$timestamp.json.gz');
+      await file.writeAsBytes(result.bytes, flush: true);
+      if (!context.mounted) return;
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: '完整备份：${result.summary.questionCount} 道错题，'
+            '${result.summary.imageCount} 张图片',
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('备份失败: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _restoreFullBackup(BuildContext context, WidgetRef ref) async {
+    try {
+      final result = await FilePicker.platform
+          .pickFiles(type: FileType.custom, allowedExtensions: ['gz']);
+      if (result == null || result.files.isEmpty) return;
+      final path = result.files.first.path;
+      if (path == null) return;
+      final bytes = await File(path).readAsBytes();
+      if (!context.mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('确认恢复备份'),
+          content: const Text(
+            '恢复备份会覆盖当前错题、练习、作答记录、试卷与相关设置'
+            '（保留 AI 服务商配置与种子知识体系）。此操作不可撤销，是否继续？',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('恢复'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      final summary = await ref.read(backupServiceProvider).restoreBackup(bytes);
+      invalidateQuestionList(ref);
+      ref.invalidate(scanTaskCountProvider);
+      ref.invalidate(failedAnalysisTaskCountProvider);
+      ref.read(currentQuestionProvider.notifier).state = null;
+      ref.read(currentQuestionSplitSessionProvider.notifier).state = null;
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '已恢复：${summary.questionCount} 道错题、'
+            '${summary.exerciseCount} 道练习、${summary.attemptCount} 条作答、'
+            '${summary.paperCount} 份试卷',
+          ),
+        ),
+      );
+    } on BackupException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('恢复失败：${e.message}')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('恢复失败: $e')),
+        );
+      }
+    }
+  }
 
   Future<void> _importQuestions(BuildContext context, WidgetRef ref) async {
     try {
@@ -389,7 +494,7 @@ class _DataCard extends StatelessWidget {
 TextStyle _titleStyle(BuildContext context, {Color? color}) {
   final colorScheme = Theme.of(context).colorScheme;
   return TextStyle(
-      fontSize: 14,
+      fontSize: AppFontSizes.caption,
       fontWeight: FontWeight.w500,
       color: color ?? colorScheme.onSurface);
 }
@@ -397,11 +502,11 @@ TextStyle _titleStyle(BuildContext context, {Color? color}) {
 TextStyle _subtitleStyle(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
   return TextStyle(
-      fontSize: 12, color: colorScheme.onSurfaceVariant, height: 1.35);
+      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant, height: 1.35);
 }
 
 TextStyle _trailingStyle(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
   return TextStyle(
-      fontSize: 16, fontWeight: FontWeight.w600, color: colorScheme.onSurface);
+      fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w600, color: colorScheme.onSurface);
 }

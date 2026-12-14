@@ -462,12 +462,22 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.scrollUntilVisible(
+      find.text('追问这道题'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('AI 答疑'), findsOneWidget);
     expect(find.text('追问这道题'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('生成练习不会影响原题解析。'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('举一反三'), findsOneWidget);
     expect(find.text('生成举一反三'), findsOneWidget);
     expect(find.text('生成练习不会影响原题解析。'), findsOneWidget);

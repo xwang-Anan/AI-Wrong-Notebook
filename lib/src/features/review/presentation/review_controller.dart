@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/review_log.dart';
@@ -9,8 +10,10 @@ class ReviewController {
   ReviewController({
     required QuestionRepository repository,
     ReviewLogRepository? logRepository,
+    MasteryService? masteryService,
   })  : _repository = repository,
-        _logRepository = logRepository;
+        _logRepository = logRepository,
+        _masteryService = masteryService;
 
   factory ReviewController.fake() => ReviewController(
         repository: InMemoryQuestionRepository(),
@@ -19,6 +22,7 @@ class ReviewController {
 
   final QuestionRepository _repository;
   final ReviewLogRepository? _logRepository;
+  final MasteryService? _masteryService;
 
   Future<QuestionRecord> markMastered(String id) async {
     final question = await _repository.getById(id);
@@ -31,6 +35,7 @@ class ReviewController {
     );
     await _repository.update(updated);
     await _writeLog(id, 'mastered', MasteryLevel.mastered);
+    await _recordAttempt(id, isCorrect: true);
     return updated;
   }
 
@@ -45,7 +50,24 @@ class ReviewController {
     );
     await _repository.update(updated);
     await _writeLog(id, 'reviewing', MasteryLevel.reviewing);
+    await _recordAttempt(id, isCorrect: false);
     return updated;
+  }
+
+  /// 阶段 6.1：把复习判定同步写入统一 attempts 事件表（知识点掌握度随之重算）。
+  Future<void> _recordAttempt(String questionId,
+      {required bool isCorrect}) async {
+    final service = _masteryService;
+    if (service == null) return;
+    try {
+      await service.recordAttemptForQuestion(
+        questionId: questionId,
+        isCorrect: isCorrect,
+        context: 'review',
+      );
+    } catch (_) {
+      // 事件记录失败不应阻断复习标记本身。
+    }
   }
 
   Future<QuestionRecord> resetToNew(String id) async {

@@ -1,0 +1,202 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
+
+void main() {
+  late AppDatabase db;
+  late MasteryService mastery;
+  late SubjectAnalysisService service;
+  final now = DateTime(2026, 2, 20, 10);
+
+  setUp(() async {
+    db = AppDatabase.memory();
+    mastery = MasteryService(db, clock: () => now);
+    service = SubjectAnalysisService(db, TaxonomyRepository(db), mastery);
+
+    await db.into(db.subjects).insert(
+          SubjectsCompanion.insert(id: 'math', name: '数学'),
+        );
+    await db.into(db.curriculumUnits).insert(
+          CurriculumUnitsCompanion.insert(
+            id: 'unit-fraction',
+            subjectId: 'math',
+            grade: 5,
+            semester: '上学期',
+            name: '分数的认识',
+          ),
+        );
+    await db.into(db.knowledgePoints).insert(
+          KnowledgePointsCompanion.insert(
+            id: 'kp-add',
+            subjectId: 'math',
+            unitId: const Value('unit-fraction'),
+            name: '分数加法',
+            grade: 5,
+            semester: '上学期',
+          ),
+        );
+    await db.into(db.knowledgePoints).insert(
+          KnowledgePointsCompanion.insert(
+            id: 'kp-mul',
+            subjectId: 'math',
+            unitId: const Value('unit-fraction'),
+            name: '分数乘法',
+            grade: 5,
+            semester: '上学期',
+          ),
+        );
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'q1',
+            subject: '数学',
+            originalText: '1/2 + 1/3 = ?',
+            correctedText: '1/2 + 1/3 = ?',
+            masteryLevel: 'newQuestion',
+            contentStatus: 'active',
+            subjectId: const Value('math'),
+            errorType: const Value('计算错误'),
+            grade: const Value(5),
+            semester: const Value('上学期'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.questionKnowledgePoints).insert(
+          QuestionKnowledgePointsCompanion.insert(
+            questionId: 'q1',
+            knowledgePointId: 'kp-add',
+            role: const Value('primary'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  test('聚合错题/错因/章节/薄弱排行，无作答显示暂无作答', () async {
+    // 先无作答：正确率必须为 null，章节格为“有错题·未作答”，不能让无数据变 0%。
+    final empty = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(empty.subjectName, '数学');
+    expect(empty.questionCount, 1);
+    expect(empty.unmasteredQuestionCount, 1);
+    expect(empty.attemptCount, 0);
+    expect(empty.accuracy, isNull);
+    expect(empty.errorTypeCounts, {'计算错误': 1});
+    expect(empty.chapters.single.statusLabel, '有错题·未作答');
+    expect(empty.chapters.single.accuracy, isNull);
+    expect(empty.chapters.single.heatLevel, 1);
+    expect(empty.weakPoints, hasLength(1));
+    expect(empty.weakPoints.single.recentLabel, '近期未练习');
+    expect(empty.weakPoints.single.unmasteredQuestions, 1);
+    expect(empty.weakPoints.single.totalQuestions, 1);
+    expect(empty.weakPoints.single.unmasteredShare, 1.0);
+
+    // 作答一次错误：错因分布、章节热力等级与薄弱排行依据随之变化。
+    await mastery.recordAttempt(
+      questionId: 'q1',
+      isCorrect: false,
+      context: 'practice',
+      errorType: '计算错误',
+      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-add')],
+      createdAt: now.subtract(const Duration(days: 1)),
+    );
+    final report = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(report.attemptCount, 1);
+    expect(report.accuracy, 0.0);
+    expect(report.chapters.single.attemptCount, 1);
+    expect(report.chapters.single.statusLabel, '薄弱');
+    expect(report.chapters.single.heatLevel, 3);
+    expect(report.weakPoints.single.entry.knowledgePointId, 'kp-add');
+    expect(report.weakPoints.single.evidenceCount, 1);
+    expect(report.weakPoints.single.recentLabel, contains('近30天正确率 0%'));
+  });
+
+  test('未归入当前章节的知识点单独聚合；无错题章节为未诊断', () async {
+    await db.into(db.curriculumUnits).insert(
+          CurriculumUnitsCompanion.insert(
+            id: 'unit-empty',
+            subjectId: 'math',
+            grade: 5,
+            semester: '上学期',
+            name: '空章节',
+          ),
+        );
+    await db.into(db.knowledgePoints).insert(
+          KnowledgePointsCompanion.insert(
+            id: 'kp-orphan',
+            subjectId: 'math',
+            name: '未归章知识点',
+            grade: 5,
+            semester: '上学期',
+          ),
+        );
+    await db.into(db.questionKnowledgePoints).insert(
+          QuestionKnowledgePointsCompanion.insert(
+            questionId: 'q1',
+            knowledgePointId: 'kp-orphan',
+            role: const Value('secondary'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    final report = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    final byName = {for (final c in report.chapters) c.name: c};
+    expect(byName['空章节']!.statusLabel, '未诊断');
+    expect(byName['空章节']!.questionCount, 0);
+    expect(byName['分数的认识']!.questionCount, 1);
+    expect(byName['未归入当前章节']!.questionCount, 1);
+    expect(report.errorTypeCounts, {'计算错误': 1});
+  });
+
+  test('无学生档案/无学期过滤时统计该科目全部错题', () async {
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'q2',
+            subject: '数学',
+            originalText: '2/3 × 3 = ?',
+            correctedText: '2/3 × 3 = ?',
+            masteryLevel: 'mastered',
+            contentStatus: 'active',
+            subjectId: const Value('math'),
+            errorType: const Value('审题错误'),
+            grade: const Value(6),
+            semester: const Value('下学期'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final all = await service.build(subjectId: 'math', now: now);
+    expect(all.questionCount, 2);
+    expect(all.unmasteredQuestionCount, 1);
+    expect(all.errorTypeCounts, {'计算错误': 1, '审题错误': 1});
+    final term = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(term.questionCount, 1);
+  });
+}

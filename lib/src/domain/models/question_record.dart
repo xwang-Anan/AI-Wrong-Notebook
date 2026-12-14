@@ -163,6 +163,22 @@ class QuestionRecord {
     this.parentQuestionId,
     this.rootQuestionId,
     this.splitOrder,
+    this.subjectId,
+    this.materialId,
+    this.shortId,
+    this.seqNo,
+    this.questionType,
+    this.difficulty,
+    this.errorType,
+    this.source = 'capture',
+    this.sourceType = 'single',
+    this.normalizedHash,
+    this.normalizedLength = 0,
+    this.stage,
+    this.grade,
+    this.semester,
+    this.schoolYear,
+    this.deletedAt,
   });
 
   factory QuestionRecord.draft({
@@ -281,6 +297,24 @@ class QuestionRecord {
       parentQuestionId: _nullableString(json['parentQuestionId']),
       rootQuestionId: _nullableString(json['rootQuestionId']),
       splitOrder: _nullableInt(json['splitOrder']),
+      subjectId: _nullableString(json['subjectId']),
+      materialId: _nullableString(json['materialId']),
+      shortId: _nullableString(json['shortId']),
+      seqNo: _nullableInt(json['seqNo']),
+      questionType: _nullableString(json['questionType']),
+      difficulty: _nullableString(json['difficulty']),
+      errorType: _nullableString(json['errorType']),
+      source: json['source'] as String? ?? 'capture',
+      sourceType: json['sourceType'] as String? ?? 'single',
+      normalizedHash: _nullableString(json['normalizedHash']),
+      normalizedLength: _nullableInt(json['normalizedLength']) ?? 0,
+      stage: _nullableString(json['stage']),
+      grade: _nullableInt(json['grade']),
+      semester: _nullableString(json['semester']),
+      schoolYear: _nullableString(json['schoolYear']),
+      deletedAt: json['deletedAt'] != null
+          ? DateTime.tryParse(json['deletedAt'] as String)
+          : null,
     );
   }
 
@@ -314,6 +348,22 @@ class QuestionRecord {
       'parentQuestionId': parentQuestionId,
       'rootQuestionId': rootQuestionId,
       'splitOrder': splitOrder,
+      'subjectId': subjectId,
+      'materialId': materialId,
+      'shortId': shortId,
+      'seqNo': seqNo,
+      'questionType': questionType,
+      'difficulty': difficulty,
+      'errorType': errorType,
+      'source': source,
+      'sourceType': sourceType,
+      'normalizedHash': normalizedHash,
+      'normalizedLength': normalizedLength,
+      'stage': stage,
+      'grade': grade,
+      'semester': semester,
+      'schoolYear': schoolYear,
+      'deletedAt': deletedAt?.toIso8601String(),
     };
   }
 
@@ -341,6 +391,26 @@ class QuestionRecord {
   final String? parentQuestionId;
   final String? rootQuestionId;
   final int? splitOrder;
+
+  /// 结构化分类字段（阶段 2 起使用）。
+  final String? subjectId;
+  final String? materialId;
+  final String? shortId;
+  final int? seqNo;
+  final String? questionType;
+  final String? difficulty;
+  final String? errorType;
+  final String source;
+  final String sourceType;
+  final String? normalizedHash;
+  final int normalizedLength;
+
+  /// 保存时的学段/年级/学期/学年快照（学段与历史归档依据）。
+  final String? stage;
+  final int? grade;
+  final String? semester;
+  final String? schoolYear;
+  final DateTime? deletedAt;
 
   String get recognizedText => extractedQuestionText;
   String get correctedText => normalizedQuestionText;
@@ -406,6 +476,22 @@ class QuestionRecord {
     String? parentQuestionId,
     String? rootQuestionId,
     int? splitOrder,
+    String? subjectId,
+    String? materialId,
+    String? shortId,
+    int? seqNo,
+    String? questionType,
+    String? difficulty,
+    String? errorType,
+    String? source,
+    String? sourceType,
+    String? normalizedHash,
+    int? normalizedLength,
+    String? stage,
+    int? grade,
+    String? semester,
+    String? schoolYear,
+    DateTime? deletedAt,
   }) {
     return QuestionRecord(
       id: id,
@@ -434,6 +520,25 @@ class QuestionRecord {
       parentQuestionId: parentQuestionId ?? this.parentQuestionId,
       rootQuestionId: rootQuestionId ?? this.rootQuestionId,
       splitOrder: splitOrder ?? this.splitOrder,
+      subjectId: subjectId ?? this.subjectId,
+      materialId: materialId ?? this.materialId,
+      shortId: shortId ?? this.shortId,
+      seqNo: seqNo ?? this.seqNo,
+      questionType: questionType ?? this.questionType,
+      difficulty: difficulty ?? this.difficulty,
+      errorType: errorType ?? this.errorType,
+      source: source ?? this.source,
+      sourceType: sourceType ?? this.sourceType,
+      normalizedHash: normalizedHash ?? this.normalizedHash,
+      normalizedLength: normalizedLength ?? this.normalizedLength,
+      stage: stage ?? this.stage,
+      grade: grade ?? this.grade,
+      semester: semester ?? this.semester,
+      schoolYear: schoolYear ?? this.schoolYear,
+      deletedAt: deletedAt ?? this.deletedAt,
     );
   }
+
+  /// 学段/年级快照是否已写入（旧数据可能为空）。
+  bool get hasSchoolSnapshot => stage != null && grade != null;
 }

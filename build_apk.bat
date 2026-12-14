@@ -1,16 +1,13 @@
 @echo off
 setlocal EnableExtensions
-rem ============================================================
-rem  AI 错题本 - 一键构建 BOOX Tab10C Pro 可安装 APK (Windows)
-rem  在项目根目录双击运行；产物：build\app\outputs\flutter-apk\
-rem  说明：本机 Flutter / Android SDK / JDK 全部位于 .toolchain 目录，
-rem        使用 8.3 短路径规避路径空格导致 Dart 原生资源钩子失败的问题。
-rem ============================================================
+rem Build a release APK for BOOX Tab10C Pro (arm64) using the local toolchain.
+rem The out-of-process Java/Gradle processes are only allowed to write inside this
+rem workspace, and Dart's native-assets hook cannot handle spaces in paths, so the
+rem whole build is driven through the 8.3 short path of the repository root.
 
-set "SHORT=D:\VIDEOG~1\ai-wrong-notebook"
-if not exist "%SHORT%" (
-  echo [ERROR] 找不到短路径 %SHORT%
-  echo 请先执行: cmd /c for %I in ^("D:\ videog coding\ai-wrong-notebook"^) do @echo %~sI
+for %%I in ("%~dp0.") do set "SHORT=%%~sI"
+if not exist "%SHORT%\.toolchain\flutter\bin\flutter.bat" (
+  echo [ERROR] Flutter SDK not found at %SHORT%\.toolchain\flutter
   exit /b 1
 )
 
@@ -22,26 +19,26 @@ set "USERPROFILE=%SHORT%\.toolchain\home"
 set "HOME=%USERPROFILE%"
 set "APPDATA=%USERPROFILE%\AppData\Roaming"
 set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
+set "ANDROID_USER_HOME=%USERPROFILE%\.android"
 set "JAVA_HOME=%SHORT%\.toolchain\jdk-17.0.14+7"
 set "ANDROID_HOME=%SHORT%\.toolchain\android-sdk"
 set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
-set "ANDROID_USER_HOME=%SHORT%\.toolchain\android-home"
 set "GRADLE_USER_HOME=%SHORT%\.toolchain\gradle-home"
 set "PATH=%JAVA_HOME%\bin;%ANDROID_HOME%\platform-tools;%PATH%"
+for %%D in ("%TEMP%" "%ANDROID_USER_HOME%" "%GRADLE_USER_HOME%") do if not exist "%%~D" mkdir "%%~D" >nul 2>nul
+
+rem Point Android's Flutter Gradle plugin at the short-path SDK (spaces break it).
+powershell -NoProfile -Command "$p = Join-Path (Get-Location) 'android\local.properties'; if (Test-Path $p) { $l = Get-Content $p; $sdk = $env:FLUTTER_ROOT.Replace('\','\\'); if ($l -match '^flutter\.sdk=') { $l = $l -replace '^flutter\.sdk=.*$', ('flutter.sdk=' + $sdk) } else { $l += ('flutter.sdk=' + $sdk) }; Set-Content $p $l -Encoding ASCII }"
+if errorlevel 1 (
+  echo [WARN] failed to update android\local.properties flutter.sdk
+)
 
 cd /d "%SHORT%"
-if not exist "android\key.properties" (
-  echo [INFO] 未找到 android\key.properties，release 包将使用 debug 签名（可直接安装）。
-)
-
 call "%FLUTTER_ROOT%\bin\flutter.bat" build apk --release --target-platform android-arm64 %*
 if errorlevel 1 (
-  echo.
-  echo [FAILED] 构建失败，请查看上面的错误信息。
+  echo [FAILED] build failed
   exit /b 1
 )
-
-echo.
-echo [OK] APK 输出目录: %SHORT%\build\app\outputs\flutter-apk\
+echo [OK] APK output:
 dir /b "build\app\outputs\flutter-apk\*.apk"
 endlocal

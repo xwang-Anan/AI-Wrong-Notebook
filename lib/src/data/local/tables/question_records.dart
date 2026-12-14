@@ -1,5 +1,13 @@
 import 'package:drift/drift.dart';
 
+@TableIndex(name: 'idx_question_subject', columns: {#subjectId})
+@TableIndex(name: 'idx_question_material', columns: {#materialId})
+@TableIndex(name: 'idx_question_grade', columns: {#grade})
+@TableIndex(name: 'idx_question_semester', columns: {#semester})
+@TableIndex(name: 'idx_question_school_year', columns: {#schoolYear})
+@TableIndex(name: 'idx_question_created_at', columns: {#createdAt})
+@TableIndex(name: 'idx_question_norm_hash', columns: {#normalizedHash})
+@TableIndex(name: 'idx_question_norm_len', columns: {#normalizedLength})
 class QuestionRecords extends Table {
   TextColumn get id => text()();
   TextColumn get subject => text()();
@@ -20,6 +28,25 @@ class QuestionRecords extends Table {
   TextColumn get parentQuestionId => text().nullable()();
   TextColumn get rootQuestionId => text().nullable()();
   IntColumn get splitOrder => integer().nullable()();
+
+  // 以下为 v9 新增：学科外键、阅读材料归属、导入元数据、学段学年、软删除标记。
+  TextColumn get subjectId => text().nullable()();
+  TextColumn get materialId => text().nullable()();
+  TextColumn get shortId => text().nullable()();
+  IntColumn get seqNo => integer().nullable()();
+  TextColumn get questionType => text().nullable()();
+  TextColumn get difficulty => text().nullable()();
+  TextColumn get errorType => text().nullable()();
+  TextColumn get source => text().withDefault(const Constant('capture'))();
+  TextColumn get sourceType => text().withDefault(const Constant('single'))();
+  TextColumn get normalizedHash => text().nullable()();
+  IntColumn get normalizedLength =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get stage => text().nullable()();
+  IntColumn get grade => integer().nullable()();
+  TextColumn get semester => text().nullable()();
+  TextColumn get schoolYear => text().nullable()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

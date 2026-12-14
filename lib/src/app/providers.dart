@@ -1,7 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
+import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
+    show AppDatabase, ImportTaskRow;
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/seed_importer.dart';
+import 'package:smart_wrong_notebook/src/data/services/question_batch_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/inbox_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/knowledge_link_editor.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_candidate_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_generation_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/backup_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/seed_audit_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/import_task_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
+import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_review_log_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_settings_repository.dart';
@@ -83,7 +104,10 @@ final AutoDisposeFutureProvider<int> failedAnalysisTaskCountProvider =
 final Provider<AiAnalysisService> aiAnalysisServiceProvider =
     Provider<AiAnalysisService>((ref) {
   return AiAnalysisService(
-      settingsRepository: ref.read(settingsRepositoryProvider));
+    settingsRepository: ref.read(settingsRepositoryProvider),
+    materialContextLoader: (materialId) =>
+        ref.read(materialServiceProvider).contextText(materialId),
+  );
 });
 
 final Provider<QuestionAnalysisCoordinator>
@@ -346,6 +370,7 @@ QuestionRecord buildSplitQuestionRecord({
     parentQuestionId: source.id,
     rootQuestionId: source.rootQuestionId ?? source.id,
     splitOrder: sortOrder,
+    materialId: source.materialId,
   );
 }
 
@@ -557,3 +582,248 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     await _settingsRepo.setString('theme_mode', value);
   }
 }
+
+// --- 知识点体系 / 种子导入 / 学生档案 ---
+
+final Provider<AppDatabase> appDatabaseProvider =
+    Provider<AppDatabase>((ref) => AppDatabase());
+
+final Provider<TaxonomyRepository> taxonomyRepositoryProvider =
+    Provider<TaxonomyRepository>((ref) {
+  return TaxonomyRepository(ref.watch(appDatabaseProvider));
+});
+
+final Provider<SeedImporter> seedImporterProvider =
+    Provider<SeedImporter>((ref) {
+  return SeedImporter(ref.watch(appDatabaseProvider));
+});
+
+/// 种子数据的版本、来源与许可信息（供「关于与数据来源」页面展示）。
+final FutureProvider<Map<String, String?>> seedLicenseInfoProvider =
+    FutureProvider<Map<String, String?>>((ref) {
+  return ref.watch(seedImporterProvider).licenseInfo();
+});
+
+/// 学科列表（含用户覆盖）。
+final FutureProvider<List<SubjectView>> subjectsProvider =
+    FutureProvider<List<SubjectView>>((ref) {
+  return ref.watch(taxonomyRepositoryProvider).listSubjects();
+});
+
+class StudentProfileNotifier extends StateNotifier<StudentProfile> {
+  StudentProfileNotifier(this._settingsRepo) : super(const StudentProfile()) {
+    _load();
+  }
+
+  final SettingsRepository _settingsRepo;
+
+  Future<void> _load() async {
+    try {
+      final raw = await _settingsRepo.getString(StudentProfile.settingsKey);
+      final profile = StudentProfile.parse(raw);
+      if (mounted) state = profile;
+    } catch (_) {
+      // 损坏的档案不阻塞应用，回退为未配置。
+    }
+  }
+
+  Future<void> save(StudentProfile profile) async {
+    state = profile;
+    await _settingsRepo.setString(
+      StudentProfile.settingsKey,
+      profile.encode(),
+    );
+  }
+
+  Future<void> setEnrollmentYear(int? year) async {
+    await save(state.copyWith(
+      enrollmentYear: year,
+      clearEnrollmentYear: year == null,
+    ));
+  }
+
+  Future<void> setTextbookVersion(String subjectId, String version) async {
+    final next = Map<String, String>.from(state.textbookVersions);
+    if (version.trim().isEmpty) {
+      next.remove(subjectId);
+    } else {
+      next[subjectId] = version.trim();
+    }
+    await save(state.copyWith(textbookVersions: next));
+  }
+
+  Future<void> markSchoolYearPrompted(int schoolYearStartYear) async {
+    await save(state.copyWith(lastSchoolYearPrompted: schoolYearStartYear));
+  }
+}
+
+final StateNotifierProvider<StudentProfileNotifier, StudentProfile>
+    studentProfileProvider =
+    StateNotifierProvider<StudentProfileNotifier, StudentProfile>((ref) {
+  return StudentProfileNotifier(ref.read(settingsRepositoryProvider));
+});
+
+/// 保存错题后的知识点分类钩子：本地候选召回 → AI 选择 → 校验落库。
+///
+/// 默认空实现，真实实现在 main.dart 的 ProviderScope 中覆盖（注入数据库与设置仓库），
+/// 这样单元/组件测试默认不会触发数据库访问或网络请求。
+typedef QuestionClassificationRunner = Future<void> Function(
+    List<QuestionRecord> records);
+
+final Provider<QuestionClassificationRunner>
+    questionClassificationRunnerProvider =
+    Provider<QuestionClassificationRunner>((ref) {
+  return (List<QuestionRecord> records) async {};
+});
+
+/// 当前学生档案解析出的年级/学期（未配置时为 null）。
+final Provider<SchoolTerm?> currentSchoolTermProvider = Provider((ref) {
+  final profile = ref.watch(studentProfileProvider);
+  if (!profile.isConfigured) return null;
+  final enrollmentYear = profile.enrollmentYear;
+  if (enrollmentYear == null) return null;
+  return SchoolCalendar.resolve(DateTime.now(), enrollmentYear);
+});
+
+/// 作答事件与掌握度服务（阶段 6：统一 attempts 事件源）。
+final Provider<MasteryService> masteryServiceProvider =
+    Provider<MasteryService>((ref) {
+  return MasteryService(ref.watch(appDatabaseProvider));
+});
+
+/// 科目分析服务（6.4 错因与薄弱排行 / 6.5 章节热力图 / 6.8 学期过滤）。
+final Provider<SubjectAnalysisService> subjectAnalysisServiceProvider =
+    Provider<SubjectAnalysisService>((ref) {
+  return SubjectAnalysisService(
+    ref.watch(appDatabaseProvider),
+    ref.watch(taxonomyRepositoryProvider),
+    ref.watch(masteryServiceProvider),
+  );
+});
+
+/// 组卷仓库（阶段 7：paper_blueprints / papers / paper_items）。
+final Provider<PaperRepository> paperRepositoryProvider =
+    Provider<PaperRepository>((ref) {
+  return PaperRepository(ref.watch(appDatabaseProvider));
+});
+
+/// 7.8：组卷候选集构建（原题 / 变式题 / 种子题 / 诊断题）。
+final Provider<PaperCandidateService> paperCandidateServiceProvider =
+    Provider<PaperCandidateService>((ref) {
+  return PaperCandidateService(ref.watch(appDatabaseProvider));
+});
+
+/// 7.10：变式题位 AI 生成（举一反三管线）。
+final Provider<PaperVariantFiller> paperVariantFillerProvider =
+    Provider<PaperVariantFiller>((ref) {
+  return PaperVariantFiller(
+    db: ref.watch(appDatabaseProvider),
+    aiService: ref.watch(aiAnalysisServiceProvider),
+    loadQuestion: (id) => ref.read(questionRepositoryProvider).getById(id),
+  );
+});
+
+/// 7.8–7.11：蓝图 → 选题 → 试卷（含 A/B 平行卷）。
+final Provider<PaperGenerationService> paperGenerationServiceProvider =
+    Provider<PaperGenerationService>((ref) {
+  return PaperGenerationService(
+    ref.watch(appDatabaseProvider),
+    candidateService: ref.watch(paperCandidateServiceProvider),
+    repository: ref.watch(paperRepositoryProvider),
+  );
+});
+
+/// 7.13：做卷、判分、掌握度回写与自评补判。
+final Provider<PaperAttemptService> paperAttemptServiceProvider =
+    Provider<PaperAttemptService>((ref) {
+  return PaperAttemptService(
+    ref.watch(appDatabaseProvider),
+    mastery: ref.watch(masteryServiceProvider),
+    papers: ref.watch(paperRepositoryProvider),
+    solutionJudge: ({
+      required String prompt,
+      required String userAnswer,
+      required String correctAnswer,
+      required List<String> options,
+    }) {
+      return ref.read(aiAnalysisServiceProvider).judgeAnswer(
+            question: prompt,
+            userAnswer: userAnswer,
+            correctAnswer: correctAnswer,
+            options: options.isEmpty ? null : options,
+          );
+    },
+  );
+});
+
+/// 解析版本服务（阶段 5：逐题版本化、回滚、练习题失效感知）。
+final Provider<AnalysisVersionService> analysisVersionServiceProvider =
+    Provider<AnalysisVersionService>((ref) {
+  return AnalysisVersionService(ref.watch(appDatabaseProvider));
+});
+
+/// 手动编辑知识点关联与锁定（5.4）。
+final Provider<KnowledgeLinkEditor> knowledgeLinkEditorProvider =
+    Provider<KnowledgeLinkEditor>((ref) {
+  return KnowledgeLinkEditor(ref.watch(appDatabaseProvider));
+});
+
+/// 追问修正服务（阶段 5：修订提案、diff、新版本与知识点回写）。
+final Provider<FollowUpRevisionService> followUpRevisionServiceProvider =
+    Provider<FollowUpRevisionService>((ref) {
+  return FollowUpRevisionService(
+    aiService: ref.watch(aiAnalysisServiceProvider),
+    db: ref.watch(appDatabaseProvider),
+    taxonomyRepository: ref.watch(taxonomyRepositoryProvider),
+    versionService: ref.watch(analysisVersionServiceProvider),
+  );
+});
+
+/// 完整备份/恢复服务（8.1：数据库 + 图片 + 非敏感设置）。
+final Provider<BackupService> backupServiceProvider =
+    Provider<BackupService>((ref) {
+  return BackupService(ref.watch(appDatabaseProvider));
+});
+
+/// 「待整理」收件箱（3.7）。
+final Provider<InboxService> inboxServiceProvider =
+    Provider<InboxService>((ref) {
+  return InboxService(
+    ref.watch(appDatabaseProvider),
+    links: ref.watch(knowledgeLinkEditorProvider),
+    taxonomy: ref.watch(taxonomyRepositoryProvider),
+  );
+});
+
+/// 种子数据发布前抽样审核（8.4）。
+final Provider<SeedAuditService> seedAuditServiceProvider =
+    Provider<SeedAuditService>((ref) {
+  return SeedAuditService(ref.watch(appDatabaseProvider));
+});
+
+/// 错题批量操作（3.6）。
+final Provider<QuestionBatchService> questionBatchServiceProvider =
+    Provider<QuestionBatchService>((ref) {
+  return QuestionBatchService(
+    ref.watch(appDatabaseProvider),
+    ref.watch(questionRepositoryProvider),
+  );
+});
+
+/// 阅读材料存储与关联（3.11 / 4.9）。
+final Provider<MaterialService> materialServiceProvider =
+    Provider<MaterialService>((ref) {
+  return MaterialService(ref.watch(appDatabaseProvider));
+});
+
+/// 导入任务：幂等受理、草稿校对与两阶段保存（4.8）。
+final Provider<ImportTaskService> importTaskServiceProvider =
+    Provider<ImportTaskService>((ref) {
+  return ImportTaskService(ref.watch(appDatabaseProvider));
+});
+
+/// 未完成的导入任务（analyzing/review/saving/failed），供收件箱与校对页展示。
+final AutoDisposeFutureProvider<List<ImportTaskRow>> importTasksProvider =
+    FutureProvider.autoDispose<List<ImportTaskRow>>((ref) {
+  return ref.watch(importTaskServiceProvider).listPending();
+});

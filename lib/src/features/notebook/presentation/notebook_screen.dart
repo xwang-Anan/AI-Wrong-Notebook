@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/data/local/app_database.dart' hide QuestionRecord;
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_entry_sheet.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class NotebookScreen extends ConsumerStatefulWidget {
   const NotebookScreen({super.key});
@@ -19,11 +21,271 @@ class NotebookScreen extends ConsumerStatefulWidget {
 
 class _NotebookScreenState extends ConsumerState<NotebookScreen> {
   final _searchController = TextEditingController();
+  bool _selectionMode = false;
+  final Set<String> _selectedIds = <String>{};
+  int _portraitSegment = 0; // 0 = 题目，1 = 章节
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _enterSelection(String id) {
+    setState(() {
+      _selectionMode = true;
+      _selectedIds.add(id);
+    });
+  }
+
+  void _toggleSelection(String id) {
+    setState(() {
+      if (!_selectedIds.remove(id)) _selectedIds.add(id);
+      if (_selectedIds.isEmpty) _selectionMode = false;
+    });
+  }
+
+  void _exitSelection() {
+    if (!_selectionMode && _selectedIds.isEmpty) return;
+    setState(() {
+      _selectionMode = false;
+      _selectedIds.clear();
+    });
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _batchChangeSubject() async {
+    final ids = _selectedIds.toList();
+    if (ids.isEmpty) return;
+    final subject = await showModalBottomSheet<Subject>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                '批量修改科目（${ids.length} 题）',
+                style: const TextStyle(
+                  fontSize: AppFontSizes.secondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: Subject.selectableValues
+                    .map(
+                      (s) => ListTile(
+                        key: Key('batch-subject-${s.name}'),
+                        leading: Icon(s.icon, color: s.color),
+                        title: Text(s.label),
+                        dense: true,
+                        onTap: () => Navigator.pop(ctx, s),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (subject == null) return;
+    try {
+      await ref
+          .read(questionBatchServiceProvider)
+          .changeSubject(ids, subject: subject);
+      _toast('已把 ${ids.length} 道题改为「${subject.label}」');
+      _exitSelection();
+      invalidateQuestionList(ref);
+    } catch (e) {
+      _toast('批量改科目失败：$e');
+    }
+  }
+
+  Future<void> _batchAddTags() async {
+    final ids = _selectedIds.toList();
+    if (ids.isEmpty) return;
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('批量添加标签（${ids.length} 题）'),
+        content: TextField(
+          key: const Key('batch-tag-field'),
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: '标签（多个用逗号分隔）',
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: const Key('batch-tag-confirm-button'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('添加'),
+          ),
+        ],
+      ),
+    );
+    final raw = controller.text;
+    controller.dispose();
+    if (confirmed != true) return;
+    final tags = raw
+        .split(RegExp(r'[,，、\s]+'))
+        .map((t) => t.trim())
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tags.isEmpty) {
+      _toast('请输入至少一个标签');
+      return;
+    }
+    try {
+      await ref.read(questionBatchServiceProvider).addTags(ids, tags);
+      _toast('已为 ${ids.length} 道题添加标签');
+      _exitSelection();
+      invalidateQuestionList(ref);
+    } catch (e) {
+      _toast('批量加标签失败：$e');
+    }
+  }
+
+  Future<void> _batchLinkKnowledgePoint() async {
+    final ids = _selectedIds.toList();
+    if (ids.isEmpty) return;
+    final questions = ref.read(filteredQuestionListProvider).valueOrNull ?? [];
+    String? subjectId;
+    for (final q in questions) {
+      if (ids.contains(q.id) && (q.subjectId ?? '').isNotEmpty) {
+        subjectId = q.subjectId;
+        break;
+      }
+    }
+    if (subjectId == null || subjectId.isEmpty) {
+      _toast('请先为所选题目确认科目，再关联知识点');
+      return;
+    }
+    final points = await ref
+        .read(taxonomyRepositoryProvider)
+        .listPoints(subjectId: subjectId);
+    if (!mounted) return;
+    final point = await showModalBottomSheet<KnowledgePointRow>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  '批量关联知识点（${ids.length} 题）',
+                  style: const TextStyle(
+                    fontSize: AppFontSizes.secondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              if (points.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('该科目暂无知识点'),
+                )
+              else
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: points.length,
+                    itemBuilder: (_, index) {
+                      final p = points[index];
+                      return ListTile(
+                        key: Key('batch-point-${p.id}'),
+                        dense: true,
+                        title: Text(
+                          p.name,
+                          style: const TextStyle(
+                            fontSize: AppFontSizes.secondary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${p.grade}年级 · ${p.semester}'
+                          '${p.domain.isEmpty ? '' : ' · ${p.domain}'}',
+                          style: const TextStyle(
+                            fontSize: AppFontSizes.label,
+                          ),
+                        ),
+                        onTap: () => Navigator.pop(ctx, p),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (point == null) return;
+    try {
+      await ref
+          .read(questionBatchServiceProvider)
+          .linkKnowledgePoint(ids, point.id);
+      _toast('已为 ${ids.length} 道题关联「${point.name}」');
+      _exitSelection();
+      invalidateQuestionList(ref);
+    } catch (e) {
+      _toast('批量关联知识点失败：$e');
+    }
+  }
+
+  Future<void> _batchDelete() async {
+    final ids = _selectedIds.toList();
+    if (ids.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('确认批量删除'),
+        content: Text('将删除所选的 ${ids.length} 道错题，删除后无法恢复。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            key: const Key('confirm-batch-delete-button'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(questionBatchServiceProvider).deleteAll(ids);
+      _toast('已删除 ${ids.length} 道错题');
+      _exitSelection();
+      invalidateQuestionList(ref);
+    } catch (e) {
+      _toast('批量删除失败：$e');
+    }
   }
 
   void _confirmDelete(BuildContext context, WidgetRef ref, dynamic question) {
@@ -60,19 +322,65 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('错题本'),
+        leading: _selectionMode
+            ? IconButton(
+                key: const Key('exit-selection-button'),
+                icon: const Icon(CupertinoIcons.xmark),
+                tooltip: '退出多选',
+                onPressed: _exitSelection,
+              )
+            : null,
+        title: Text(_selectionMode ? '已选 ${_selectedIds.length} 项' : '错题本'),
         actions: [
-          IconButton(
-            icon: const Icon(CupertinoIcons.camera),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              builder: (_) => const CaptureEntrySheet(),
+          if (_selectionMode)
+            TextButton(
+              key: const Key('select-all-questions-button'),
+              onPressed: () {
+                final all = questionsAsync.valueOrNull ?? <QuestionRecord>[];
+                setState(() {
+                  if (_selectedIds.length == all.length &&
+                      all.every((q) => _selectedIds.contains(q.id))) {
+                    _selectedIds.clear();
+                    _selectionMode = false;
+                  } else {
+                    _selectedIds
+                      ..clear()
+                      ..addAll(all.map((q) => q.id));
+                  }
+                });
+              },
+              child: Text(
+                _selectionMode &&
+                        _selectedIds.length ==
+                            (questionsAsync.valueOrNull?.length ?? 0) &&
+                        _selectedIds.isNotEmpty
+                    ? '取消全选'
+                    : '全选',
+              ),
             ),
-            tooltip: '添加错题',
-          ),
+          if (!_selectionMode)
+            IconButton(
+              icon: const Icon(CupertinoIcons.camera),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                builder: (_) => const CaptureEntrySheet(),
+              ),
+              tooltip: '添加错题',
+            ),
         ],
       ),
-      body: Column(
+      bottomNavigationBar: _selectionMode
+          ? _BatchActionBar(
+              count: _selectedIds.length,
+              onChangeSubject: _batchChangeSubject,
+              onAddTags: _batchAddTags,
+              onLinkKnowledgePoint: _batchLinkKnowledgePoint,
+              onDelete: _batchDelete,
+            )
+          : null,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final content = Column(
         children: <Widget>[
           // Search bar
           Padding(
@@ -208,11 +516,11 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
                         const SizedBox(height: 16),
                         Text('暂无错题',
                             style: TextStyle(
-                                fontSize: 16, color: colorScheme.onSurface)),
+                                fontSize: AppFontSizes.secondary, color: colorScheme.onSurface)),
                         const SizedBox(height: 8),
                         Text('点击 + 拍照添加',
                             style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppFontSizes.caption,
                                 color: colorScheme.onSurfaceVariant)),
                       ],
                     ),
@@ -231,7 +539,14 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
                       return RepaintBoundary(
                         child: _QuestionCard(
                           question: q,
+                          selectionMode: _selectionMode,
+                          selected: _selectedIds.contains(q.id),
+                          onLongPress: () => _enterSelection(q.id),
                           onTap: () {
+                            if (_selectionMode) {
+                              _toggleSelection(q.id);
+                              return;
+                            }
                             ref.read(currentQuestionProvider.notifier).state =
                                 q;
                             context.go('/notebook/question/${q.id}');
@@ -253,7 +568,44 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
               error: (e, _) => Center(child: Text('加载失败: $e')),
             ),
           ),
-        ],
+            ],
+          );
+          if (constraints.maxWidth < 840) {
+            return Column(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                  child: _SegmentBar(
+                    labels: const <String>['题目', '章节'],
+                    keys: const <String>[
+                      'notebook-portrait-questions',
+                      'notebook-portrait-chapters',
+                    ],
+                    selectedIndex: _portraitSegment,
+                    onChanged: (index) =>
+                        setState(() => _portraitSegment = index),
+                  ),
+                ),
+                Expanded(
+                  child: _portraitSegment == 1
+                      ? _ChapterTreePane(subject: selectedSubject)
+                      : content,
+                ),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                width: 360,
+                child: _ChapterTreePane(subject: selectedSubject),
+              ),
+              const VerticalDivider(width: 1, thickness: 1),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
     );
   }
@@ -265,6 +617,65 @@ String _masteryFilterLabel(MasteryLevel level) {
     MasteryLevel.reviewing => '复习中',
     MasteryLevel.mastered => '已掌握',
   };
+}
+
+class _SegmentBar extends StatelessWidget {
+  const _SegmentBar({
+    required this.labels,
+    required this.keys,
+    required this.selectedIndex,
+    required this.onChanged,
+  });
+
+  final List<String> labels;
+  final List<String> keys;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Row(
+      children: <Widget>[
+        for (var i = 0; i < labels.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: SizedBox(
+              height: 40,
+              child: OutlinedButton(
+                key: ValueKey<String>(keys[i]),
+                onPressed: () => onChanged(i),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  backgroundColor: selectedIndex == i
+                      ? colorScheme.primary
+                      : colorScheme.surface,
+                  foregroundColor: selectedIndex == i
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurface,
+                  side: BorderSide(
+                    color: selectedIndex == i
+                        ? colorScheme.primary
+                        : colorScheme.outline,
+                    width: 1.5,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: TextStyle(
+                    fontSize: AppFontSizes.label,
+                    fontWeight:
+                        selectedIndex == i ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                child: Text(labels[i]),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _Chip extends StatelessWidget {
@@ -292,7 +703,7 @@ class _Chip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: AppFontSizes.caption,
             color:
                 selected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
           ),
@@ -308,12 +719,18 @@ class _QuestionCard extends StatelessWidget {
     required this.onTap,
     required this.onDelete,
     required this.onKnowledgePointTap,
+    this.selectionMode = false,
+    this.selected = false,
+    this.onLongPress,
   });
 
   final dynamic question;
   final VoidCallback onTap;
   final VoidCallback onDelete;
   final void Function(String knowledgePoint) onKnowledgePointTap;
+  final bool selectionMode;
+  final bool selected;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -351,6 +768,7 @@ class _QuestionCard extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: GestureDetector(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -363,6 +781,18 @@ class _QuestionCard extends StatelessWidget {
               ),
               child: Row(
                 children: <Widget>[
+                  if (selectionMode) ...<Widget>[
+                    Icon(
+                      selected
+                          ? CupertinoIcons.checkmark_circle_fill
+                          : CupertinoIcons.circle,
+                      size: 22,
+                      color: selected
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Container(
                     width: 44,
                     height: 44,
@@ -391,7 +821,7 @@ class _QuestionCard extends StatelessWidget {
                           mode: MathContentViewMode.compact,
                           maxLines: 1,
                           style: const TextStyle(
-                              fontWeight: FontWeight.w500, fontSize: 15),
+                              fontWeight: FontWeight.w500, fontSize: AppFontSizes.label),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -399,7 +829,7 @@ class _QuestionCard extends StatelessWidget {
                             Text(
                               '${question.subject.label} · ${_formatDate(question.createdAt)}',
                               style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: AppFontSizes.caption,
                                   color: eink
                                       ? colorScheme.onSurface
                                       : question.subject.color),
@@ -421,7 +851,7 @@ class _QuestionCard extends StatelessWidget {
                               child: Text(
                                 _masteryLabel(question.masteryLevel),
                                 style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppFontSizes.caption,
                                     color: masteryColor,
                                     fontWeight: FontWeight.w600),
                               ),
@@ -433,7 +863,7 @@ class _QuestionCard extends StatelessWidget {
                           Text(
                             _batchLabel(question)!,
                             style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppFontSizes.caption,
                                 color: colorScheme.onSurfaceVariant),
                           ),
                         ],
@@ -477,7 +907,7 @@ class _QuestionCard extends StatelessWidget {
                                     tag,
                                     mode: MathContentViewMode.compact,
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: AppFontSizes.caption,
                                       color: eink
                                           ? colorScheme.onSurface
                                           : isDark
@@ -493,10 +923,11 @@ class _QuestionCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(CupertinoIcons.chevron_right,
-                      color:
-                          colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
-                      size: 22),
+                  if (!selectionMode)
+                    Icon(CupertinoIcons.chevron_right,
+                        color: colorScheme.onSurfaceVariant
+                            .withValues(alpha: 0.65),
+                        size: 22),
                 ],
               ),
             ),
@@ -544,5 +975,235 @@ class _QuestionCard extends StatelessWidget {
     }
     final order = question.splitOrder;
     return order == null ? '来自同一拍照批次' : '来自同一拍照批次 · 第 $order 题';
+  }
+}
+
+/// 错题多选底部操作栏（3.6）。
+class _BatchActionBar extends StatelessWidget {
+  const _BatchActionBar({
+    required this.count,
+    required this.onChangeSubject,
+    required this.onAddTags,
+    required this.onLinkKnowledgePoint,
+    required this.onDelete,
+  });
+
+  final int count;
+  final VoidCallback onChangeSubject;
+  final VoidCallback onAddTags;
+  final VoidCallback onLinkKnowledgePoint;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          border: Border(
+            top: BorderSide(color: colorScheme.outlineVariant, width: 1),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: TextButton(
+                key: const Key('batch-subject-button'),
+                onPressed: count == 0 ? null : onChangeSubject,
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(CupertinoIcons.book, size: 20),
+                    SizedBox(height: 2),
+                    Text('改科目', style: TextStyle(fontSize: AppFontSizes.caption)),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TextButton(
+                key: const Key('batch-tags-button'),
+                onPressed: count == 0 ? null : onAddTags,
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(CupertinoIcons.tag, size: 20),
+                    SizedBox(height: 2),
+                    Text('加标签', style: TextStyle(fontSize: AppFontSizes.caption)),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TextButton(
+                key: const Key('batch-kp-button'),
+                onPressed: count == 0 ? null : onLinkKnowledgePoint,
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(CupertinoIcons.link, size: 20),
+                    SizedBox(height: 2),
+                    Text('关联知识点',
+                        style: TextStyle(fontSize: AppFontSizes.caption)),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TextButton(
+                key: const Key('batch-delete-button'),
+                onPressed: count == 0 ? null : onDelete,
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(CupertinoIcons.trash, size: 20, color: Colors.red),
+                    SizedBox(height: 2),
+                    Text('删除',
+                        style: TextStyle(
+                            fontSize: AppFontSizes.caption, color: Colors.red)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+class _ChapterTreePane extends ConsumerWidget {
+  const _ChapterTreePane({required this.subject});
+
+  final Subject? subject;
+
+  static const Map<Subject, String> _seedSubjectIds = <Subject, String>{
+    Subject.chinese: 'chinese',
+    Subject.math: 'math',
+    Subject.english: 'english',
+    Subject.physics: 'physics',
+    Subject.chemistry: 'chemistry',
+    Subject.biology: 'biology',
+    Subject.history: 'history',
+    Subject.geography: 'geography',
+    Subject.politics: 'politics',
+    Subject.science: 'science',
+    Subject.custom: 'ai_literacy',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final selectedPoint = ref.watch(selectedKnowledgePointFilterProvider);
+    final currentSubject = subject;
+    if (currentSubject == null) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '章节 / 知识点',
+              style: TextStyle(
+                fontSize: AppFontSizes.label,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '先在右侧选择科目，这里会列出该科目的章节与知识点。',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return FutureBuilder<List<KnowledgePointRow>>(
+      future: ref
+          .watch(taxonomyRepositoryProvider)
+          .listVisiblePoints(
+            subjectId: _seedSubjectIds[currentSubject] ?? currentSubject.name,
+          ),
+      builder: (context, snapshot) {
+        final points = snapshot.data ?? const <KnowledgePointRow>[];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '章节 / 知识点',
+                      style: TextStyle(
+                        fontSize: AppFontSizes.label,
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (selectedPoint != null)
+                    TextButton(
+                      onPressed: () => ref
+                          .read(selectedKnowledgePointFilterProvider.notifier)
+                          .state = null,
+                      child: const Text('全部'),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: snapshot.connectionState == ConnectionState.waiting
+                  ? const Center(child: Text('加载中…'))
+                  : points.isEmpty
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('暂无知识点'),
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: points.length,
+                          itemBuilder: (_, index) {
+                            final p = points[index];
+                            final selected = selectedPoint == p.name;
+                            return ListTile(
+                              key: Key('chapter-point-${p.id}'),
+                              dense: true,
+                              selected: selected,
+                              title: Text(
+                                p.name,
+                                style: TextStyle(
+                                  fontSize: AppFontSizes.secondary,
+                                  fontWeight:
+                                      selected ? FontWeight.w700 : FontWeight.w500,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${p.grade}年级 · ${p.semester}'
+                                '${p.domain.isEmpty ? '' : ' · ${p.domain}'}',
+                                style: const TextStyle(
+                                  fontSize: AppFontSizes.label,
+                                ),
+                              ),
+                              onTap: () => ref
+                                  .read(selectedKnowledgePointFilterProvider
+                                      .notifier)
+                                  .state = selected ? null : p.name,
+                            );
+                          },
+                        ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

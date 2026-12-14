@@ -2,15 +2,19 @@
 
 一款面向学生的智能错题管理应用，把拍题、解析、保存、追问和练习串成完整学习闭环。
 
+> 本项目基于 [tjunsh/ai-wrong-notebook](https://github.com/tjunsh/ai-wrong-notebook)（MIT）改造，
+> 由 [xwang-Anan/AI-Wrong-Notebook](https://github.com/xwang-Anan/AI-Wrong-Notebook) 维护，
+> 新增 DeepSeek API 接入、BOOX Tab10C Pro 彩色墨水屏显示优化、知识点体系与学习地图等能力。
+
 <p align="center">
-  <a href="https://github.com/tjunsh/ai-wrong-notebook/actions/workflows/ci.yml">
-    <img src="https://github.com/tjunsh/ai-wrong-notebook/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" />
+  <a href="https://github.com/xwang-Anan/AI-Wrong-Notebook/actions/workflows/ci.yml">
+    <img src="https://github.com/xwang-Anan/AI-Wrong-Notebook/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" />
   </a>
-  <a href="https://github.com/tjunsh/ai-wrong-notebook/actions/workflows/release.yml">
-    <img src="https://github.com/tjunsh/ai-wrong-notebook/actions/workflows/release.yml/badge.svg" alt="Release status" />
+  <a href="https://github.com/xwang-Anan/AI-Wrong-Notebook/actions/workflows/release.yml">
+    <img src="https://github.com/xwang-Anan/AI-Wrong-Notebook/actions/workflows/release.yml/badge.svg" alt="Release status" />
   </a>
-  <a href="https://github.com/tjunsh/ai-wrong-notebook/releases/latest">
-    <img src="https://img.shields.io/github/v/release/tjunsh/ai-wrong-notebook?display_name=tag&sort=semver" alt="Latest release" />
+  <a href="https://github.com/xwang-Anan/AI-Wrong-Notebook/releases/latest">
+    <img src="https://img.shields.io/github/v/release/xwang-Anan/AI-Wrong-Notebook?display_name=tag&sort=semver" alt="Latest release" />
   </a>
   <img src="https://img.shields.io/badge/platform-Android-3ddc84?logo=android&logoColor=white" alt="Android" />
   <img src="https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white" alt="Flutter" />
@@ -35,7 +39,16 @@
 - **间隔复习** - 基于记忆曲线安排复习计划
 - **学习统计** - 掌握进度可视化（柱状图 + 统计卡片）
 
-### v1.0.5 更新
+### v1.0.0 更新（DeepSeek + BOOX Tab10C Pro 墨水屏）
+- **DeepSeek API 接入** - 预设 DeepSeek 服务商（`deepseek-flash` / `deepseek-v4-pro`，OpenAI 兼容接口），支持思考模式开关与推理强度、生成参数设置，保留自定义 OpenAI 兼容接口。
+- **彩色墨水屏显示优化** - 墨水屏主题（白底黑字、无连续动画、高对比边框、无阴影/动态图表），显示设置（墨水屏模式、增强图片、文字缩放、字号四档）；正文 18sp、题干 21sp、选项 20sp、原文 19sp/行高 1.7。
+- **BOOX Tab10C Pro 布局** - 宽 ≥840dp 时使用左侧导航、首页 2/3 列卡片、错题本/学习地图左侧章节树 + 右侧题目、题目详情左右 46/54 分栏、设置双栏；竖屏下错题/学习地图/材料题详情支持「章节/题目」「原文/题目/解析」分段切换。
+- **阅读材料题与小问** - 支持连续拍多页原文（多页排序/删除/旋转/补拍/选已有材料/OCR 复用）、材料与小问成组保存；组卷、预览、做卷、判分将材料与小问作为原子题组不拆散，举一反三区分「基于同原文换问法」与「新材料新题」。
+- **知识点体系与学习地图** - 内置 12 科 4,412 个知识点、7,068 条先修关系、17,816 道种子题的课程知识点体系（CC BY-NC 4.0，可按版本升级与别名迁移），支持学习地图、节点管理、AI 候选知识点分类与导入校对。
+- **完整学习闭环** - 学生档案与学年推算、导入校对幂等任务、先修诊断、薄弱点排行、追问修正回写解析、A/B 平行卷与章节诊断卷、种子题优先举一反三、备份导出/恢复（不含 API Key 与 AI 配置）。
+- **质量** - `flutter analyze` 0 error / 0 warning，`flutter test` 527 通过 / 4 跳过 / 0 失败。
+
+### 基础版本更新（继承自上游）
 - **严格任务队列** - 连续扫描多张图片时，AI 请求按顺序执行；用户可以离开解析页继续录题，不会并发消耗多个请求。
 - **多题结果可补全** - 部分成功的扫描结果保留在同一张任务卡中，失败题可逐题重试，不会产生重复任务或重复解析成功题。
 - **结果更可控** - 未保存的扫描结果可直接放弃；保存时会过滤失败题，并在部分成功时要求确认。

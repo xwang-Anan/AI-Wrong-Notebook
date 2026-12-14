@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/review_log.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class ReviewHistoryScreen extends ConsumerWidget {
   const ReviewHistoryScreen({super.key});
@@ -68,7 +69,7 @@ class ReviewHistoryScreen extends ConsumerWidget {
                 '已删除',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14),
+                style: TextStyle(fontSize: AppFontSizes.caption),
               )
             : MathContentView(
                 entry.question!.correctedText,
@@ -76,17 +77,17 @@ class ReviewHistoryScreen extends ConsumerWidget {
                 mode: MathContentViewMode.compact,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: AppFontSizes.caption),
               ),
         subtitle: Text(
           '${_formatDate(entry.log.reviewedAt)} · ${_resultLabel(entry.log.result)}',
-          style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+          style: TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
         ),
         trailing: Chip(
           label: Text(_masteryLabel(entry.log.masteryAfter)),
           backgroundColor: statusColor.withValues(alpha: isDark ? 0.16 : 0.1),
           labelStyle: TextStyle(
-            fontSize: 12,
+            fontSize: AppFontSizes.caption,
             color: isDark ? colorScheme.onSurface : statusColor,
           ),
           side: BorderSide(
@@ -158,12 +159,12 @@ class _EmptyHistoryCard extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45)),
             const SizedBox(height: 16),
             const Text('暂无复习记录',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                style: TextStyle(fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             Text(
               '开始复习后在首页查看历史',
               style:
-                  TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                  TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
             ),
           ],
         ),

@@ -274,8 +274,17 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
       return _encodeExercises(latestQuestion.savedExercises);
     }
 
-    final exercises =
-        await _service.generateExercisesForQuestion(latestQuestion);
+    final modeName = payload['generationMode'] as String?;
+    ExerciseGenerationMode? mode;
+    for (final candidate in ExerciseGenerationMode.values) {
+      if (candidate.name == modeName) mode = candidate;
+    }
+    final exercises = mode != null && mode.isMaterialMode
+        ? await _service.generateMaterialExercisesForQuestion(
+            latestQuestion,
+            mode: mode,
+          )
+        : await _service.generateExercisesForQuestion(latestQuestion);
     if (exercises.isNotEmpty && _questionRepository != null) {
       final refreshed = await _questionRepository.getById(latestQuestion.id) ??
           latestQuestion;

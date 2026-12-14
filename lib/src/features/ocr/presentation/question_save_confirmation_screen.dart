@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class QuestionSaveConfirmationScreen extends ConsumerStatefulWidget {
   const QuestionSaveConfirmationScreen({super.key});
@@ -106,7 +108,7 @@ class _QuestionSaveConfirmationScreenState
                   child: Center(
                       child: Text('暂无图片',
                           style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppFontSizes.caption,
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurfaceVariant))),
@@ -141,7 +143,7 @@ class _QuestionSaveConfirmationScreenState
                           Text(
                             current.subject.label,
                             style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSizes.caption,
                                 color: Color(0xFF4F46E5),
                                 fontWeight: FontWeight.w500),
                           ),
@@ -151,7 +153,7 @@ class _QuestionSaveConfirmationScreenState
                     const Spacer(),
                     Text('保存前可编辑',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSizes.caption,
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant)),
@@ -170,7 +172,7 @@ class _QuestionSaveConfirmationScreenState
               Text(
                 '保存到错题本前，确认结构化题目文本，方便后续检索、分类与继续练习。',
                 style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSizes.caption,
                     color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 12),
@@ -207,7 +209,7 @@ class _QuestionSaveConfirmationScreenState
                 Text(
                   _errorMessage!,
                   style:
-                      const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                      const TextStyle(fontSize: AppFontSizes.caption, color: Color(0xFFB91C1C)),
                 ),
               ],
               const SizedBox(height: 24),
@@ -248,6 +250,21 @@ class _QuestionSaveConfirmationScreenState
                   }
                   invalidateQuestionList(ref);
                   ref.invalidate(scanTaskCountProvider);
+                  // 保存成功后异步触发知识点分类；真实实现仅在 App 运行时注入，测试默认空操作。
+                  try {
+                    final classify =
+                        ref.read(questionClassificationRunnerProvider);
+                    unawaited(() async {
+                      try {
+                        await classify([updated]);
+                        if (mounted) invalidateQuestionList(ref);
+                      } catch (_) {
+                        // 分类失败不影响已保存的错题。
+                      }
+                    }());
+                  } catch (_) {
+                    // 分类钩子不可用时忽略。
+                  }
                   ref.read(currentQuestionProvider.notifier).state = null;
                   if (!mounted) return;
                   messenger.showSnackBar(
@@ -319,7 +336,7 @@ class _FormulaPreviewCard extends StatelessWidget {
           Text(
             '公式预览',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -328,9 +345,9 @@ class _FormulaPreviewCard extends StatelessWidget {
           trimmed.isEmpty
               ? Text('暂无可预览内容',
                   style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSizes.caption,
                       color: Theme.of(context).colorScheme.onSurfaceVariant))
-              : MathContentView(trimmed, style: const TextStyle(fontSize: 14)),
+              : MathContentView(trimmed, style: const TextStyle(fontSize: AppFontSizes.caption)),
         ],
       ),
     );

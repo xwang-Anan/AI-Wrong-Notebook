@@ -10,6 +10,8 @@ import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_entry_sheet.dart';
 import 'package:smart_wrong_notebook/src/features/home/presentation/background_analysis_section.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
+import '../../../app/layout/app_layout.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -20,9 +22,16 @@ class HomeScreen extends ConsumerWidget {
     final dueAsync = ref.watch(dueReviewProvider);
     final analysisTasksAsync = ref.watch(backgroundAnalysisTasksProvider);
 
+    final layout = AppLayout.of(context);
+
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        padding: EdgeInsets.fromLTRB(
+          layout.horizontalPadding,
+          layout.verticalPadding,
+          layout.horizontalPadding,
+          layout.verticalPadding,
+        ),
         children: <Widget>[
           Text(
             '开始拍错题',
@@ -75,7 +84,21 @@ class HomeScreen extends ConsumerWidget {
             error: (_, __) => const SizedBox.shrink(),
           ),
           const SizedBox(height: 20),
-          Text('学习统计', style: Theme.of(context).textTheme.titleLarge),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text('学习统计', style: Theme.of(context).textTheme.titleLarge),
+              TextButton(
+                onPressed: () => context.go('/analysis/subject'),
+                child: const Text('科目分析'),
+              ),
+              TextButton(
+                key: const Key('home-papers-button'),
+                onPressed: () => context.push('/papers'),
+                child: const Text('试卷'),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           RepaintBoundary(
             child: questionsAsync.when(
@@ -219,7 +242,7 @@ class HomeScreen extends ConsumerWidget {
                     Text(
                       '掌握进度',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontSizes.caption,
                         fontWeight: FontWeight.w600,
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -228,7 +251,7 @@ class HomeScreen extends ConsumerWidget {
                     Text(
                       '$percent%',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: AppFontSizes.body,
                         fontWeight: FontWeight.bold,
                         color: colorScheme.primary,
                       ),
@@ -251,7 +274,7 @@ class HomeScreen extends ConsumerWidget {
                     Text(
                       '$mastered / $total 已掌握',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSizes.caption,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -259,7 +282,7 @@ class HomeScreen extends ConsumerWidget {
                     Text(
                       '$pending 待复习',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSizes.caption,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -363,8 +386,18 @@ class _RecentList extends StatelessWidget {
         ),
       );
     }
-    return Column(
-      children: List.generate(questions.length, (index) {
+    final columns = AppLayout.of(context).isLandscape ? 3 : 2;
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: questions.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 12,
+        mainAxisExtent: 92,
+      ),
+      itemBuilder: (context, index) {
         final q = questions[index];
         return _RecentQuestionCard(
           key: ValueKey(q.id),
@@ -374,7 +407,7 @@ class _RecentList extends StatelessWidget {
             context.go('/notebook/question/${q.id}');
           },
         );
-      }),
+      },
     );
   }
 }
@@ -424,7 +457,7 @@ class _RecentQuestionCard extends StatelessWidget {
               mode: MathContentViewMode.compact,
               maxLines: 1,
               style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w500,
                   color: colorScheme.onSurface),
             ),
@@ -432,7 +465,7 @@ class _RecentQuestionCard extends StatelessWidget {
               children: <Widget>[
                 Text(question.subject.label,
                     style:
-                        TextStyle(fontSize: 12, color: question.subject.color)),
+                        TextStyle(fontSize: AppFontSizes.caption, color: question.subject.color)),
                 if (allTags.isNotEmpty) ...<Widget>[
                   const SizedBox(width: 8),
                   ...allTags.take(2).map((tag) {
@@ -463,7 +496,7 @@ class _RecentQuestionCard extends StatelessWidget {
                         tag,
                         mode: MathContentViewMode.compact,
                         style: TextStyle(
-                            fontSize: 10,
+                            fontSize: AppFontSizes.caption,
                             color: isDark ? colorScheme.onSurface : tagColor),
                       ),
                     );
@@ -532,12 +565,12 @@ class _ReviewBanner extends StatelessWidget {
                   children: <Widget>[
                     Text('待复习',
                         style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppFontSizes.secondary,
                             fontWeight: FontWeight.w600,
                             color: colorScheme.onSurface)),
                     Text('$count 道错题等待巩固',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSizes.caption,
                             color: isDark
                                 ? colorScheme.onSurfaceVariant
                                 : const Color(0xFFC2410C))),

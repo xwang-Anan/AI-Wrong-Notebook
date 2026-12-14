@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class PromptSettingsScreen extends ConsumerStatefulWidget {
   const PromptSettingsScreen({super.key});
@@ -75,7 +76,7 @@ class _PromptSettingsScreenState extends ConsumerState<PromptSettingsScreen> {
             Text(
               '设置后 AI 将使用此提示词进行分析，为空则使用默认提示词',
               style:
-                  TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                  TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             TextFormField(

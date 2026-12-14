@@ -6,16 +6,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
+    show AnalysisRow, KnowledgePointRow;
+import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_conversation_message.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/exercise_round_service.dart';
+import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
+import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
+import 'package:smart_wrong_notebook/src/features/materials/presentation/material_library_sheet.dart';
 import 'package:smart_wrong_notebook/src/features/review/presentation/review_controller.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 final _exerciseGenerationJobProvider =
     StreamProvider.autoDispose.family<AnalysisJob?, String>((ref, questionId) {
@@ -51,40 +63,11 @@ class QuestionDetailScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('错题详情'),
-        leading: IconButton(
-          icon: const Icon(CupertinoIcons.chevron_left),
-          onPressed: () => context.go('/notebook'),
-        ),
-        actions: <Widget>[
-          IconButton(
-            icon: const Icon(CupertinoIcons.pencil),
-            onPressed: () => _editQuestion(context, ref, current),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              if (value == 'delete') _confirmDelete(context, ref, current);
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(CupertinoIcons.trash, color: Colors.red, size: 20),
-                    SizedBox(width: 8),
-                    Text('删除', style: TextStyle(color: Colors.red)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: <Widget>[
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final hasMaterial =
+        current.materialId != null && current.materialId!.isNotEmpty;
+    final useMaterialSegments = !wide && hasMaterial;
+    final children = <Widget>[
           // 统一标签分类框：科目 | AI识别 | 状态
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -133,7 +116,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 10),
                   Text('AI标签',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 4),
@@ -154,7 +137,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text('自定义标签',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSizes.caption,
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 4),
@@ -197,7 +180,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                         const SizedBox(width: 4),
                         Text('添加标签',
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSizes.caption,
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurfaceVariant)),
@@ -238,7 +221,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                           .onSurfaceVariant
                           .withValues(alpha: 0.5)),
                   const SizedBox(height: 12),
-                  const Text('暂无 AI 解析结果', style: TextStyle(fontSize: 15)),
+                  const Text('暂无 AI 解析结果', style: TextStyle(fontSize: AppFontSizes.label)),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: () {
@@ -256,7 +239,8 @@ class QuestionDetailScreen extends ConsumerWidget {
           if (result != null) ...<Widget>[
             const SizedBox(height: 16),
             // 原题（包含图片和文本）
-            _InfoCard(
+            if (!wide && !useMaterialSegments)
+              _InfoCard(
               icon: CupertinoIcons.doc_text,
               iconColor: const Color(0xFF6366F1),
               bg: const Color(0xFFEEF2FF),
@@ -280,29 +264,31 @@ class QuestionDetailScreen extends ConsumerWidget {
                         ),
                         child: Stack(
                           children: <Widget>[
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.file(
-                                File(current.imagePath),
-                                width: double.infinity,
-                                height: 120,
-                                cacheWidth: 720,
-                                filterQuality: FilterQuality.medium,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      Icon(CupertinoIcons.photo,
-                                          size: 30,
-                                          color: colorScheme.onSurfaceVariant),
-                                      const SizedBox(height: 4),
-                                      Text('图片加载失败',
-                                          style: TextStyle(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                              fontSize: 11)),
-                                    ],
+                            EinkFriendlyImageFilter(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.file(
+                                  File(current.imagePath),
+                                  width: double.infinity,
+                                  height: 120,
+                                  cacheWidth: 720,
+                                  filterQuality: FilterQuality.medium,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Icon(CupertinoIcons.photo,
+                                            size: 30,
+                                            color: colorScheme.onSurfaceVariant),
+                                        const SizedBox(height: 4),
+                                        Text('图片加载失败',
+                                            style: TextStyle(
+                                                color:
+                                                    colorScheme.onSurfaceVariant,
+                                                fontSize: AppFontSizes.caption)),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -325,7 +311,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                                     SizedBox(width: 3),
                                     Text('查看原图',
                                         style: TextStyle(
-                                            fontSize: 10, color: Colors.white)),
+                                            fontSize: AppFontSizes.caption, color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -339,9 +325,51 @@ class QuestionDetailScreen extends ConsumerWidget {
                     current.correctedText,
                     contentFormat: current.contentFormat,
                     style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFontSizes.questionStem,
                         color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.5),
+                        height: 1.55),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      if (current.materialId != null &&
+                          current.materialId!.isNotEmpty) ...<Widget>[
+                        const Icon(CupertinoIcons.book, size: 16),
+                        const SizedBox(width: 6),
+                        const Expanded(child: Text('已关联阅读材料')),
+                        TextButton(
+                          key: const Key('view-material-button'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MaterialViewScreen(
+                                materialId: current.materialId!,
+                              ),
+                            ),
+                          ),
+                          child: const Text('查看原文'),
+                        ),
+                      ] else
+                        TextButton.icon(
+                          key: const Key('attach-material-button'),
+                          onPressed: () async {
+                            await showMaterialLibrarySheet(
+                              context,
+                              ref,
+                              subjectId: current.subjectId,
+                              attachQuestionId: current.id,
+                            );
+                            final updated = await ref
+                                .read(questionRepositoryProvider)
+                                .getById(current.id);
+                            if (updated != null) {
+                              ref.read(currentQuestionProvider.notifier).state =
+                                  updated;
+                            }
+                          },
+                          icon: const Icon(CupertinoIcons.link, size: 16),
+                          label: const Text('关联阅读材料'),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -379,7 +407,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                   MathContentView(
                     result.finalAnswer,
                     style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFontSizes.caption,
                         color: isDark
                             ? colorScheme.onSurface
                             : const Color(0xFF15803D),
@@ -406,7 +434,7 @@ class QuestionDetailScreen extends ConsumerWidget {
               child: MathContentView(
                 result.mistakeReason,
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     color: isDark
                         ? colorScheme.onSurface
                         : const Color(0xFFC2410C),
@@ -425,7 +453,7 @@ class QuestionDetailScreen extends ConsumerWidget {
               child: MathContentView(
                 result.studyAdvice,
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     color: isDark
                         ? colorScheme.onSurface
                         : const Color(0xFFB45309),
@@ -462,7 +490,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                           child: MathContentView(
                             p,
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSizes.caption,
                                 height: 1.45,
                                 color: isDark
                                     ? colorScheme.onSurface
@@ -510,7 +538,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                           child: Center(
                               child: Text('${e.key + 1}',
                                   style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppFontSizes.caption,
                                       fontWeight: FontWeight.w600,
                                       color: isDark
                                           ? colorScheme.primary
@@ -520,7 +548,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                         Expanded(
                             child: MathContentView(e.value,
                                 style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: AppFontSizes.caption,
                                     color: colorScheme.onSurface,
                                     height: 1.5))),
                       ],
@@ -530,6 +558,8 @@ class QuestionDetailScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             _AskAiCard(current: current),
             const SizedBox(height: 16),
+            _AnalysisVersionCard(current: current),
+            const SizedBox(height: 16),
             _PracticeSummaryCard(current: current),
             const SizedBox(height: 16),
             _MasteryActions(
@@ -538,8 +568,107 @@ class QuestionDetailScreen extends ConsumerWidget {
               onMarkMastered: () => _markResult(context, ref, current, true),
             ),
           ],
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('错题详情'),
+        leading: IconButton(
+          icon: const Icon(CupertinoIcons.chevron_left),
+          onPressed: () => context.go('/notebook'),
+        ),
+        actions: <Widget>[
+          IconButton(
+            icon: const Icon(CupertinoIcons.pencil),
+            onPressed: () => _editQuestion(context, ref, current),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'delete') _confirmDelete(context, ref, current);
+              if (value == 'school') {
+                _editSchoolSnapshot(context, ref, current);
+              }
+              if (value == 'knowledge') {
+                _editKnowledgePoints(context, ref, current);
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'knowledge',
+                child: Row(
+                  children: [
+                    Icon(CupertinoIcons.tag, size: 20),
+                    SizedBox(width: 8),
+                    Text('编辑知识点'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'school',
+                child: Row(
+                  children: [
+                    Icon(CupertinoIcons.calendar, size: 20),
+                    SizedBox(width: 8),
+                    Text('修正年级/学期'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(CupertinoIcons.trash, color: Colors.red, size: 20),
+                    SizedBox(width: 8),
+                    Text('删除', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
+      body: wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  flex: 46,
+                  child: ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: <Widget>[
+                      if (hasMaterial) ...<Widget>[
+                        _MaterialPassagePane(
+                          materialId: current.materialId!,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _OriginalQuestionPane(current: current),
+                    ],
+                  ),
+                ),
+                const VerticalDivider(width: 1, thickness: 1),
+                Expanded(
+                  flex: 54,
+                  child: ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: children,
+                  ),
+                ),
+              ],
+            )
+          : useMaterialSegments
+              ? _MaterialDetailBody(
+                  current: current,
+                  children: children,
+                )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: children,
+                    ),
+                  ),
+                ),
     );
   }
 
@@ -650,6 +779,93 @@ class QuestionDetailScreen extends ConsumerWidget {
     );
   }
 
+  void _editSchoolSnapshot(
+      BuildContext context, WidgetRef ref, QuestionRecord question) {
+    final now = DateTime.now();
+    var grade = question.grade ?? SchoolCalendar.resolve(now, null).grade;
+    var semester = question.semester ?? SchoolCalendar.semesterFor(now);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('修正年级/学期'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              DropdownButtonFormField<int>(
+                initialValue: grade,
+                decoration: const InputDecoration(labelText: '所属年级'),
+                items: <DropdownMenuItem<int>>[
+                  for (var g = 1; g <= 12; g++)
+                    DropdownMenuItem(
+                      value: g,
+                      child: Text(
+                          '${SchoolStage.fromGrade(g).label}${g}年级'),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => grade = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: semester,
+                decoration: const InputDecoration(labelText: '所属学期'),
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem(value: '上学期', child: Text('上学期')),
+                  DropdownMenuItem(value: '下学期', child: Text('下学期')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => semester = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '此修改仅影响这道题的历史学籍快照，不会改变设置中的入学年份。',
+                style: TextStyle(fontSize: AppFontSizes.caption),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+            FilledButton(
+              onPressed: () async {
+                final profile = StudentProfile.parse(
+                  await ref
+                      .read(settingsRepositoryProvider)
+                      .getString(StudentProfile.settingsKey),
+                );
+                final current =
+                    SchoolCalendar.resolve(now, profile.enrollmentYear);
+                String schoolYear;
+                if (profile.isConfigured) {
+                  schoolYear = SchoolCalendar.schoolYearLabel(
+                      profile.enrollmentYear! + grade - 1);
+                } else if (grade == current.grade) {
+                  schoolYear = current.schoolYear;
+                } else {
+                  schoolYear = question.schoolYear ?? current.schoolYear;
+                }
+                final updated = question.copyWith(
+                  stage: SchoolStage.fromGrade(grade).name,
+                  grade: grade,
+                  semester: semester,
+                  schoolYear: schoolYear,
+                );
+                await ref.read(questionRepositoryProvider).update(updated);
+                ref.read(currentQuestionProvider.notifier).state = updated;
+                invalidateQuestionList(ref);
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _confirmDelete(
       BuildContext context, WidgetRef ref, QuestionRecord question) {
     showDialog<void>(
@@ -696,7 +912,7 @@ class QuestionDetailScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             Text('已有标签',
                 style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSizes.caption,
                     color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 4),
             Wrap(
@@ -755,7 +971,7 @@ class QuestionDetailScreen extends ConsumerWidget {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(label, style: TextStyle(fontSize: 12, color: color)),
+      child: Text(label, style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
     );
   }
 
@@ -763,21 +979,39 @@ class QuestionDetailScreen extends ConsumerWidget {
     // 墨水屏不做黑白闪屏：黑底→白底的全屏切换要刷 3-4 次、留残影。
     final eink = isEinkMode(context);
     final fg = eink ? const Color(0xFF111111) : Colors.white;
+    var enhanced = shouldEnhanceImages(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
-          appBar: AppBar(
-            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
-            foregroundColor: fg,
-            title: const Text('原图'),
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              child: Image.file(
-                File(imagePath),
-                cacheWidth: 1600,
-                filterQuality: FilterQuality.medium,
+        builder: (_) => StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
+            appBar: AppBar(
+              backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+              foregroundColor: fg,
+              title: const Text('原图'),
+              actions: <Widget>[
+                TextButton(
+                  key: const Key('toggle-image-enhance'),
+                  onPressed: () => setState(() => enhanced = !enhanced),
+                  child: Text(enhanced ? '原图' : '增强'),
+                ),
+              ],
+            ),
+            body: Center(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: ColorFiltered(
+                  colorFilter: enhanced
+                      ? kEinkPhotoColorFilter
+                      : const ColorFilter.mode(
+                          Colors.transparent, BlendMode.dst,
+                        ),
+                  child: Image.file(
+                    File(imagePath),
+                    cacheWidth: 1600,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
               ),
             ),
           ),
@@ -788,9 +1022,16 @@ class QuestionDetailScreen extends ConsumerWidget {
 
   void _markResult(BuildContext context, WidgetRef ref, QuestionRecord question,
       bool mastered) async {
+    MasteryService? masteryService;
+    try {
+      masteryService = ref.read(masteryServiceProvider);
+    } catch (_) {
+      masteryService = null;
+    }
     final controller = ReviewController(
       repository: ref.read(questionRepositoryProvider),
       logRepository: ref.read(reviewLogRepositoryProvider),
+      masteryService: masteryService,
     );
     final updated = mastered
         ? await controller.markMastered(question.id)
@@ -802,6 +1043,273 @@ class QuestionDetailScreen extends ConsumerWidget {
       SnackBar(content: Text(mastered ? '已标记为已掌握' : '已标记为待复习')),
     );
   }
+
+  Future<void> _editKnowledgePoints(
+      BuildContext context, WidgetRef ref, QuestionRecord question) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _KnowledgePointEditorSheet(question: question),
+    );
+    if (saved == true && context.mounted) {
+      invalidateQuestionList(ref);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('知识点已更新并锁定，后续 AI 分析不会覆盖')),
+      );
+    }
+  }
+}
+
+class _KnowledgePointEditorSheet extends ConsumerStatefulWidget {
+  const _KnowledgePointEditorSheet({required this.question});
+
+  final QuestionRecord question;
+
+  @override
+  ConsumerState<_KnowledgePointEditorSheet> createState() =>
+      _KnowledgePointEditorSheetState();
+}
+
+class _KnowledgePointEditorSheetState
+    extends ConsumerState<_KnowledgePointEditorSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  List<KnowledgePointRow> _points = const <KnowledgePointRow>[];
+  List<String> _selected = <String>[];
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String? _subjectId() {
+    final id = widget.question.subjectId;
+    if (id != null && id.isNotEmpty) return id;
+    switch (widget.question.subject) {
+      case Subject.chinese:
+        return 'chinese';
+      case Subject.math:
+        return 'math';
+      case Subject.english:
+        return 'english';
+      case Subject.physics:
+        return 'physics';
+      case Subject.chemistry:
+        return 'chemistry';
+      case Subject.biology:
+        return 'biology';
+      case Subject.history:
+        return 'history';
+      case Subject.geography:
+        return 'geography';
+      case Subject.politics:
+        return 'politics';
+      case Subject.science:
+        return 'science';
+      case Subject.unknown:
+      case Subject.custom:
+        return null;
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final subjectId = _subjectId();
+      if (subjectId == null) {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _error = '该题尚未设置科目，请先在题目信息中设置科目。';
+          });
+        }
+        return;
+      }
+      final points =
+          await ref.read(taxonomyRepositoryProvider).listPoints(subjectId: subjectId);
+      final links = await ref
+          .read(knowledgeLinkEditorProvider)
+          .linksOf(widget.question.id);
+      if (!mounted) return;
+      setState(() {
+        _points = points;
+        _selected = links.map((e) => e.knowledgePointId).toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = '读取知识点失败：$e';
+        });
+      }
+    }
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (_selected.contains(id)) {
+        _selected.remove(id);
+      } else {
+        _selected.add(id);
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    if (_selected.isEmpty) {
+      setState(() => _error = '请至少选择一个知识点');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(knowledgeLinkEditorProvider).setManualLinks(
+            questionId: widget.question.id,
+            primaryId: _selected.first,
+            secondaryIds: _selected.skip(1).toList(),
+          );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = '保存失败：$e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final filtered = _query.isEmpty
+        ? _points
+        : _points
+            .where((p) =>
+                p.name.contains(_query) ||
+                p.id.toLowerCase().contains(_query.toLowerCase()))
+            .toList();
+    final maxHeight = MediaQuery.of(context).size.height * 0.8;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '编辑知识点（已选 ${_selected.length}）',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '关闭',
+                    onPressed: () => Navigator.of(context).pop(false),
+                    icon: const Icon(CupertinoIcons.xmark),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _searchController,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(CupertinoIcons.search, size: 18),
+                  hintText: '搜索知识点名称或编号',
+                ),
+                onChanged: (value) => setState(() => _query = value.trim()),
+              ),
+              const SizedBox(height: 8),
+              if (_error != null) ...<Widget>[
+                Text(
+                  _error!,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: Text('正在加载知识点…')),
+                )
+              else if (!_errorSafe(_error)) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '第一个勾选的知识点为主考点，其余为次考点。',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 4),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final p = filtered[index];
+                      final checked = _selected.contains(p.id);
+                      return CheckboxListTile(
+                        value: checked,
+                        onChanged: (_) => _toggle(p.id),
+                        title: Text(p.name),
+                        subtitle: Text(
+                          '${p.grade}年级·${p.semester} ${p.domain}'.trim(),
+                        ),
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                      );
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.of(context).pop(false),
+                      child: const Text('取消'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _saving || _loading ? null : _save,
+                      child: Text(_saving ? '保存中…' : '保存并锁定'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _errorSafe(String? error) => error != null && error.contains('失败');
 }
 
 class _AskAiCard extends ConsumerStatefulWidget {
@@ -831,6 +1339,7 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
   bool _isExpanded = false;
   bool _isSending = false;
   bool _isLoadingHistory = true;
+  bool _isProposingRevision = false;
   int _historyLoadToken = 0;
 
   @override
@@ -903,11 +1412,26 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
     });
 
     try {
+      // 5.6：追问上下文注入当前知识点掌握标准与先修知识（仅影响发往 AI 的文本，
+      // 界面与历史记录仍展示用户原始问题）。
+      String aiQuestion = question;
+      try {
+        final knowledgeContext = await ref
+            .read(followUpRevisionServiceProvider)
+            .knowledgeContextFor(widget.current)
+            .timeout(const Duration(milliseconds: 800));
+        if (knowledgeContext.trim().isNotEmpty) {
+          aiQuestion = '【当前知识点掌握标准与先修知识（供参考）】\n'
+              '$knowledgeContext\n\n$question';
+        }
+      } catch (_) {
+        // 无知识点上下文时退回原始问题。
+      }
       final answer = await ref
           .read(aiLearningTaskCoordinatorProvider)
           .answerQuestionFollowUp(
             question: widget.current,
-            userQuestion: question,
+            userQuestion: aiQuestion,
             history: _messages
                 .take(_messages.length - 1)
                 .map((message) => AiFollowUpMessage(
@@ -940,6 +1464,58 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
       setState(() => _isSending = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('AI 答疑失败：$e')),
+      );
+    }
+  }
+
+  Future<void> _proposeRevision() async {
+    if (_isProposingRevision) return;
+    setState(() => _isProposingRevision = true);
+    try {
+      final service = ref.read(followUpRevisionServiceProvider);
+      final history = _messages
+          .map((message) => AiFollowUpMessage(
+                role: message.role == 'assistant' ? 'assistant' : 'user',
+                content: message.content,
+              ))
+          .toList();
+      final proposal = await service.propose(
+        question: widget.current,
+        history: history,
+      );
+      if (!mounted) return;
+      setState(() => _isProposingRevision = false);
+      if (!proposal.hasAnyChange) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('AI 未发现需要修正的内容')),
+        );
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => _RevisionDiffDialog(proposal: proposal),
+      );
+      if (confirmed != true || !mounted) return;
+      final row = await service.apply(
+        question: widget.current,
+        proposal: proposal,
+      );
+      final refreshed =
+          await ref.read(questionRepositoryProvider).getById(widget.current.id);
+      if (!mounted) return;
+      if (refreshed != null) {
+        ref.read(currentQuestionProvider.notifier).state = refreshed;
+      }
+      invalidateQuestionList(ref);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已采纳修正，保存为解析版本 v${row.version}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isProposingRevision = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('修订失败：$e')),
       );
     }
   }
@@ -990,20 +1566,20 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
               const SizedBox(width: 10),
               Text('AI 答疑',
                   style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFontSizes.secondary,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface)),
               const Spacer(),
               Text(_messages.isEmpty ? '可追问' : '${_messages.length ~/ 2} 轮',
                   style: TextStyle(
-                      fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             '围绕这道错题继续追问，后续会自动带入题干、答案、步骤、错因和知识点。',
             style: TextStyle(
-                fontSize: 14,
+                fontSize: AppFontSizes.caption,
                 height: 1.45,
                 color: colorScheme.onSurfaceVariant),
           ),
@@ -1035,7 +1611,7 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
                   Text(
                     '正在读取历史追问...',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSizes.caption,
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -1047,6 +1623,29 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
               ..._messages.map((message) => _AskAiMessageBubble(
                     message: message,
                   )),
+              const SizedBox(height: 4),
+            ],
+            if (_messages.isNotEmpty &&
+                _messages.last.role == 'assistant' &&
+                !_isSending) ...<Widget>[
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('adopt-revision-button'),
+                  onPressed: _isProposingRevision ? null : _proposeRevision,
+                  icon: _isProposingRevision
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(CupertinoIcons.checkmark_alt),
+                  label: Text(_isProposingRevision
+                      ? '正在生成修订方案...'
+                      : '采纳修正，更新解析'),
+                ),
+              ),
               const SizedBox(height: 4),
             ],
             TextField(
@@ -1113,7 +1712,7 @@ class _AskAiMessageBubble extends StatelessWidget {
           child: Text(
             isUser ? '你' : 'AI 解答',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w600,
               color:
                   isUser ? colorScheme.primary : colorScheme.onSurfaceVariant,
@@ -1135,7 +1734,7 @@ class _AskAiMessageBubble extends StatelessWidget {
               ? Text(
                   message.content,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     height: 1.45,
                     color: colorScheme.onSurface,
                   ),
@@ -1161,7 +1760,7 @@ class _AskAiAnswerView extends StatelessWidget {
       return Text(
         '',
         style: TextStyle(
-          fontSize: 14,
+          fontSize: AppFontSizes.caption,
           height: 1.55,
           color: colorScheme.onSurface,
         ),
@@ -1187,7 +1786,7 @@ class _AskAiAnswerView extends StatelessWidget {
                 child: MathContentView(
                   _displayFormulaForMathView(block),
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppFontSizes.label,
                     height: 1.45,
                     color: colorScheme.onSurface,
                   ),
@@ -1281,7 +1880,7 @@ class _AskAiTextBlock extends StatelessWidget {
       return _AskAiInlineText(
         heading,
         style: TextStyle(
-          fontSize: 14,
+          fontSize: AppFontSizes.caption,
           height: 1.45,
           fontWeight: FontWeight.w700,
           color: colorScheme.onSurface,
@@ -1292,7 +1891,7 @@ class _AskAiTextBlock extends StatelessWidget {
     return _AskAiInlineText(
       normalized.replaceAll(RegExp(r'\s*\n\s*'), ' '),
       style: TextStyle(
-        fontSize: 14,
+        fontSize: AppFontSizes.caption,
         height: 1.62,
         color: colorScheme.onSurface,
       ),
@@ -1360,7 +1959,7 @@ class _AskAiBulletList extends StatelessWidget {
                 child: _AskAiInlineText(
                   text,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSizes.caption,
                     height: 1.55,
                     color: colorScheme.onSurface,
                   ),
@@ -1563,9 +2162,35 @@ class _PracticeSummaryCard extends ConsumerStatefulWidget {
 
 class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
   bool _isGenerating = false;
+  bool _hasStaleExercises = false;
   String? _statusMessage;
   bool _statusIsError = false;
   String? _lastSyncedCompletedExerciseJobId;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadStaleFlag());
+  }
+
+  @override
+  void didUpdateWidget(covariant _PracticeSummaryCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    unawaited(_loadStaleFlag());
+  }
+
+  Future<void> _loadStaleFlag() async {
+    try {
+      final stale = await ref
+          .read(analysisVersionServiceProvider)
+          .hasStaleExercises(widget.current.id);
+      if (mounted && stale != _hasStaleExercises) {
+        setState(() => _hasStaleExercises = stale);
+      }
+    } catch (_) {
+      // 测试或数据库未就绪时忽略缓存提示。
+    }
+  }
 
   Future<void> _generateAndStartPractice({bool forceNew = false}) async {
     if (_isGenerating) return;
@@ -1576,6 +2201,13 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
       return;
     }
 
+    // 7.15：材料题的举一反三要区分「同材料换问法」与「新材料新题」。
+    ExerciseGenerationMode? materialMode;
+    if ((current.materialId ?? '').trim().isNotEmpty) {
+      materialMode = await _chooseMaterialExerciseMode();
+      if (materialMode == null || !mounted) return;
+    }
+
     setState(() {
       _isGenerating = true;
       _statusMessage = '正在生成练习题，请稍等...';
@@ -1584,7 +2216,11 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
     try {
       final exercises = await ref
           .read(aiLearningTaskCoordinatorProvider)
-          .generateExercisesForQuestion(current, forceNew: forceNew);
+          .generateExercisesForQuestion(
+            current,
+            forceNew: forceNew,
+            generationMode: materialMode,
+          );
       if (!mounted) return;
 
       if (exercises.isEmpty ||
@@ -1631,6 +2267,50 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
         SnackBar(content: Text('举一反三生成失败：$e')),
       );
     }
+  }
+
+  Future<ExerciseGenerationMode?> _chooseMaterialExerciseMode() {
+    return showDialog<ExerciseGenerationMode>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('材料题举一反三'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            OutlinedButton(
+              key: const Key('material-mode-requestion'),
+              onPressed: () => Navigator.of(dialogContext)
+                  .pop(ExerciseGenerationMode.materialRequestion),
+              child: const Text('同材料换问法'),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '沿用原阅读材料，换一个问法再练。',
+              style: AppTextStyles.secondary(color: AppColors.inkSecondary),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton(
+              key: const Key('material-mode-new-passage'),
+              onPressed: () => Navigator.of(dialogContext)
+                  .pop(ExerciseGenerationMode.materialNewPassage),
+              child: const Text('新材料新题'),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '换一篇同主题的新材料，再出新题。',
+              style: AppTextStyles.secondary(color: AppColors.inkSecondary),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _startPractice(QuestionRecord current) {
@@ -1729,7 +2409,7 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
               const SizedBox(width: 10),
               Text('举一反三',
                   style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFontSizes.secondary,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface)),
               const Spacer(),
@@ -1744,7 +2424,7 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
                                 ? '生成失败'
                                 : '未生成',
                 style: TextStyle(
-                    fontSize: 12, color: colorScheme.onSurfaceVariant),
+                    fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -1756,7 +2436,7 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
                     : '已基于这道错题生成 $totalCount 道练习，继续完成剩余题目。'
                 : '根据这道错题的题干、知识点和解析生成练习；宁可少生成，也不展示低质量练习。',
             style: TextStyle(
-                fontSize: 14,
+                fontSize: AppFontSizes.caption,
                 height: 1.45,
                 color: colorScheme.onSurfaceVariant),
           ),
@@ -1787,6 +2467,38 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
               message: effectiveStatusMessage,
               isError: effectiveStatusIsError,
               isLoading: inlineStatusIsLoading,
+            ),
+          ],
+          if (_hasStaleExercises) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: colorScheme.errorContainer
+                    .withValues(alpha: isDark ? 0.25 : 0.6),
+                borderRadius: BorderRadius.circular(10),
+                border:
+                    Border.all(color: colorScheme.error.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(CupertinoIcons.exclamationmark_triangle,
+                      size: 15, color: colorScheme.error),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '当前练习题基于旧解析生成，建议重新生成一组以匹配最新解析与知识点。',
+                      style: TextStyle(
+                        fontSize: AppFontSizes.caption,
+                        height: 1.35,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 14),
@@ -1830,7 +2542,7 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
               child: Text(
                 '生成练习不会影响原题解析。',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppFontSizes.caption,
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1885,7 +2597,7 @@ class _PracticeStatusChip extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -1944,7 +2656,7 @@ class _PracticeInlineStatus extends StatelessWidget {
             child: Text(
               message,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppFontSizes.caption,
                 height: 1.35,
                 color: isError ? colorScheme.error : colorScheme.onSurface,
               ),
@@ -2007,7 +2719,7 @@ class _InfoCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(title,
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSizes.caption,
                       fontWeight: FontWeight.w600,
                       color: isDark ? colorScheme.onSurface : titleColor)),
             ],
@@ -2059,7 +2771,7 @@ class _ConsistencyNotice extends StatelessWidget {
             child: Text(
               notice.text,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppFontSizes.caption,
                 height: 1.35,
                 color: isDark
                     ? Theme.of(context).colorScheme.onSurface
@@ -2103,13 +2815,13 @@ class _BatchSiblingCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text('同批题目',
                   style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSizes.caption,
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurfaceVariant)),
               const SizedBox(width: 6),
               Text('${group.questions.length} 题',
                   style: TextStyle(
-                      fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 8),
@@ -2134,7 +2846,7 @@ class _BatchSiblingCard extends StatelessWidget {
                   child: Text(
                     _siblingLabel(question),
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSizes.caption,
                         color: selected
                             ? colorScheme.onPrimary
                             : colorScheme.onSurfaceVariant,
@@ -2181,9 +2893,764 @@ class _TagChip extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSizes.caption,
               color: isDark ? colorScheme.onSurface : textColor,
               fontWeight: FontWeight.w500)),
+    );
+  }
+}
+
+/// 5.3：修订 diff 预览对话框。
+class _RevisionDiffDialog extends StatelessWidget {
+  const _RevisionDiffDialog({required this.proposal});
+
+  final FollowUpRevisionProposal proposal;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final sections = <Widget>[];
+    if (proposal.changes.isNotEmpty) {
+      sections.add(_DiffBlock(
+        title: '变更说明',
+        oldText: '',
+        newText: proposal.changes.map((e) => '· $e').join('\n'),
+        onlyNew: true,
+      ));
+    }
+    if (proposal.primaryKnowledgePointChanged ||
+        proposal.secondaryKnowledgePointsChanged) {
+      final oldText = <String>[
+        if (proposal.currentPrimaryKnowledgePointName.isNotEmpty)
+          '主：${proposal.currentPrimaryKnowledgePointName}',
+        if (proposal.currentSecondaryKnowledgePointNames.isNotEmpty)
+          '副：${proposal.currentSecondaryKnowledgePointNames.join('、')}',
+      ].join('\n');
+      final newText = <String>[
+        if (proposal.primaryKnowledgePointName.isNotEmpty)
+          '主：${proposal.primaryKnowledgePointName}',
+        if (proposal.secondaryKnowledgePointNames.isNotEmpty)
+          '副：${proposal.secondaryKnowledgePointNames.join('、')}',
+      ].join('\n');
+      sections.add(
+          _DiffBlock(title: '知识点', oldText: oldText, newText: newText));
+    }
+    if (proposal.stepsChanged) {
+      sections.add(_DiffBlock(
+        title: '解题步骤',
+        oldText: proposal.oldSteps
+            .asMap()
+            .entries
+            .map((e) => '${e.key + 1}. ${e.value}')
+            .join('\n'),
+        newText: proposal.newSteps
+            .asMap()
+            .entries
+            .map((e) => '${e.key + 1}. ${e.value}')
+            .join('\n'),
+      ));
+    }
+    if (proposal.mistakeReasonChanged) {
+      sections.add(_DiffBlock(
+        title: '错因',
+        oldText: proposal.oldMistakeReason,
+        newText: proposal.newMistakeReason,
+      ));
+    }
+    if (proposal.studyAdviceChanged) {
+      sections.add(_DiffBlock(
+        title: '学习建议',
+        oldText: proposal.oldStudyAdvice,
+        newText: proposal.newStudyAdvice,
+      ));
+    }
+    if (proposal.finalAnswerChanged) {
+      sections.add(_DiffBlock(
+        title: '答案',
+        oldText: proposal.oldFinalAnswer,
+        newText: proposal.newFinalAnswer,
+      ));
+    }
+    if (proposal.difficultyChanged) {
+      sections.add(_DiffBlock(
+        title: '难度',
+        oldText: proposal.oldDifficulty,
+        newText: proposal.newDifficulty,
+      ));
+    }
+    if (proposal.tagsChanged) {
+      sections.add(_DiffBlock(
+        title: '标签',
+        oldText: proposal.oldTags.join('、'),
+        newText: proposal.newTags.join('、'),
+      ));
+    }
+    return AlertDialog(
+      title: const Text('修订预览'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (sections.isEmpty)
+                Text(
+                  '未生成具体差异项。',
+                  style: TextStyle(
+                    fontSize: AppFontSizes.caption,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ...sections,
+              if (proposal.warnings.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                _DiffBlock(
+                  title: '提示',
+                  oldText: '',
+                  newText: proposal.warnings.map((e) => '· $e').join('\n'),
+                  onlyNew: true,
+                  warning: true,
+                ),
+              ],
+              if (proposal.needsReview) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(
+                  'AI 建议人工核对本次修订后再用于后续复习。',
+                  style: TextStyle(
+                    fontSize: AppFontSizes.caption,
+                    height: 1.4,
+                    color: colorScheme.error,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                '确认后将保存为新的解析版本，并同步更新知识点关联（手动锁定的关联不受影响）。',
+                style: TextStyle(
+                  fontSize: AppFontSizes.caption,
+                  height: 1.4,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('采纳修正'),
+        ),
+      ],
+    );
+  }
+}
+
+class _DiffBlock extends StatelessWidget {
+  const _DiffBlock({
+    required this.title,
+    required this.oldText,
+    required this.newText,
+    this.onlyNew = false,
+    this.warning = false,
+  });
+
+  final String title;
+  final String oldText;
+  final String newText;
+  final bool onlyNew;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    const newColor = Color(0xFF0B6B2E);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: AppFontSizes.caption,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          if (!onlyNew && oldText.trim().isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              '原：$oldText',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                height: 1.4,
+                color: AppColors.error,
+              ),
+            ),
+          ],
+          if (newText.trim().isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              onlyNew ? newText : '新：$newText',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                height: 1.4,
+                color: warning ? AppColors.warning : newColor,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 5.1/5.3：解析版本历史与回滚卡片。
+class _AnalysisVersionCard extends ConsumerStatefulWidget {
+  const _AnalysisVersionCard({required this.current});
+
+  final QuestionRecord current;
+
+  @override
+  ConsumerState<_AnalysisVersionCard> createState() =>
+      _AnalysisVersionCardState();
+}
+
+class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
+  List<AnalysisRow>? _versions;
+  bool _busy = false;
+  int _loadToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnalysisVersionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final token = ++_loadToken;
+    try {
+      final rows = await ref
+          .read(analysisVersionServiceProvider)
+          .versionsOf(widget.current.id);
+      if (!mounted || token != _loadToken) return;
+      setState(() => _versions = rows);
+    } catch (_) {
+      if (!mounted || token != _loadToken) return;
+      setState(() => _versions = const <AnalysisRow>[]);
+    }
+  }
+
+  Future<void> _rollback(int version) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final row = await ref
+          .read(analysisVersionServiceProvider)
+          .rollback(widget.current.id, version);
+      if (!mounted) return;
+      if (row == null) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('未找到该历史版本')),
+        );
+        return;
+      }
+      final refreshed =
+          await ref.read(questionRepositoryProvider).getById(widget.current.id);
+      if (!mounted) return;
+      if (refreshed != null) {
+        ref.read(currentQuestionProvider.notifier).state = refreshed;
+      }
+      invalidateQuestionList(ref);
+      setState(() => _busy = false);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已回滚到解析版本 v$version')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('回滚失败：$e')),
+      );
+    }
+  }
+
+  String _sourceLabel(String source) {
+    switch (source) {
+      case AnalysisVersionService.sourceInitial:
+        return '初始解析';
+      case AnalysisVersionService.sourceFollowupRevision:
+        return '追问修正';
+      case AnalysisVersionService.sourceManual:
+        return '手动修正';
+      case 'rollback':
+        return '回滚';
+      default:
+        return source.isEmpty ? '解析' : source;
+    }
+  }
+
+  String _formatTime(DateTime dateTime) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${dateTime.year}-${two(dateTime.month)}-${two(dateTime.day)} '
+        '${two(dateTime.hour)}:${two(dateTime.minute)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final versions = _versions ?? const <AnalysisRow>[];
+    final latestVersion = versions.isEmpty ? null : versions.first.version;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(CupertinoIcons.time,
+                  size: 16, color: colorScheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Text(
+                '解析版本',
+                style: TextStyle(
+                  fontSize: AppFontSizes.secondary,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${versions.length} 个版本',
+                style: TextStyle(
+                  fontSize: AppFontSizes.caption,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_versions == null)
+            Text(
+              '正在读取版本记录...',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            )
+          else if (versions.isEmpty)
+            Text(
+              '暂无历史版本记录。',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            ...versions.map((row) => Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'v${row.version} · ${_sourceLabel(row.source)}',
+                              style: TextStyle(
+                                fontSize: AppFontSizes.caption,
+                                fontWeight: FontWeight.w600,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _formatTime(row.createdAt),
+                              style: TextStyle(
+                                fontSize: AppFontSizes.caption,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (row.version == latestVersion)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Text(
+                            '当前',
+                            style: TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                        )
+                      else
+                        TextButton(
+                          onPressed: _busy ? null : () => _rollback(row.version),
+                          child: const Text('回滚'),
+                        ),
+                    ],
+                  ),
+                )),
+        ],
+      ),
+    );
+  }
+}
+class _OriginalQuestionPane extends ConsumerWidget {
+  const _OriginalQuestionPane({required this.current});
+
+  final QuestionRecord current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '原题',
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          if (current.imagePath.isNotEmpty)
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('原题图片')),
+                    body: Center(
+                      child: InteractiveViewer(
+                        child: EinkFriendlyImageFilter(
+                          child: Image.file(
+                            File(current.imagePath),
+                            filterQuality: FilterQuality.medium,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child: EinkFriendlyImageFilter(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(current.imagePath),
+                    width: double.infinity,
+                    cacheWidth: 1200,
+                    filterQuality: FilterQuality.medium,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('图片加载失败')),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (current.imagePath.isNotEmpty) const SizedBox(height: 12),
+          MathContentView(
+            current.correctedText,
+            contentFormat: current.contentFormat,
+            style: TextStyle(
+              fontSize: AppFontSizes.questionStem,
+              color: colorScheme.onSurface,
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (current.materialId != null && current.materialId!.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('view-material-button'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MaterialViewScreen(materialId: current.materialId!),
+                  ),
+                ),
+                icon: const Icon(CupertinoIcons.book, size: 16),
+                label: const Text('查看原文'),
+              ),
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('attach-material-button'),
+                onPressed: () async {
+                  await showMaterialLibrarySheet(
+                    context,
+                    ref,
+                    subjectId: current.subjectId,
+                    attachQuestionId: current.id,
+                  );
+                  final updated = await ref
+                      .read(questionRepositoryProvider)
+                      .getById(current.id);
+                  if (updated != null) {
+                    ref.read(currentQuestionProvider.notifier).state = updated;
+                  }
+                },
+                icon: const Icon(CupertinoIcons.link, size: 16),
+                label: const Text('关联阅读材料'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 竖屏阅读材料题：原文 / 题目 / 解析 分段切换，避免原文与小问长距离滚动。
+class _MaterialDetailBody extends StatefulWidget {
+  const _MaterialDetailBody({
+    required this.current,
+    required this.children,
+  });
+
+  final QuestionRecord current;
+  final List<Widget> children;
+
+  @override
+  State<_MaterialDetailBody> createState() => _MaterialDetailBodyState();
+}
+
+class _MaterialDetailBodyState extends State<_MaterialDetailBody> {
+  int _segment = 1;
+
+  static const List<String> _labels = <String>['原文', '题目', '解析'];
+  static const List<Key> _keys = <Key>[
+    Key('detail-segment-passage'),
+    Key('detail-segment-question'),
+    Key('detail-segment-analysis'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: <Widget>[
+              for (var i = 0; i < _labels.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    key: _keys[i],
+                    onPressed: () => setState(() => _segment = i),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(40),
+                      backgroundColor:
+                          _segment == i ? colorScheme.primary : null,
+                      foregroundColor:
+                          _segment == i ? colorScheme.onPrimary : null,
+                      side: BorderSide(
+                        color: _segment == i
+                            ? colorScheme.primary
+                            : colorScheme.outlineVariant,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    child: Text(
+                      _labels[i],
+                      style: const TextStyle(
+                        fontSize: AppFontSizes.label,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: switch (_segment) {
+                  0 => <Widget>[
+                      _MaterialPassagePane(
+                        materialId: widget.current.materialId!,
+                      ),
+                    ],
+                  1 => <Widget>[
+                      _OriginalQuestionPane(current: widget.current),
+                    ],
+                  _ => widget.children,
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MaterialPassagePane extends ConsumerWidget {
+  const _MaterialPassagePane({required this.materialId});
+
+  final String materialId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final service = ref.watch(materialServiceProvider);
+    return FutureBuilder<MaterialWithPages?>(
+      future: service.byId(materialId),
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colorScheme.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '原文',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('view-material-full-button'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            MaterialViewScreen(materialId: materialId),
+                      ),
+                    ),
+                    icon: const Icon(CupertinoIcons.photo, size: 16),
+                    label: const Text('材料页图片'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (snapshot.hasError)
+                Text('材料加载失败：${snapshot.error}')
+              else if (data == null &&
+                  snapshot.connectionState == ConnectionState.done)
+                const Text('未找到阅读材料')
+              else if (data == null)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: Text('正在加载原文…')),
+                )
+              else ...<Widget>[
+                if (data.material.title.trim().isNotEmpty) ...<Widget>[
+                  Text(
+                    data.material.title.trim(),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (data.material.ocrText.trim().isNotEmpty) ...<Widget>[
+                  Text(
+                    data.material.ocrText.trim(),
+                    style: TextStyle(
+                      fontSize: 19,
+                      height: 1.7,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                for (var i = 0; i < data.pages.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '第 ${i + 1} 页',
+                          style: TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (data.pages[i].ocrText.trim().isNotEmpty)
+                          Text(
+                            data.pages[i].ocrText.trim(),
+                            style: TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              height: 1.6,
+                              color: colorScheme.onSurface,
+                            ),
+                          )
+                        else
+                          Text(
+                            '本页暂无文字（查看材料页图片或补拍文字）',
+                            style: TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

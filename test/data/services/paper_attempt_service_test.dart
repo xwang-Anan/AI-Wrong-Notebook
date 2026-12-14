@@ -1,0 +1,333 @@
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
+import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
+
+void main() {
+  late AppDatabase db;
+  late DateTime now;
+  late PaperRepository repository;
+  late PaperAttemptService service;
+  late PaperRow paper;
+  late List<PaperItemRow> items;
+
+  setUp(() async {
+    db = AppDatabase.memory();
+    now = DateTime(2026, 2, 20, 10);
+    repository = PaperRepository(db, clock: () => now);
+    service = PaperAttemptService(db, papers: repository, clock: () => now);
+    await _seedData(db, now);
+    paper = await _createPaper(repository, now);
+    items = await repository.itemsOf(paper.id);
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  PaperItemRow itemOf(String? seedId, String? questionId) {
+    return items.firstWhere((i) =>
+        (seedId != null && i.seedQuestionId == seedId) ||
+        (questionId != null && i.questionId == questionId));
+  }
+
+  test('startAttempt 复用宽限期内的作答，超时后关闭旧作答并新建', () async {
+    final first = await service.startAttempt(paper.id);
+    expect(first.status, 'in_progress');
+    expect(first.totalCount, 3);
+
+    final second = await service.startAttempt(paper.id);
+    expect(second.id, first.id);
+
+    now = now.add(const Duration(minutes: 2));
+    final third = await service.startAttempt(paper.id);
+    expect(third.id, isNot(first.id));
+    final old = await service.byId(first.id);
+    expect(old!.status, 'abandoned');
+  });
+
+  test('提交整卷：选择/填空本地判分，解答题保持待自评，并回写 attempts 与掌握度', () async {
+    final attempt = await service.startAttempt(paper.id);
+    final choice = itemOf('s1', null);
+    final numeric = itemOf('s2', null);
+    final solution = itemOf(null, 'q1');
+
+    final submitted = await service.submitAttempt(
+      attemptId: attempt.id,
+      answers: <String, String>{
+        choice.id: 'A',
+        numeric.id: '3',
+        solution.id: '我的证明过程',
+      },
+      durationSeconds: 100,
+    );
+    expect(submitted.status, 'submitted');
+    expect(submitted.submittedAt, isNotNull);
+    expect(submitted.totalCount, 3);
+    expect(submitted.correctCount, 1);
+    expect(submitted.totalScore, closeTo(10, 1e-9));
+    expect(submitted.durationSeconds, 100);
+
+    final attemptItems = await service.itemsOf(attempt.id);
+    final byItem = {for (final r in attemptItems) r.paperItemId: r};
+    expect(byItem[choice.id]!.isCorrect, isTrue);
+    expect(byItem[choice.id]!.score, closeTo(10, 1e-9));
+    expect(byItem[numeric.id]!.isCorrect, isFalse);
+    expect(byItem[numeric.id]!.score, closeTo(0, 1e-9));
+    expect(byItem[solution.id]!.isCorrect, isNull);
+    expect(byItem[solution.id]!.score, isNull);
+    expect(byItem[solution.id]!.userAnswer, '我的证明过程');
+    expect(byItem[choice.id]!.attemptId, isNotNull);
+
+    final attempts = await db.select(db.attempts).get();
+    expect(attempts.where((a) => a.context == 'paper'), hasLength(3));
+    expect(attempts.where((a) => a.result == 'graded'), hasLength(2));
+    expect(attempts.where((a) => a.result == 'pending'), hasLength(1));
+    final pending = attempts.firstWhere((a) => a.result == 'pending');
+    expect(pending.questionId, 'q1');
+    expect(pending.userAnswer, '我的证明过程');
+
+    final links = await db.select(db.attemptKnowledgePoints).get();
+    expect(links.where((l) => l.knowledgePointId == 'kp1'), hasLength(3));
+
+    final mastery = await (db.select(db.knowledgeMastery)
+          ..where((t) => t.knowledgePointId.equals('kp1')))
+        .getSingle();
+    expect(mastery.evidenceCount, 2);
+    final schedule = await (db.select(db.knowledgePointSchedules)
+          ..where((t) => t.knowledgePointId.equals('kp1')))
+        .getSingle();
+    expect(schedule.reviewCount, 2);
+    expect(schedule.intervalDays, 1);
+
+    // 重复提交不改变结果。
+    final again = await service.submitAttempt(
+      attemptId: attempt.id,
+      answers: <String, String>{choice.id: 'B'},
+    );
+    expect(again.totalScore, closeTo(10, 1e-9));
+  });
+
+  test('自评补判：解答题改为正确后更新成绩、升级 pending attempt 并重算掌握度', () async {
+    final attempt = await service.startAttempt(paper.id);
+    final choice = itemOf('s1', null);
+    final numeric = itemOf('s2', null);
+    final solution = itemOf(null, 'q1');
+    await service.submitAttempt(
+      attemptId: attempt.id,
+      answers: <String, String>{
+        choice.id: 'A',
+        numeric.id: '3',
+        solution.id: '我的证明过程',
+      },
+    );
+
+    final assessed = await service.selfAssessItem(
+      attemptId: attempt.id,
+      paperItemId: solution.id,
+      correct: true,
+    );
+    expect(assessed.totalScore, closeTo(20, 1e-9));
+    expect(assessed.correctCount, 2);
+
+    final attemptItems = await service.itemsOf(attempt.id);
+    final solutionRow =
+        attemptItems.firstWhere((r) => r.paperItemId == solution.id);
+    expect(solutionRow.isCorrect, isTrue);
+    expect(solutionRow.score, closeTo(10, 1e-9));
+
+    final attemptRow = await (db.select(db.attempts)
+          ..where((t) => t.id.equals(solutionRow.attemptId!)))
+        .getSingle();
+    expect(attemptRow.result, 'graded');
+    expect(attemptRow.isCorrect, isTrue);
+
+    final mastery = await (db.select(db.knowledgeMastery)
+          ..where((t) => t.knowledgePointId.equals('kp1')))
+        .getSingle();
+    expect(mastery.evidenceCount, 3);
+
+    // 已判定的题再次自评不会覆盖或重复计分。
+    final again = await service.selfAssessItem(
+      attemptId: attempt.id,
+      paperItemId: solution.id,
+      correct: false,
+    );
+    expect(again.totalScore, closeTo(20, 1e-9));
+    expect(again.correctCount, 2);
+  });
+
+  test('提供解答题判分回调时，提交阶段直接判分', () async {
+    final judging = PaperAttemptService(
+      db,
+      papers: repository,
+      clock: () => now,
+      solutionJudge: ({
+        required String prompt,
+        required String userAnswer,
+        required String correctAnswer,
+        required List<String> options,
+      }) async =>
+          true,
+    );
+    final attempt = await judging.startAttempt(paper.id);
+    final choice = itemOf('s1', null);
+    final numeric = itemOf('s2', null);
+    final solution = itemOf(null, 'q1');
+    final submitted = await judging.submitAttempt(
+      attemptId: attempt.id,
+      answers: <String, String>{
+        choice.id: 'A',
+        numeric.id: '2',
+        solution.id: '我的证明过程',
+      },
+    );
+    expect(submitted.correctCount, 3);
+    expect(submitted.totalScore, closeTo(30, 1e-9));
+    final attemptItems = await judging.itemsOf(attempt.id);
+    final solutionRow =
+        attemptItems.firstWhere((r) => r.paperItemId == solution.id);
+    expect(solutionRow.isCorrect, isTrue);
+    final attempts = await db.select(db.attempts).get();
+    expect(attempts.where((a) => a.result == 'pending'), isEmpty);
+  });
+}
+
+Future<PaperRow> _createPaper(PaperRepository repository, DateTime now) async {
+  PaperSelectedItem item(String source, {String? seedId, String? questionId}) {
+    final snapshot = source == 'seed'
+        ? <String, dynamic>{
+            'prompt': seedId == 's1' ? '种子选择题 1+1=?' : '计算 2+3',
+            'options': seedId == 's1'
+                ? <Map<String, String>>[
+                    {'key': 'A', 'text': '2'},
+                    {'key': 'B', 'text': '3'},
+                  ]
+                : const <Map<String, String>>[],
+            'answer': seedId == 's1' ? 'A' : '2',
+            'explanation': '',
+            'questionType': seedId == 's1' ? 'choice' : 'fill',
+            'difficulty': 'standard',
+            'knowledgePointId': 'kp1',
+            'source': 'seed',
+          }
+        : <String, dynamic>{
+            'prompt': '证明题：证明 x²-1=0 的根为 ±1',
+            'options': const <Map<String, String>>[],
+            'answer': '证明略',
+            'explanation': '因式分解 (x-1)(x+1)=0',
+            'questionType': 'solution',
+            'difficulty': 'challenge',
+            'knowledgePointId': 'kp1',
+            'source': 'original',
+            'questionId': 'q1',
+          };
+    return PaperSelectedItem(
+      candidate: PaperCandidate(
+        source: source,
+        seedQuestionId: seedId,
+        questionId: questionId,
+        knowledgePointId: 'kp1',
+        difficulty: source == 'original' ? 'challenge' : 'standard',
+        questionType: source == 'original' ? 'solution' : (seedId == 's1' ? 'choice' : 'fill'),
+        prompt: snapshot['prompt'] as String,
+        answer: snapshot['answer'] as String,
+        snapshot: snapshot,
+      ),
+      priorityScore: 1,
+      reason: 'test',
+      points: 10,
+    );
+  }
+
+  const blueprint = PaperBlueprint(
+    title: '做卷测试',
+    subjectId: 'math',
+    knowledgePointIds: ['kp1'],
+    totalQuestions: 3,
+    totalScore: 30,
+  );
+  return repository.createPaper(
+    blueprint: blueprint,
+    items: [
+      item('seed', seedId: 's1'),
+      item('seed', seedId: 's2'),
+      item('original', questionId: 'q1'),
+    ],
+  );
+}
+
+Future<void> _seedData(AppDatabase db, DateTime now) async {
+  await db.into(db.subjects).insert(
+        SubjectsCompanion.insert(
+          id: 'math',
+          name: '数学',
+          colorHex: const Value('#1A4F8B'),
+          icon: const Value('calculate'),
+          sortOrder: const Value(1),
+          isSeed: const Value(true),
+        ),
+      );
+  await db.into(db.knowledgePoints).insert(
+        KnowledgePointsCompanion.insert(
+          id: 'kp1',
+          subjectId: 'math',
+          name: '一元二次方程',
+          grade: 9,
+          semester: '上学期',
+        ),
+      );
+  await db.into(db.seedQuestions).insert(
+        SeedQuestionsCompanion.insert(
+          id: 's1',
+          topicId: 'kp1',
+          prompt: '1+1=?',
+          answer: const Value('A'),
+          choicesJson: const Value(
+              '[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
+          type: const Value('choice'),
+          difficulty: const Value('standard'),
+        ),
+      );
+  await db.into(db.seedQuestions).insert(
+        SeedQuestionsCompanion.insert(
+          id: 's2',
+          topicId: 'kp1',
+          prompt: '计算 2+3',
+          answer: const Value('2'),
+          type: const Value('numeric'),
+          difficulty: const Value('standard'),
+        ),
+      );
+  await db.into(db.questionRecords).insert(
+        QuestionRecordsCompanion.insert(
+          id: 'q1',
+          subject: 'math',
+          originalText: '证明题',
+          correctedText: '证明题：证明 x²-1=0 的根为 ±1',
+          masteryLevel: 'newQuestion',
+          contentStatus: 'ready',
+          createdAt: now,
+          updatedAt: now,
+          aiAnalysisJson: const Value(
+              '{"finalAnswer":"证明略","steps":["步骤一"],"aiTags":[],"knowledgePoints":["一元二次方程"],"mistakeReason":"","studyAdvice":""}'),
+          questionType: const Value('solution'),
+          difficulty: const Value('challenge'),
+          subjectId: const Value('math'),
+        ),
+      );
+  await db.into(db.questionKnowledgePoints).insert(
+        QuestionKnowledgePointsCompanion.insert(
+          questionId: 'q1',
+          knowledgePointId: 'kp1',
+          role: const Value('primary'),
+          confidence: const Value(1.0),
+          source: const Value('manual'),
+          locked: const Value(true),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+}

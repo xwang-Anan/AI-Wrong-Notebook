@@ -8,11 +8,96 @@ import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
+import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
+import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'dart:convert';
 
 class DriftQuestionRepository implements QuestionRepository {
-  DriftQuestionRepository(this._db);
+  DriftQuestionRepository(
+    this._db, {
+    this.profileLoader,
+  });
   final db.AppDatabase _db;
+
+  /// 读取当前学生档案（用于保存新题时自动写入学段/年级快照）。
+  final Future<StudentProfile> Function()? profileLoader;
+
+  static const String _seqNoKey = 'question_seq_next';
+  static const int _seqNoStart = 1000;
+
+  Future<SchoolTerm?> _currentTerm() async {
+    final loader = profileLoader;
+    if (loader == null) return null;
+    try {
+      final profile = await loader();
+      if (!profile.isConfigured) return null;
+      return SchoolCalendar.resolve(DateTime.now(), profile.enrollmentYear);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<int> _allocateSeqNo() async {
+    final row = await (_db.select(_db.settingsEntries)
+          ..where((t) => t.key.equals(_seqNoKey)))
+        .getSingleOrNull();
+    final current = int.tryParse(row?.value ?? '') ?? _seqNoStart;
+    final next = current + 1;
+    await _db.into(_db.settingsEntries).insertOnConflictUpdate(
+          db.SettingsEntriesCompanion(
+            key: const Value(_seqNoKey),
+            value: Value('$next'),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+    return current;
+  }
+
+  static String shortIdFor(int seqNo) {
+    // 6 位短 ID：数字序号的 36 进制大写补零（1000 → 000RS）。
+    final code = seqNo.toRadixString(36).toUpperCase();
+    if (code.length >= 6) return code.substring(code.length - 6);
+    return code.padLeft(6, '0');
+  }
+
+  static String _normalizeForHash(String text) =>
+      text.replaceAll(RegExp(r'\s+'), '').trim();
+
+  static String _fnv1aHex(String text) {
+    var hash = 0x811c9dc5;
+    for (final code in text.codeUnits) {
+      hash ^= code;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
+  static String? _subjectIdFromSubject(Subject subject) {
+    switch (subject) {
+      case Subject.math:
+        return 'math';
+      case Subject.chinese:
+        return 'chinese';
+      case Subject.english:
+        return 'english';
+      case Subject.physics:
+        return 'physics';
+      case Subject.chemistry:
+        return 'chemistry';
+      case Subject.biology:
+        return 'biology';
+      case Subject.history:
+        return 'history';
+      case Subject.geography:
+        return 'geography';
+      case Subject.politics:
+        return 'politics';
+      case Subject.science:
+        return 'science';
+      default:
+        return null;
+    }
+  }
 
   @override
   Future<List<domain.QuestionRecord>> listAll() async {
@@ -34,6 +119,20 @@ class DriftQuestionRepository implements QuestionRepository {
 
   @override
   Future<void> saveDraft(domain.QuestionRecord record) async {
+    // 新题分配短 ID 序号；同时写入分类/学段快照。
+    int? seqNo = record.seqNo;
+    if (seqNo == null && record.parentQuestionId == null) {
+      seqNo = await _allocateSeqNo();
+    }
+    SchoolTerm? term;
+    if (record.stage == null || record.grade == null) {
+      term = await _currentTerm();
+    }
+    final text = record.normalizedQuestionText.trim().isNotEmpty
+        ? record.normalizedQuestionText
+        : record.extractedQuestionText;
+    final normalized = _normalizeForHash(text);
+
     await _db.into(_db.questionRecords).insertOnConflictUpdate(
           db.QuestionRecordsCompanion(
             id: Value(record.id),
@@ -57,6 +156,29 @@ class DriftQuestionRepository implements QuestionRepository {
             parentQuestionId: Value(record.parentQuestionId),
             rootQuestionId: Value(record.rootQuestionId),
             splitOrder: Value(record.splitOrder),
+            subjectId: Value(record.subjectId ??
+                _subjectIdFromSubject(record.subject)),
+            materialId: Value(record.materialId),
+            shortId: Value(record.shortId ??
+                (seqNo != null ? shortIdFor(seqNo) : null)),
+            seqNo: Value(seqNo),
+            questionType: Value(record.questionType),
+            difficulty: Value(record.difficulty),
+            errorType: Value(record.errorType),
+            source: Value(record.source),
+            sourceType: Value(record.sourceType),
+            normalizedHash: Value(record.normalizedHash ??
+                (_fnv1aHex(normalized) +
+                    _fnv1aHex('${normalized.length}:'
+                        '${normalized.codeUnits.fold<int>(0, (a, b) => a ^ (b * 31)) & 0xffffffff}'))),
+            normalizedLength: Value(record.normalizedLength > 0
+                ? record.normalizedLength
+                : normalized.length),
+            stage: Value(record.stage ?? term?.stage.name),
+            grade: Value(record.grade ?? term?.grade),
+            semester: Value(record.semester ?? term?.semester),
+            schoolYear: Value(record.schoolYear ?? term?.schoolYear),
+            deletedAt: Value(record.deletedAt),
           ),
         );
 
@@ -190,6 +312,22 @@ class DriftQuestionRepository implements QuestionRepository {
       parentQuestionId: row.parentQuestionId,
       rootQuestionId: row.rootQuestionId,
       splitOrder: row.splitOrder,
+      subjectId: row.subjectId,
+      materialId: row.materialId,
+      shortId: row.shortId,
+      seqNo: row.seqNo,
+      questionType: row.questionType,
+      difficulty: row.difficulty,
+      errorType: row.errorType,
+      source: row.source,
+      sourceType: row.sourceType,
+      normalizedHash: row.normalizedHash,
+      normalizedLength: row.normalizedLength,
+      stage: row.stage,
+      grade: row.grade,
+      semester: row.semester,
+      schoolYear: row.schoolYear,
+      deletedAt: row.deletedAt,
     );
   }
 

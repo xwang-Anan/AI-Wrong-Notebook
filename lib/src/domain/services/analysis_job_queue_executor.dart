@@ -72,8 +72,11 @@ class AnalysisJobQueueExecutor {
   }
 
   Future<AnalysisJob> enqueue(AnalysisJob job) async {
-    await _runTerminalCleanup();
     final persisted = await _repository.enqueue(job);
+    // Clean up only after the new job is persisted: the queued job's
+    // dependencyJobIds must protect completed parent jobs from retention
+    // cleanup (for example a manual retry of an older scan).
+    await _runTerminalCleanup();
     unawaited(processUntilIdle());
     return persisted;
   }

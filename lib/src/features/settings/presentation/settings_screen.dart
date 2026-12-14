@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/data/services/import_task_service.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -19,11 +21,10 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('设置')),
       // 设置页条目不多，用 SingleChildScrollView 一次性布局全部条目：
       // 墨水屏上不会因为懒加载出现空白块，也便于测试与无障碍朗读定位。
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 840;
+          final left = <Widget>[
           // Appearance
           Text('外观',
               style: theme.textTheme.titleMedium
@@ -111,10 +112,10 @@ class SettingsScreen extends ConsumerWidget {
                 lightBg: Color(0xFFFFF7ED),
               ),
               title: Text('复习提醒',
-                  style: TextStyle(fontSize: 14, color: colorScheme.onSurface)),
+                  style: TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurface)),
               subtitle: Text('发送待复习错题通知',
                   style: TextStyle(
-                      fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
               trailing: FilledButton.tonal(
                 onPressed: () async {
                   final svc = ref.read(notificationServiceProvider);
@@ -129,11 +130,32 @@ class SettingsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   minimumSize: const Size(0, 32),
                 ),
-                child: const Text('发送', style: TextStyle(fontSize: 12)),
+                child: const Text('发送', style: TextStyle(fontSize: AppFontSizes.caption)),
               ),
             ),
           ),
           const SizedBox(height: 24),
+          // Student profile
+          Text('学生档案',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          _SettingsSection(
+            child: Column(
+              children: <Widget>[
+                _SettingsListItem(
+                  icon: CupertinoIcons.person,
+                  iconColor: const Color(0xFF1A4F8B),
+                  lightIconBg: const Color(0xFFEAF2FB),
+                  title: '学生档案',
+                  subtitle: '入学年份 / 教材版本 / 当前学段',
+                  onTap: () => context.go('/settings/profile'),
+                ),
+              ],
+            ),
+          ),
+          ];
+          final right = <Widget>[
           // AI Service
           Text('AI 服务',
               style: theme.textTheme.titleMedium
@@ -180,6 +202,19 @@ class SettingsScreen extends ConsumerWidget {
                 Divider(
                     height: 1, indent: 56, color: colorScheme.outlineVariant),
                 _SettingsListItem(
+                  icon: CupertinoIcons.layers,
+                  iconColor: const Color(0xFF8B5CF6),
+                  lightIconBg: const Color(0xFFF5F3FF),
+                  title: '待整理收件箱',
+                  subtitle: '未分类 / 低置信度 / 科目待确认 / 迁移待确认',
+                  onTap: () => context.go('/settings/inbox'),
+                ),
+                Divider(
+                    height: 1, indent: 56, color: colorScheme.outlineVariant),
+                const _ImportReviewToggle(),
+                Divider(
+                    height: 1, indent: 56, color: colorScheme.outlineVariant),
+                _SettingsListItem(
                   icon: CupertinoIcons.tray,
                   iconColor: const Color(0xFFEA580C),
                   lightIconBg: const Color(0xFFFFF7ED),
@@ -190,8 +225,73 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          ],
-        ),
+          const SizedBox(height: 24),
+          // About
+          Text('其他',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          _SettingsSection(
+            child: Column(
+              children: <Widget>[
+                _SettingsListItem(
+                  icon: CupertinoIcons.info_circle,
+                  iconColor: const Color(0xFF475569),
+                  lightIconBg: const Color(0xFFF1F5F9),
+                  title: '关于与数据来源',
+                  subtitle: '种子数据版本与许可 / 开源许可证',
+                  onTap: () => context.go('/settings/about'),
+                ),
+                Divider(
+                    height: 1, indent: 56, color: colorScheme.outlineVariant),
+                _SettingsListItem(
+                  icon: CupertinoIcons.checkmark_seal,
+                  iconColor: const Color(0xFF7C3AED),
+                  lightIconBg: const Color(0xFFF5F3FF),
+                  title: '种子数据抽样审核',
+                  subtitle: '发布前抽样检查与纠错清单导出',
+                  onTap: () => context.go('/settings/seed-audit'),
+                ),
+              ],
+            ),
+          ),
+          ];
+          if (!wide) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[...left, ...right],
+              ),
+            );
+          }
+          // 横屏：分类 + 表单双栏（列表与内容各自独立滚动）。
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: left,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: right,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -284,12 +384,12 @@ class _SettingsListItem extends StatelessWidget {
                 children: <Widget>[
                   Text(title,
                       style: TextStyle(
-                          fontSize: 14, color: colorScheme.onSurface)),
+                          fontSize: AppFontSizes.caption, color: colorScheme.onSurface)),
                   if (subtitle != null) ...<Widget>[
                     const SizedBox(height: 2),
                     Text(subtitle!,
                         style: TextStyle(
-                            fontSize: 12, color: colorScheme.onSurfaceVariant)),
+                            fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
                   ],
                 ],
               ),
@@ -346,13 +446,76 @@ class _ThemeButton extends StatelessWidget {
               const SizedBox(height: 4),
               Text(label,
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppFontSizes.caption,
                       color: isSelected
                           ? colorScheme.onPrimary
                           : colorScheme.onSurfaceVariant)),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 4.8：设置项“导入前人工校对”（默认开启）。
+///
+/// 开启时 AI 解析结果先进入待校对草稿（review），用户确认后再落库；
+/// 关闭后解析完成即自动进入落库流程（auto）。
+class _ImportReviewToggle extends ConsumerStatefulWidget {
+  const _ImportReviewToggle();
+
+  @override
+  ConsumerState<_ImportReviewToggle> createState() =>
+      _ImportReviewToggleState();
+}
+
+class _ImportReviewToggleState extends ConsumerState<_ImportReviewToggle> {
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final raw = await ref
+        .read(settingsRepositoryProvider)
+        .getString(ImportTaskService.reviewBeforeSaveSettingKey);
+    if (!mounted) return;
+    setState(() => _enabled = raw != 'false');
+  }
+
+  Future<void> _setEnabled(bool value) async {
+    setState(() => _enabled = value);
+    await ref
+        .read(settingsRepositoryProvider)
+        .setString(ImportTaskService.reviewBeforeSaveSettingKey, value ? 'true' : 'false');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ListTile(
+      key: const Key('import-review-setting'),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: const _SettingsIcon(
+        icon: CupertinoIcons.checkmark_shield,
+        iconColor: Color(0xFF0F766E),
+        lightBg: Color(0xFFECFDF5),
+      ),
+      title: Text('导入前人工校对',
+          style: TextStyle(
+              fontSize: AppFontSizes.caption, color: colorScheme.onSurface)),
+      subtitle: Text('解析完成后先人工确认再入库；关闭则自动保存',
+          style: TextStyle(
+              fontSize: AppFontSizes.caption,
+              color: colorScheme.onSurfaceVariant)),
+      trailing: Switch(
+        key: const Key('import-review-switch'),
+        value: _enabled ?? true,
+        onChanged: _enabled == null ? null : _setEnabled,
       ),
     );
   }

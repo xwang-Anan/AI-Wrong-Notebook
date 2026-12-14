@@ -22,7 +22,7 @@ abstract interface class AiLearningTaskCoordinator {
 
   Future<List<GeneratedExercise>> generateExercisesForQuestion(
       QuestionRecord question,
-      {bool forceNew = false});
+      {bool forceNew = false, ExerciseGenerationMode? generationMode});
 
   Future<bool> judgeAnswer({
     required String question,
@@ -53,8 +53,14 @@ class DirectAiLearningTaskCoordinator implements AiLearningTaskCoordinator {
   @override
   Future<List<GeneratedExercise>> generateExercisesForQuestion(
       QuestionRecord question,
-      {bool forceNew = false}) async {
-    final generated = await _service.generateExercisesForQuestion(question);
+      {bool forceNew = false,
+      ExerciseGenerationMode? generationMode}) async {
+    final generated = generationMode != null && generationMode.isMaterialMode
+        ? await _service.generateMaterialExercisesForQuestion(
+            question,
+            mode: generationMode,
+          )
+        : await _service.generateExercisesForQuestion(question);
     if (!forceNew) return generated;
     return appendGeneratedExerciseRound(
       questionId: question.id,
@@ -131,14 +137,17 @@ class QueuedAiLearningTaskCoordinator implements AiLearningTaskCoordinator {
   @override
   Future<List<GeneratedExercise>> generateExercisesForQuestion(
       QuestionRecord question,
-      {bool forceNew = false}) async {
+      {bool forceNew = false,
+      ExerciseGenerationMode? generationMode}) async {
     final latestQuestion =
         await _questionRepository?.getById(question.id) ?? question;
     if (!forceNew && latestQuestion.savedExercises.isNotEmpty) {
       return latestQuestion.savedExercises;
     }
 
-    final activeJob = await _activeExerciseGenerationJob(latestQuestion.id);
+    final activeJob = generationMode == null
+        ? await _activeExerciseGenerationJob(latestQuestion.id)
+        : null;
     if (activeJob != null) {
       final completed = await _waitForTerminal(activeJob);
       return _decodeExercises(completed);
@@ -153,6 +162,7 @@ class QueuedAiLearningTaskCoordinator implements AiLearningTaskCoordinator {
       jsonEncode(<String, dynamic>{
         'question': latestQuestion.toJson(),
         'forceNew': forceNew,
+        if (generationMode != null) 'generationMode': generationMode.name,
       }),
     );
     return _decodeExercises(completed);

@@ -5,6 +5,7 @@ import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import '../../../app/theme/design_tokens.dart';
 
 class BackgroundAnalysisSection extends StatelessWidget {
   const BackgroundAnalysisSection({
@@ -99,7 +100,7 @@ class _TaskTile extends StatelessWidget {
               Text(
                 subjectLine,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w600,
                   color: task.displaySubject.color,
                 ),
@@ -112,7 +113,7 @@ class _TaskTile extends StatelessWidget {
                 mode: MathContentViewMode.compact,
                 maxLines: 2,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -126,7 +127,7 @@ class _TaskTile extends StatelessWidget {
                 Text(
                   _statusLabel(),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSizes.caption,
                     color: _statusColor(colorScheme),
                   ),
                 ),

@@ -130,6 +130,104 @@ class $QuestionRecordsTable extends QuestionRecords
   late final GeneratedColumn<int> splitOrder = GeneratedColumn<int>(
       'split_order', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _shortIdMeta =
+      const VerificationMeta('shortId');
+  @override
+  late final GeneratedColumn<String> shortId = GeneratedColumn<String>(
+      'short_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _seqNoMeta = const VerificationMeta('seqNo');
+  @override
+  late final GeneratedColumn<int> seqNo = GeneratedColumn<int>(
+      'seq_no', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _questionTypeMeta =
+      const VerificationMeta('questionType');
+  @override
+  late final GeneratedColumn<String> questionType = GeneratedColumn<String>(
+      'question_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _difficultyMeta =
+      const VerificationMeta('difficulty');
+  @override
+  late final GeneratedColumn<String> difficulty = GeneratedColumn<String>(
+      'difficulty', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _errorTypeMeta =
+      const VerificationMeta('errorType');
+  @override
+  late final GeneratedColumn<String> errorType = GeneratedColumn<String>(
+      'error_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('capture'));
+  static const VerificationMeta _sourceTypeMeta =
+      const VerificationMeta('sourceType');
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+      'source_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('single'));
+  static const VerificationMeta _normalizedHashMeta =
+      const VerificationMeta('normalizedHash');
+  @override
+  late final GeneratedColumn<String> normalizedHash = GeneratedColumn<String>(
+      'normalized_hash', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _normalizedLengthMeta =
+      const VerificationMeta('normalizedLength');
+  @override
+  late final GeneratedColumn<int> normalizedLength = GeneratedColumn<int>(
+      'normalized_length', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _stageMeta = const VerificationMeta('stage');
+  @override
+  late final GeneratedColumn<String> stage = GeneratedColumn<String>(
+      'stage', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _gradeMeta = const VerificationMeta('grade');
+  @override
+  late final GeneratedColumn<int> grade = GeneratedColumn<int>(
+      'grade', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _semesterMeta =
+      const VerificationMeta('semester');
+  @override
+  late final GeneratedColumn<String> semester = GeneratedColumn<String>(
+      'semester', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _schoolYearMeta =
+      const VerificationMeta('schoolYear');
+  @override
+  late final GeneratedColumn<String> schoolYear = GeneratedColumn<String>(
+      'school_year', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -150,7 +248,23 @@ class $QuestionRecordsTable extends QuestionRecords
         customTags,
         parentQuestionId,
         rootQuestionId,
-        splitOrder
+        splitOrder,
+        subjectId,
+        materialId,
+        shortId,
+        seqNo,
+        questionType,
+        difficulty,
+        errorType,
+        source,
+        sourceType,
+        normalizedHash,
+        normalizedLength,
+        stage,
+        grade,
+        semester,
+        schoolYear,
+        deletedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -279,6 +393,84 @@ class $QuestionRecordsTable extends QuestionRecords
           splitOrder.isAcceptableOrUnknown(
               data['split_order']!, _splitOrderMeta));
     }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    }
+    if (data.containsKey('short_id')) {
+      context.handle(_shortIdMeta,
+          shortId.isAcceptableOrUnknown(data['short_id']!, _shortIdMeta));
+    }
+    if (data.containsKey('seq_no')) {
+      context.handle(
+          _seqNoMeta, seqNo.isAcceptableOrUnknown(data['seq_no']!, _seqNoMeta));
+    }
+    if (data.containsKey('question_type')) {
+      context.handle(
+          _questionTypeMeta,
+          questionType.isAcceptableOrUnknown(
+              data['question_type']!, _questionTypeMeta));
+    }
+    if (data.containsKey('difficulty')) {
+      context.handle(
+          _difficultyMeta,
+          difficulty.isAcceptableOrUnknown(
+              data['difficulty']!, _difficultyMeta));
+    }
+    if (data.containsKey('error_type')) {
+      context.handle(_errorTypeMeta,
+          errorType.isAcceptableOrUnknown(data['error_type']!, _errorTypeMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('source_type')) {
+      context.handle(
+          _sourceTypeMeta,
+          sourceType.isAcceptableOrUnknown(
+              data['source_type']!, _sourceTypeMeta));
+    }
+    if (data.containsKey('normalized_hash')) {
+      context.handle(
+          _normalizedHashMeta,
+          normalizedHash.isAcceptableOrUnknown(
+              data['normalized_hash']!, _normalizedHashMeta));
+    }
+    if (data.containsKey('normalized_length')) {
+      context.handle(
+          _normalizedLengthMeta,
+          normalizedLength.isAcceptableOrUnknown(
+              data['normalized_length']!, _normalizedLengthMeta));
+    }
+    if (data.containsKey('stage')) {
+      context.handle(
+          _stageMeta, stage.isAcceptableOrUnknown(data['stage']!, _stageMeta));
+    }
+    if (data.containsKey('grade')) {
+      context.handle(
+          _gradeMeta, grade.isAcceptableOrUnknown(data['grade']!, _gradeMeta));
+    }
+    if (data.containsKey('semester')) {
+      context.handle(_semesterMeta,
+          semester.isAcceptableOrUnknown(data['semester']!, _semesterMeta));
+    }
+    if (data.containsKey('school_year')) {
+      context.handle(
+          _schoolYearMeta,
+          schoolYear.isAcceptableOrUnknown(
+              data['school_year']!, _schoolYearMeta));
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     return context;
   }
 
@@ -326,6 +518,38 @@ class $QuestionRecordsTable extends QuestionRecords
           DriftSqlType.string, data['${effectivePrefix}root_question_id']),
       splitOrder: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}split_order']),
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id']),
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id']),
+      shortId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}short_id']),
+      seqNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}seq_no']),
+      questionType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_type']),
+      difficulty: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}difficulty']),
+      errorType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error_type']),
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      sourceType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_type'])!,
+      normalizedHash: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}normalized_hash']),
+      normalizedLength: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}normalized_length'])!,
+      stage: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}stage']),
+      grade: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}grade']),
+      semester: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}semester']),
+      schoolYear: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}school_year']),
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -355,6 +579,22 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
   final String? parentQuestionId;
   final String? rootQuestionId;
   final int? splitOrder;
+  final String? subjectId;
+  final String? materialId;
+  final String? shortId;
+  final int? seqNo;
+  final String? questionType;
+  final String? difficulty;
+  final String? errorType;
+  final String source;
+  final String sourceType;
+  final String? normalizedHash;
+  final int normalizedLength;
+  final String? stage;
+  final int? grade;
+  final String? semester;
+  final String? schoolYear;
+  final DateTime? deletedAt;
   const QuestionRecord(
       {required this.id,
       required this.subject,
@@ -374,7 +614,23 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       required this.customTags,
       this.parentQuestionId,
       this.rootQuestionId,
-      this.splitOrder});
+      this.splitOrder,
+      this.subjectId,
+      this.materialId,
+      this.shortId,
+      this.seqNo,
+      this.questionType,
+      this.difficulty,
+      this.errorType,
+      required this.source,
+      required this.sourceType,
+      this.normalizedHash,
+      required this.normalizedLength,
+      this.stage,
+      this.grade,
+      this.semester,
+      this.schoolYear,
+      this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -408,6 +664,48 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
     }
     if (!nullToAbsent || splitOrder != null) {
       map['split_order'] = Variable<int>(splitOrder);
+    }
+    if (!nullToAbsent || subjectId != null) {
+      map['subject_id'] = Variable<String>(subjectId);
+    }
+    if (!nullToAbsent || materialId != null) {
+      map['material_id'] = Variable<String>(materialId);
+    }
+    if (!nullToAbsent || shortId != null) {
+      map['short_id'] = Variable<String>(shortId);
+    }
+    if (!nullToAbsent || seqNo != null) {
+      map['seq_no'] = Variable<int>(seqNo);
+    }
+    if (!nullToAbsent || questionType != null) {
+      map['question_type'] = Variable<String>(questionType);
+    }
+    if (!nullToAbsent || difficulty != null) {
+      map['difficulty'] = Variable<String>(difficulty);
+    }
+    if (!nullToAbsent || errorType != null) {
+      map['error_type'] = Variable<String>(errorType);
+    }
+    map['source'] = Variable<String>(source);
+    map['source_type'] = Variable<String>(sourceType);
+    if (!nullToAbsent || normalizedHash != null) {
+      map['normalized_hash'] = Variable<String>(normalizedHash);
+    }
+    map['normalized_length'] = Variable<int>(normalizedLength);
+    if (!nullToAbsent || stage != null) {
+      map['stage'] = Variable<String>(stage);
+    }
+    if (!nullToAbsent || grade != null) {
+      map['grade'] = Variable<int>(grade);
+    }
+    if (!nullToAbsent || semester != null) {
+      map['semester'] = Variable<String>(semester);
+    }
+    if (!nullToAbsent || schoolYear != null) {
+      map['school_year'] = Variable<String>(schoolYear);
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
     return map;
   }
@@ -445,6 +743,45 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       splitOrder: splitOrder == null && nullToAbsent
           ? const Value.absent()
           : Value(splitOrder),
+      subjectId: subjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subjectId),
+      materialId: materialId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(materialId),
+      shortId: shortId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shortId),
+      seqNo:
+          seqNo == null && nullToAbsent ? const Value.absent() : Value(seqNo),
+      questionType: questionType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionType),
+      difficulty: difficulty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(difficulty),
+      errorType: errorType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorType),
+      source: Value(source),
+      sourceType: Value(sourceType),
+      normalizedHash: normalizedHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(normalizedHash),
+      normalizedLength: Value(normalizedLength),
+      stage:
+          stage == null && nullToAbsent ? const Value.absent() : Value(stage),
+      grade:
+          grade == null && nullToAbsent ? const Value.absent() : Value(grade),
+      semester: semester == null && nullToAbsent
+          ? const Value.absent()
+          : Value(semester),
+      schoolYear: schoolYear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(schoolYear),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
     );
   }
 
@@ -472,6 +809,22 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       parentQuestionId: serializer.fromJson<String?>(json['parentQuestionId']),
       rootQuestionId: serializer.fromJson<String?>(json['rootQuestionId']),
       splitOrder: serializer.fromJson<int?>(json['splitOrder']),
+      subjectId: serializer.fromJson<String?>(json['subjectId']),
+      materialId: serializer.fromJson<String?>(json['materialId']),
+      shortId: serializer.fromJson<String?>(json['shortId']),
+      seqNo: serializer.fromJson<int?>(json['seqNo']),
+      questionType: serializer.fromJson<String?>(json['questionType']),
+      difficulty: serializer.fromJson<String?>(json['difficulty']),
+      errorType: serializer.fromJson<String?>(json['errorType']),
+      source: serializer.fromJson<String>(json['source']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
+      normalizedHash: serializer.fromJson<String?>(json['normalizedHash']),
+      normalizedLength: serializer.fromJson<int>(json['normalizedLength']),
+      stage: serializer.fromJson<String?>(json['stage']),
+      grade: serializer.fromJson<int?>(json['grade']),
+      semester: serializer.fromJson<String?>(json['semester']),
+      schoolYear: serializer.fromJson<String?>(json['schoolYear']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
   @override
@@ -497,6 +850,22 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       'parentQuestionId': serializer.toJson<String?>(parentQuestionId),
       'rootQuestionId': serializer.toJson<String?>(rootQuestionId),
       'splitOrder': serializer.toJson<int?>(splitOrder),
+      'subjectId': serializer.toJson<String?>(subjectId),
+      'materialId': serializer.toJson<String?>(materialId),
+      'shortId': serializer.toJson<String?>(shortId),
+      'seqNo': serializer.toJson<int?>(seqNo),
+      'questionType': serializer.toJson<String?>(questionType),
+      'difficulty': serializer.toJson<String?>(difficulty),
+      'errorType': serializer.toJson<String?>(errorType),
+      'source': serializer.toJson<String>(source),
+      'sourceType': serializer.toJson<String>(sourceType),
+      'normalizedHash': serializer.toJson<String?>(normalizedHash),
+      'normalizedLength': serializer.toJson<int>(normalizedLength),
+      'stage': serializer.toJson<String?>(stage),
+      'grade': serializer.toJson<int?>(grade),
+      'semester': serializer.toJson<String?>(semester),
+      'schoolYear': serializer.toJson<String?>(schoolYear),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
 
@@ -519,7 +888,23 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           String? customTags,
           Value<String?> parentQuestionId = const Value.absent(),
           Value<String?> rootQuestionId = const Value.absent(),
-          Value<int?> splitOrder = const Value.absent()}) =>
+          Value<int?> splitOrder = const Value.absent(),
+          Value<String?> subjectId = const Value.absent(),
+          Value<String?> materialId = const Value.absent(),
+          Value<String?> shortId = const Value.absent(),
+          Value<int?> seqNo = const Value.absent(),
+          Value<String?> questionType = const Value.absent(),
+          Value<String?> difficulty = const Value.absent(),
+          Value<String?> errorType = const Value.absent(),
+          String? source,
+          String? sourceType,
+          Value<String?> normalizedHash = const Value.absent(),
+          int? normalizedLength,
+          Value<String?> stage = const Value.absent(),
+          Value<int?> grade = const Value.absent(),
+          Value<String?> semester = const Value.absent(),
+          Value<String?> schoolYear = const Value.absent(),
+          Value<DateTime?> deletedAt = const Value.absent()}) =>
       QuestionRecord(
         id: id ?? this.id,
         subject: subject ?? this.subject,
@@ -547,6 +932,24 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
         rootQuestionId:
             rootQuestionId.present ? rootQuestionId.value : this.rootQuestionId,
         splitOrder: splitOrder.present ? splitOrder.value : this.splitOrder,
+        subjectId: subjectId.present ? subjectId.value : this.subjectId,
+        materialId: materialId.present ? materialId.value : this.materialId,
+        shortId: shortId.present ? shortId.value : this.shortId,
+        seqNo: seqNo.present ? seqNo.value : this.seqNo,
+        questionType:
+            questionType.present ? questionType.value : this.questionType,
+        difficulty: difficulty.present ? difficulty.value : this.difficulty,
+        errorType: errorType.present ? errorType.value : this.errorType,
+        source: source ?? this.source,
+        sourceType: sourceType ?? this.sourceType,
+        normalizedHash:
+            normalizedHash.present ? normalizedHash.value : this.normalizedHash,
+        normalizedLength: normalizedLength ?? this.normalizedLength,
+        stage: stage.present ? stage.value : this.stage,
+        grade: grade.present ? grade.value : this.grade,
+        semester: semester.present ? semester.value : this.semester,
+        schoolYear: schoolYear.present ? schoolYear.value : this.schoolYear,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   QuestionRecord copyWithCompanion(QuestionRecordsCompanion data) {
     return QuestionRecord(
@@ -592,6 +995,32 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           : this.rootQuestionId,
       splitOrder:
           data.splitOrder.present ? data.splitOrder.value : this.splitOrder,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      shortId: data.shortId.present ? data.shortId.value : this.shortId,
+      seqNo: data.seqNo.present ? data.seqNo.value : this.seqNo,
+      questionType: data.questionType.present
+          ? data.questionType.value
+          : this.questionType,
+      difficulty:
+          data.difficulty.present ? data.difficulty.value : this.difficulty,
+      errorType: data.errorType.present ? data.errorType.value : this.errorType,
+      source: data.source.present ? data.source.value : this.source,
+      sourceType:
+          data.sourceType.present ? data.sourceType.value : this.sourceType,
+      normalizedHash: data.normalizedHash.present
+          ? data.normalizedHash.value
+          : this.normalizedHash,
+      normalizedLength: data.normalizedLength.present
+          ? data.normalizedLength.value
+          : this.normalizedLength,
+      stage: data.stage.present ? data.stage.value : this.stage,
+      grade: data.grade.present ? data.grade.value : this.grade,
+      semester: data.semester.present ? data.semester.value : this.semester,
+      schoolYear:
+          data.schoolYear.present ? data.schoolYear.value : this.schoolYear,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -616,32 +1045,65 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           ..write('customTags: $customTags, ')
           ..write('parentQuestionId: $parentQuestionId, ')
           ..write('rootQuestionId: $rootQuestionId, ')
-          ..write('splitOrder: $splitOrder')
+          ..write('splitOrder: $splitOrder, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('materialId: $materialId, ')
+          ..write('shortId: $shortId, ')
+          ..write('seqNo: $seqNo, ')
+          ..write('questionType: $questionType, ')
+          ..write('difficulty: $difficulty, ')
+          ..write('errorType: $errorType, ')
+          ..write('source: $source, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('normalizedHash: $normalizedHash, ')
+          ..write('normalizedLength: $normalizedLength, ')
+          ..write('stage: $stage, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('schoolYear: $schoolYear, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      subject,
-      originalImagePath,
-      originalText,
-      correctedText,
-      masteryLevel,
-      contentStatus,
-      reviewCount,
-      nextReviewAt,
-      createdAt,
-      updatedAt,
-      aiAnalysisJson,
-      tags,
-      aiTags,
-      aiKnowledgePoints,
-      customTags,
-      parentQuestionId,
-      rootQuestionId,
-      splitOrder);
+  int get hashCode => Object.hashAll([
+        id,
+        subject,
+        originalImagePath,
+        originalText,
+        correctedText,
+        masteryLevel,
+        contentStatus,
+        reviewCount,
+        nextReviewAt,
+        createdAt,
+        updatedAt,
+        aiAnalysisJson,
+        tags,
+        aiTags,
+        aiKnowledgePoints,
+        customTags,
+        parentQuestionId,
+        rootQuestionId,
+        splitOrder,
+        subjectId,
+        materialId,
+        shortId,
+        seqNo,
+        questionType,
+        difficulty,
+        errorType,
+        source,
+        sourceType,
+        normalizedHash,
+        normalizedLength,
+        stage,
+        grade,
+        semester,
+        schoolYear,
+        deletedAt
+      ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -664,7 +1126,23 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           other.customTags == this.customTags &&
           other.parentQuestionId == this.parentQuestionId &&
           other.rootQuestionId == this.rootQuestionId &&
-          other.splitOrder == this.splitOrder);
+          other.splitOrder == this.splitOrder &&
+          other.subjectId == this.subjectId &&
+          other.materialId == this.materialId &&
+          other.shortId == this.shortId &&
+          other.seqNo == this.seqNo &&
+          other.questionType == this.questionType &&
+          other.difficulty == this.difficulty &&
+          other.errorType == this.errorType &&
+          other.source == this.source &&
+          other.sourceType == this.sourceType &&
+          other.normalizedHash == this.normalizedHash &&
+          other.normalizedLength == this.normalizedLength &&
+          other.stage == this.stage &&
+          other.grade == this.grade &&
+          other.semester == this.semester &&
+          other.schoolYear == this.schoolYear &&
+          other.deletedAt == this.deletedAt);
 }
 
 class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
@@ -687,6 +1165,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
   final Value<String?> parentQuestionId;
   final Value<String?> rootQuestionId;
   final Value<int?> splitOrder;
+  final Value<String?> subjectId;
+  final Value<String?> materialId;
+  final Value<String?> shortId;
+  final Value<int?> seqNo;
+  final Value<String?> questionType;
+  final Value<String?> difficulty;
+  final Value<String?> errorType;
+  final Value<String> source;
+  final Value<String> sourceType;
+  final Value<String?> normalizedHash;
+  final Value<int> normalizedLength;
+  final Value<String?> stage;
+  final Value<int?> grade;
+  final Value<String?> semester;
+  final Value<String?> schoolYear;
+  final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const QuestionRecordsCompanion({
     this.id = const Value.absent(),
@@ -708,6 +1202,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.parentQuestionId = const Value.absent(),
     this.rootQuestionId = const Value.absent(),
     this.splitOrder = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.shortId = const Value.absent(),
+    this.seqNo = const Value.absent(),
+    this.questionType = const Value.absent(),
+    this.difficulty = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.normalizedHash = const Value.absent(),
+    this.normalizedLength = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.semester = const Value.absent(),
+    this.schoolYear = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuestionRecordsCompanion.insert({
@@ -730,6 +1240,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.parentQuestionId = const Value.absent(),
     this.rootQuestionId = const Value.absent(),
     this.splitOrder = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.shortId = const Value.absent(),
+    this.seqNo = const Value.absent(),
+    this.questionType = const Value.absent(),
+    this.difficulty = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.normalizedHash = const Value.absent(),
+    this.normalizedLength = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.semester = const Value.absent(),
+    this.schoolYear = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         subject = Value(subject),
@@ -759,6 +1285,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     Expression<String>? parentQuestionId,
     Expression<String>? rootQuestionId,
     Expression<int>? splitOrder,
+    Expression<String>? subjectId,
+    Expression<String>? materialId,
+    Expression<String>? shortId,
+    Expression<int>? seqNo,
+    Expression<String>? questionType,
+    Expression<String>? difficulty,
+    Expression<String>? errorType,
+    Expression<String>? source,
+    Expression<String>? sourceType,
+    Expression<String>? normalizedHash,
+    Expression<int>? normalizedLength,
+    Expression<String>? stage,
+    Expression<int>? grade,
+    Expression<String>? semester,
+    Expression<String>? schoolYear,
+    Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -781,6 +1323,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       if (parentQuestionId != null) 'parent_question_id': parentQuestionId,
       if (rootQuestionId != null) 'root_question_id': rootQuestionId,
       if (splitOrder != null) 'split_order': splitOrder,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (materialId != null) 'material_id': materialId,
+      if (shortId != null) 'short_id': shortId,
+      if (seqNo != null) 'seq_no': seqNo,
+      if (questionType != null) 'question_type': questionType,
+      if (difficulty != null) 'difficulty': difficulty,
+      if (errorType != null) 'error_type': errorType,
+      if (source != null) 'source': source,
+      if (sourceType != null) 'source_type': sourceType,
+      if (normalizedHash != null) 'normalized_hash': normalizedHash,
+      if (normalizedLength != null) 'normalized_length': normalizedLength,
+      if (stage != null) 'stage': stage,
+      if (grade != null) 'grade': grade,
+      if (semester != null) 'semester': semester,
+      if (schoolYear != null) 'school_year': schoolYear,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -805,6 +1363,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       Value<String?>? parentQuestionId,
       Value<String?>? rootQuestionId,
       Value<int?>? splitOrder,
+      Value<String?>? subjectId,
+      Value<String?>? materialId,
+      Value<String?>? shortId,
+      Value<int?>? seqNo,
+      Value<String?>? questionType,
+      Value<String?>? difficulty,
+      Value<String?>? errorType,
+      Value<String>? source,
+      Value<String>? sourceType,
+      Value<String?>? normalizedHash,
+      Value<int>? normalizedLength,
+      Value<String?>? stage,
+      Value<int?>? grade,
+      Value<String?>? semester,
+      Value<String?>? schoolYear,
+      Value<DateTime?>? deletedAt,
       Value<int>? rowid}) {
     return QuestionRecordsCompanion(
       id: id ?? this.id,
@@ -826,6 +1400,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       parentQuestionId: parentQuestionId ?? this.parentQuestionId,
       rootQuestionId: rootQuestionId ?? this.rootQuestionId,
       splitOrder: splitOrder ?? this.splitOrder,
+      subjectId: subjectId ?? this.subjectId,
+      materialId: materialId ?? this.materialId,
+      shortId: shortId ?? this.shortId,
+      seqNo: seqNo ?? this.seqNo,
+      questionType: questionType ?? this.questionType,
+      difficulty: difficulty ?? this.difficulty,
+      errorType: errorType ?? this.errorType,
+      source: source ?? this.source,
+      sourceType: sourceType ?? this.sourceType,
+      normalizedHash: normalizedHash ?? this.normalizedHash,
+      normalizedLength: normalizedLength ?? this.normalizedLength,
+      stage: stage ?? this.stage,
+      grade: grade ?? this.grade,
+      semester: semester ?? this.semester,
+      schoolYear: schoolYear ?? this.schoolYear,
+      deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -890,6 +1480,54 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     if (splitOrder.present) {
       map['split_order'] = Variable<int>(splitOrder.value);
     }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (shortId.present) {
+      map['short_id'] = Variable<String>(shortId.value);
+    }
+    if (seqNo.present) {
+      map['seq_no'] = Variable<int>(seqNo.value);
+    }
+    if (questionType.present) {
+      map['question_type'] = Variable<String>(questionType.value);
+    }
+    if (difficulty.present) {
+      map['difficulty'] = Variable<String>(difficulty.value);
+    }
+    if (errorType.present) {
+      map['error_type'] = Variable<String>(errorType.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
+    if (normalizedHash.present) {
+      map['normalized_hash'] = Variable<String>(normalizedHash.value);
+    }
+    if (normalizedLength.present) {
+      map['normalized_length'] = Variable<int>(normalizedLength.value);
+    }
+    if (stage.present) {
+      map['stage'] = Variable<String>(stage.value);
+    }
+    if (grade.present) {
+      map['grade'] = Variable<int>(grade.value);
+    }
+    if (semester.present) {
+      map['semester'] = Variable<String>(semester.value);
+    }
+    if (schoolYear.present) {
+      map['school_year'] = Variable<String>(schoolYear.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -918,6 +1556,22 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
           ..write('parentQuestionId: $parentQuestionId, ')
           ..write('rootQuestionId: $rootQuestionId, ')
           ..write('splitOrder: $splitOrder, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('materialId: $materialId, ')
+          ..write('shortId: $shortId, ')
+          ..write('seqNo: $seqNo, ')
+          ..write('questionType: $questionType, ')
+          ..write('difficulty: $difficulty, ')
+          ..write('errorType: $errorType, ')
+          ..write('source: $source, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('normalizedHash: $normalizedHash, ')
+          ..write('normalizedLength: $normalizedLength, ')
+          ..write('stage: $stage, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('schoolYear: $schoolYear, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1032,6 +1686,37 @@ class $GeneratedExercisesTable extends GeneratedExercises
   late final GeneratedColumn<String> diagramDataJson = GeneratedColumn<String>(
       'diagram_data_json', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('ai'));
+  static const VerificationMeta _seedQuestionIdMeta =
+      const VerificationMeta('seedQuestionId');
+  @override
+  late final GeneratedColumn<String> seedQuestionId = GeneratedColumn<String>(
+      'seed_question_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _analysisVersionMeta =
+      const VerificationMeta('analysisVersion');
+  @override
+  late final GeneratedColumn<String> analysisVersion = GeneratedColumn<String>(
+      'analysis_version', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _qualityStatusMeta =
+      const VerificationMeta('qualityStatus');
+  @override
+  late final GeneratedColumn<String> qualityStatus = GeneratedColumn<String>(
+      'quality_status', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -1056,6 +1741,11 @@ class $GeneratedExercisesTable extends GeneratedExercises
         roundGroupId,
         sourceExerciseId,
         diagramDataJson,
+        knowledgePointId,
+        source,
+        seedQuestionId,
+        analysisVersion,
+        qualityStatus,
         createdAt
       ];
   @override
@@ -1165,6 +1855,34 @@ class $GeneratedExercisesTable extends GeneratedExercises
           diagramDataJson.isAcceptableOrUnknown(
               data['diagram_data_json']!, _diagramDataJsonMeta));
     }
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('seed_question_id')) {
+      context.handle(
+          _seedQuestionIdMeta,
+          seedQuestionId.isAcceptableOrUnknown(
+              data['seed_question_id']!, _seedQuestionIdMeta));
+    }
+    if (data.containsKey('analysis_version')) {
+      context.handle(
+          _analysisVersionMeta,
+          analysisVersion.isAcceptableOrUnknown(
+              data['analysis_version']!, _analysisVersionMeta));
+    }
+    if (data.containsKey('quality_status')) {
+      context.handle(
+          _qualityStatusMeta,
+          qualityStatus.isAcceptableOrUnknown(
+              data['quality_status']!, _qualityStatusMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -1212,6 +1930,16 @@ class $GeneratedExercisesTable extends GeneratedExercises
           DriftSqlType.string, data['${effectivePrefix}source_exercise_id']),
       diagramDataJson: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}diagram_data_json']),
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id']),
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      seedQuestionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}seed_question_id']),
+      analysisVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}analysis_version']),
+      qualityStatus: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}quality_status']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
@@ -1241,6 +1969,11 @@ class GeneratedExercise extends DataClass
   final String? roundGroupId;
   final String? sourceExerciseId;
   final String? diagramDataJson;
+  final String? knowledgePointId;
+  final String source;
+  final String? seedQuestionId;
+  final String? analysisVersion;
+  final String? qualityStatus;
   final DateTime createdAt;
   const GeneratedExercise(
       {required this.id,
@@ -1259,6 +1992,11 @@ class GeneratedExercise extends DataClass
       this.roundGroupId,
       this.sourceExerciseId,
       this.diagramDataJson,
+      this.knowledgePointId,
+      required this.source,
+      this.seedQuestionId,
+      this.analysisVersion,
+      this.qualityStatus,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1298,6 +2036,19 @@ class GeneratedExercise extends DataClass
     }
     if (!nullToAbsent || diagramDataJson != null) {
       map['diagram_data_json'] = Variable<String>(diagramDataJson);
+    }
+    if (!nullToAbsent || knowledgePointId != null) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    }
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || seedQuestionId != null) {
+      map['seed_question_id'] = Variable<String>(seedQuestionId);
+    }
+    if (!nullToAbsent || analysisVersion != null) {
+      map['analysis_version'] = Variable<String>(analysisVersion);
+    }
+    if (!nullToAbsent || qualityStatus != null) {
+      map['quality_status'] = Variable<String>(qualityStatus);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1341,6 +2092,19 @@ class GeneratedExercise extends DataClass
       diagramDataJson: diagramDataJson == null && nullToAbsent
           ? const Value.absent()
           : Value(diagramDataJson),
+      knowledgePointId: knowledgePointId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(knowledgePointId),
+      source: Value(source),
+      seedQuestionId: seedQuestionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seedQuestionId),
+      analysisVersion: analysisVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(analysisVersion),
+      qualityStatus: qualityStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(qualityStatus),
       createdAt: Value(createdAt),
     );
   }
@@ -1365,6 +2129,11 @@ class GeneratedExercise extends DataClass
       roundGroupId: serializer.fromJson<String?>(json['roundGroupId']),
       sourceExerciseId: serializer.fromJson<String?>(json['sourceExerciseId']),
       diagramDataJson: serializer.fromJson<String?>(json['diagramDataJson']),
+      knowledgePointId: serializer.fromJson<String?>(json['knowledgePointId']),
+      source: serializer.fromJson<String>(json['source']),
+      seedQuestionId: serializer.fromJson<String?>(json['seedQuestionId']),
+      analysisVersion: serializer.fromJson<String?>(json['analysisVersion']),
+      qualityStatus: serializer.fromJson<String?>(json['qualityStatus']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1388,6 +2157,11 @@ class GeneratedExercise extends DataClass
       'roundGroupId': serializer.toJson<String?>(roundGroupId),
       'sourceExerciseId': serializer.toJson<String?>(sourceExerciseId),
       'diagramDataJson': serializer.toJson<String?>(diagramDataJson),
+      'knowledgePointId': serializer.toJson<String?>(knowledgePointId),
+      'source': serializer.toJson<String>(source),
+      'seedQuestionId': serializer.toJson<String?>(seedQuestionId),
+      'analysisVersion': serializer.toJson<String?>(analysisVersion),
+      'qualityStatus': serializer.toJson<String?>(qualityStatus),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1409,6 +2183,11 @@ class GeneratedExercise extends DataClass
           Value<String?> roundGroupId = const Value.absent(),
           Value<String?> sourceExerciseId = const Value.absent(),
           Value<String?> diagramDataJson = const Value.absent(),
+          Value<String?> knowledgePointId = const Value.absent(),
+          String? source,
+          Value<String?> seedQuestionId = const Value.absent(),
+          Value<String?> analysisVersion = const Value.absent(),
+          Value<String?> qualityStatus = const Value.absent(),
           DateTime? createdAt}) =>
       GeneratedExercise(
         id: id ?? this.id,
@@ -1432,6 +2211,17 @@ class GeneratedExercise extends DataClass
         diagramDataJson: diagramDataJson.present
             ? diagramDataJson.value
             : this.diagramDataJson,
+        knowledgePointId: knowledgePointId.present
+            ? knowledgePointId.value
+            : this.knowledgePointId,
+        source: source ?? this.source,
+        seedQuestionId:
+            seedQuestionId.present ? seedQuestionId.value : this.seedQuestionId,
+        analysisVersion: analysisVersion.present
+            ? analysisVersion.value
+            : this.analysisVersion,
+        qualityStatus:
+            qualityStatus.present ? qualityStatus.value : this.qualityStatus,
         createdAt: createdAt ?? this.createdAt,
       );
   GeneratedExercise copyWithCompanion(GeneratedExercisesCompanion data) {
@@ -1468,6 +2258,19 @@ class GeneratedExercise extends DataClass
       diagramDataJson: data.diagramDataJson.present
           ? data.diagramDataJson.value
           : this.diagramDataJson,
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      source: data.source.present ? data.source.value : this.source,
+      seedQuestionId: data.seedQuestionId.present
+          ? data.seedQuestionId.value
+          : this.seedQuestionId,
+      analysisVersion: data.analysisVersion.present
+          ? data.analysisVersion.value
+          : this.analysisVersion,
+      qualityStatus: data.qualityStatus.present
+          ? data.qualityStatus.value
+          : this.qualityStatus,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1491,30 +2294,41 @@ class GeneratedExercise extends DataClass
           ..write('roundGroupId: $roundGroupId, ')
           ..write('sourceExerciseId: $sourceExerciseId, ')
           ..write('diagramDataJson: $diagramDataJson, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('source: $source, ')
+          ..write('seedQuestionId: $seedQuestionId, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('qualityStatus: $qualityStatus, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      questionId,
-      generationMode,
-      orderIndex,
-      difficulty,
-      question,
-      answer,
-      explanation,
-      optionsJson,
-      userAnswer,
-      isCorrect,
-      roundIndex,
-      roundTotal,
-      roundGroupId,
-      sourceExerciseId,
-      diagramDataJson,
-      createdAt);
+  int get hashCode => Object.hashAll([
+        id,
+        questionId,
+        generationMode,
+        orderIndex,
+        difficulty,
+        question,
+        answer,
+        explanation,
+        optionsJson,
+        userAnswer,
+        isCorrect,
+        roundIndex,
+        roundTotal,
+        roundGroupId,
+        sourceExerciseId,
+        diagramDataJson,
+        knowledgePointId,
+        source,
+        seedQuestionId,
+        analysisVersion,
+        qualityStatus,
+        createdAt
+      ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1535,6 +2349,11 @@ class GeneratedExercise extends DataClass
           other.roundGroupId == this.roundGroupId &&
           other.sourceExerciseId == this.sourceExerciseId &&
           other.diagramDataJson == this.diagramDataJson &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.source == this.source &&
+          other.seedQuestionId == this.seedQuestionId &&
+          other.analysisVersion == this.analysisVersion &&
+          other.qualityStatus == this.qualityStatus &&
           other.createdAt == this.createdAt);
 }
 
@@ -1555,6 +2374,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
   final Value<String?> roundGroupId;
   final Value<String?> sourceExerciseId;
   final Value<String?> diagramDataJson;
+  final Value<String?> knowledgePointId;
+  final Value<String> source;
+  final Value<String?> seedQuestionId;
+  final Value<String?> analysisVersion;
+  final Value<String?> qualityStatus;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const GeneratedExercisesCompanion({
@@ -1574,6 +2398,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     this.roundGroupId = const Value.absent(),
     this.sourceExerciseId = const Value.absent(),
     this.diagramDataJson = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.source = const Value.absent(),
+    this.seedQuestionId = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    this.qualityStatus = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1594,6 +2423,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     this.roundGroupId = const Value.absent(),
     this.sourceExerciseId = const Value.absent(),
     this.diagramDataJson = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.source = const Value.absent(),
+    this.seedQuestionId = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    this.qualityStatus = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   })  : id = Value(id),
@@ -1619,6 +2453,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     Expression<String>? roundGroupId,
     Expression<String>? sourceExerciseId,
     Expression<String>? diagramDataJson,
+    Expression<String>? knowledgePointId,
+    Expression<String>? source,
+    Expression<String>? seedQuestionId,
+    Expression<String>? analysisVersion,
+    Expression<String>? qualityStatus,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -1639,6 +2478,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
       if (roundGroupId != null) 'round_group_id': roundGroupId,
       if (sourceExerciseId != null) 'source_exercise_id': sourceExerciseId,
       if (diagramDataJson != null) 'diagram_data_json': diagramDataJson,
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (source != null) 'source': source,
+      if (seedQuestionId != null) 'seed_question_id': seedQuestionId,
+      if (analysisVersion != null) 'analysis_version': analysisVersion,
+      if (qualityStatus != null) 'quality_status': qualityStatus,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1661,6 +2505,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
       Value<String?>? roundGroupId,
       Value<String?>? sourceExerciseId,
       Value<String?>? diagramDataJson,
+      Value<String?>? knowledgePointId,
+      Value<String>? source,
+      Value<String?>? seedQuestionId,
+      Value<String?>? analysisVersion,
+      Value<String?>? qualityStatus,
       Value<DateTime>? createdAt,
       Value<int>? rowid}) {
     return GeneratedExercisesCompanion(
@@ -1680,6 +2529,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
       roundGroupId: roundGroupId ?? this.roundGroupId,
       sourceExerciseId: sourceExerciseId ?? this.sourceExerciseId,
       diagramDataJson: diagramDataJson ?? this.diagramDataJson,
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      source: source ?? this.source,
+      seedQuestionId: seedQuestionId ?? this.seedQuestionId,
+      analysisVersion: analysisVersion ?? this.analysisVersion,
+      qualityStatus: qualityStatus ?? this.qualityStatus,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1736,6 +2590,21 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     if (diagramDataJson.present) {
       map['diagram_data_json'] = Variable<String>(diagramDataJson.value);
     }
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (seedQuestionId.present) {
+      map['seed_question_id'] = Variable<String>(seedQuestionId.value);
+    }
+    if (analysisVersion.present) {
+      map['analysis_version'] = Variable<String>(analysisVersion.value);
+    }
+    if (qualityStatus.present) {
+      map['quality_status'] = Variable<String>(qualityStatus.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1764,6 +2633,11 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
           ..write('roundGroupId: $roundGroupId, ')
           ..write('sourceExerciseId: $sourceExerciseId, ')
           ..write('diagramDataJson: $diagramDataJson, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('source: $source, ')
+          ..write('seedQuestionId: $seedQuestionId, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('qualityStatus: $qualityStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4000,6 +4874,13278 @@ class AnalysisJobsCompanion extends UpdateCompanion<AnalysisJob> {
   }
 }
 
+class $TaxonomyVersionsTable extends TaxonomyVersions
+    with TableInfo<$TaxonomyVersionsTable, TaxonomyVersionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaxonomyVersionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sourceCommitMeta =
+      const VerificationMeta('sourceCommit');
+  @override
+  late final GeneratedColumn<String> sourceCommit = GeneratedColumn<String>(
+      'source_commit', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _licenseMeta =
+      const VerificationMeta('license');
+  @override
+  late final GeneratedColumn<String> license = GeneratedColumn<String>(
+      'license', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _bundleSha256Meta =
+      const VerificationMeta('bundleSha256');
+  @override
+  late final GeneratedColumn<String> bundleSha256 = GeneratedColumn<String>(
+      'bundle_sha256', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _importedAtMeta =
+      const VerificationMeta('importedAt');
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+      'imported_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, sourceCommit, license, bundleSha256, importedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'taxonomy_versions';
+  @override
+  VerificationContext validateIntegrity(Insertable<TaxonomyVersionRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('source_commit')) {
+      context.handle(
+          _sourceCommitMeta,
+          sourceCommit.isAcceptableOrUnknown(
+              data['source_commit']!, _sourceCommitMeta));
+    }
+    if (data.containsKey('license')) {
+      context.handle(_licenseMeta,
+          license.isAcceptableOrUnknown(data['license']!, _licenseMeta));
+    }
+    if (data.containsKey('bundle_sha256')) {
+      context.handle(
+          _bundleSha256Meta,
+          bundleSha256.isAcceptableOrUnknown(
+              data['bundle_sha256']!, _bundleSha256Meta));
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+          _importedAtMeta,
+          importedAt.isAcceptableOrUnknown(
+              data['imported_at']!, _importedAtMeta));
+    } else if (isInserting) {
+      context.missing(_importedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TaxonomyVersionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaxonomyVersionRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sourceCommit: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_commit'])!,
+      license: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}license'])!,
+      bundleSha256: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bundle_sha256'])!,
+      importedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}imported_at'])!,
+    );
+  }
+
+  @override
+  $TaxonomyVersionsTable createAlias(String alias) {
+    return $TaxonomyVersionsTable(attachedDatabase, alias);
+  }
+}
+
+class TaxonomyVersionRow extends DataClass
+    implements Insertable<TaxonomyVersionRow> {
+  final String id;
+  final String sourceCommit;
+  final String license;
+  final String bundleSha256;
+  final DateTime importedAt;
+  const TaxonomyVersionRow(
+      {required this.id,
+      required this.sourceCommit,
+      required this.license,
+      required this.bundleSha256,
+      required this.importedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['source_commit'] = Variable<String>(sourceCommit);
+    map['license'] = Variable<String>(license);
+    map['bundle_sha256'] = Variable<String>(bundleSha256);
+    map['imported_at'] = Variable<DateTime>(importedAt);
+    return map;
+  }
+
+  TaxonomyVersionsCompanion toCompanion(bool nullToAbsent) {
+    return TaxonomyVersionsCompanion(
+      id: Value(id),
+      sourceCommit: Value(sourceCommit),
+      license: Value(license),
+      bundleSha256: Value(bundleSha256),
+      importedAt: Value(importedAt),
+    );
+  }
+
+  factory TaxonomyVersionRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaxonomyVersionRow(
+      id: serializer.fromJson<String>(json['id']),
+      sourceCommit: serializer.fromJson<String>(json['sourceCommit']),
+      license: serializer.fromJson<String>(json['license']),
+      bundleSha256: serializer.fromJson<String>(json['bundleSha256']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sourceCommit': serializer.toJson<String>(sourceCommit),
+      'license': serializer.toJson<String>(license),
+      'bundleSha256': serializer.toJson<String>(bundleSha256),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+    };
+  }
+
+  TaxonomyVersionRow copyWith(
+          {String? id,
+          String? sourceCommit,
+          String? license,
+          String? bundleSha256,
+          DateTime? importedAt}) =>
+      TaxonomyVersionRow(
+        id: id ?? this.id,
+        sourceCommit: sourceCommit ?? this.sourceCommit,
+        license: license ?? this.license,
+        bundleSha256: bundleSha256 ?? this.bundleSha256,
+        importedAt: importedAt ?? this.importedAt,
+      );
+  TaxonomyVersionRow copyWithCompanion(TaxonomyVersionsCompanion data) {
+    return TaxonomyVersionRow(
+      id: data.id.present ? data.id.value : this.id,
+      sourceCommit: data.sourceCommit.present
+          ? data.sourceCommit.value
+          : this.sourceCommit,
+      license: data.license.present ? data.license.value : this.license,
+      bundleSha256: data.bundleSha256.present
+          ? data.bundleSha256.value
+          : this.bundleSha256,
+      importedAt:
+          data.importedAt.present ? data.importedAt.value : this.importedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxonomyVersionRow(')
+          ..write('id: $id, ')
+          ..write('sourceCommit: $sourceCommit, ')
+          ..write('license: $license, ')
+          ..write('bundleSha256: $bundleSha256, ')
+          ..write('importedAt: $importedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, sourceCommit, license, bundleSha256, importedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaxonomyVersionRow &&
+          other.id == this.id &&
+          other.sourceCommit == this.sourceCommit &&
+          other.license == this.license &&
+          other.bundleSha256 == this.bundleSha256 &&
+          other.importedAt == this.importedAt);
+}
+
+class TaxonomyVersionsCompanion extends UpdateCompanion<TaxonomyVersionRow> {
+  final Value<String> id;
+  final Value<String> sourceCommit;
+  final Value<String> license;
+  final Value<String> bundleSha256;
+  final Value<DateTime> importedAt;
+  final Value<int> rowid;
+  const TaxonomyVersionsCompanion({
+    this.id = const Value.absent(),
+    this.sourceCommit = const Value.absent(),
+    this.license = const Value.absent(),
+    this.bundleSha256 = const Value.absent(),
+    this.importedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaxonomyVersionsCompanion.insert({
+    required String id,
+    this.sourceCommit = const Value.absent(),
+    this.license = const Value.absent(),
+    this.bundleSha256 = const Value.absent(),
+    required DateTime importedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        importedAt = Value(importedAt);
+  static Insertable<TaxonomyVersionRow> custom({
+    Expression<String>? id,
+    Expression<String>? sourceCommit,
+    Expression<String>? license,
+    Expression<String>? bundleSha256,
+    Expression<DateTime>? importedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sourceCommit != null) 'source_commit': sourceCommit,
+      if (license != null) 'license': license,
+      if (bundleSha256 != null) 'bundle_sha256': bundleSha256,
+      if (importedAt != null) 'imported_at': importedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaxonomyVersionsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? sourceCommit,
+      Value<String>? license,
+      Value<String>? bundleSha256,
+      Value<DateTime>? importedAt,
+      Value<int>? rowid}) {
+    return TaxonomyVersionsCompanion(
+      id: id ?? this.id,
+      sourceCommit: sourceCommit ?? this.sourceCommit,
+      license: license ?? this.license,
+      bundleSha256: bundleSha256 ?? this.bundleSha256,
+      importedAt: importedAt ?? this.importedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sourceCommit.present) {
+      map['source_commit'] = Variable<String>(sourceCommit.value);
+    }
+    if (license.present) {
+      map['license'] = Variable<String>(license.value);
+    }
+    if (bundleSha256.present) {
+      map['bundle_sha256'] = Variable<String>(bundleSha256.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxonomyVersionsCompanion(')
+          ..write('id: $id, ')
+          ..write('sourceCommit: $sourceCommit, ')
+          ..write('license: $license, ')
+          ..write('bundleSha256: $bundleSha256, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SubjectsTable extends Subjects
+    with TableInfo<$SubjectsTable, SubjectRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubjectsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _stageRangeMeta =
+      const VerificationMeta('stageRange');
+  @override
+  late final GeneratedColumn<String> stageRange = GeneratedColumn<String>(
+      'stage_range', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('1-12'));
+  static const VerificationMeta _colorHexMeta =
+      const VerificationMeta('colorHex');
+  @override
+  late final GeneratedColumn<String> colorHex = GeneratedColumn<String>(
+      'color_hex', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('555555'));
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+      'icon', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _isSeedMeta = const VerificationMeta('isSeed');
+  @override
+  late final GeneratedColumn<bool> isSeed = GeneratedColumn<bool>(
+      'is_seed', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_seed" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _successorSubjectIdsMeta =
+      const VerificationMeta('successorSubjectIds');
+  @override
+  late final GeneratedColumn<String> successorSubjectIds =
+      GeneratedColumn<String>('successor_subject_ids', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultValue: const Constant(''));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        name,
+        sortOrder,
+        stageRange,
+        colorHex,
+        icon,
+        isSeed,
+        isActive,
+        successorSubjectIds
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subjects';
+  @override
+  VerificationContext validateIntegrity(Insertable<SubjectRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('stage_range')) {
+      context.handle(
+          _stageRangeMeta,
+          stageRange.isAcceptableOrUnknown(
+              data['stage_range']!, _stageRangeMeta));
+    }
+    if (data.containsKey('color_hex')) {
+      context.handle(_colorHexMeta,
+          colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta));
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+          _iconMeta, icon.isAcceptableOrUnknown(data['icon']!, _iconMeta));
+    }
+    if (data.containsKey('is_seed')) {
+      context.handle(_isSeedMeta,
+          isSeed.isAcceptableOrUnknown(data['is_seed']!, _isSeedMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    if (data.containsKey('successor_subject_ids')) {
+      context.handle(
+          _successorSubjectIdsMeta,
+          successorSubjectIds.isAcceptableOrUnknown(
+              data['successor_subject_ids']!, _successorSubjectIdsMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SubjectRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubjectRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      stageRange: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}stage_range'])!,
+      colorHex: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}color_hex'])!,
+      icon: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}icon'])!,
+      isSeed: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_seed'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      successorSubjectIds: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}successor_subject_ids'])!,
+    );
+  }
+
+  @override
+  $SubjectsTable createAlias(String alias) {
+    return $SubjectsTable(attachedDatabase, alias);
+  }
+}
+
+class SubjectRow extends DataClass implements Insertable<SubjectRow> {
+  final String id;
+  final String name;
+  final int sortOrder;
+  final String stageRange;
+  final String colorHex;
+  final String icon;
+  final bool isSeed;
+  final bool isActive;
+  final String successorSubjectIds;
+  const SubjectRow(
+      {required this.id,
+      required this.name,
+      required this.sortOrder,
+      required this.stageRange,
+      required this.colorHex,
+      required this.icon,
+      required this.isSeed,
+      required this.isActive,
+      required this.successorSubjectIds});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['stage_range'] = Variable<String>(stageRange);
+    map['color_hex'] = Variable<String>(colorHex);
+    map['icon'] = Variable<String>(icon);
+    map['is_seed'] = Variable<bool>(isSeed);
+    map['is_active'] = Variable<bool>(isActive);
+    map['successor_subject_ids'] = Variable<String>(successorSubjectIds);
+    return map;
+  }
+
+  SubjectsCompanion toCompanion(bool nullToAbsent) {
+    return SubjectsCompanion(
+      id: Value(id),
+      name: Value(name),
+      sortOrder: Value(sortOrder),
+      stageRange: Value(stageRange),
+      colorHex: Value(colorHex),
+      icon: Value(icon),
+      isSeed: Value(isSeed),
+      isActive: Value(isActive),
+      successorSubjectIds: Value(successorSubjectIds),
+    );
+  }
+
+  factory SubjectRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubjectRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      stageRange: serializer.fromJson<String>(json['stageRange']),
+      colorHex: serializer.fromJson<String>(json['colorHex']),
+      icon: serializer.fromJson<String>(json['icon']),
+      isSeed: serializer.fromJson<bool>(json['isSeed']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      successorSubjectIds:
+          serializer.fromJson<String>(json['successorSubjectIds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'stageRange': serializer.toJson<String>(stageRange),
+      'colorHex': serializer.toJson<String>(colorHex),
+      'icon': serializer.toJson<String>(icon),
+      'isSeed': serializer.toJson<bool>(isSeed),
+      'isActive': serializer.toJson<bool>(isActive),
+      'successorSubjectIds': serializer.toJson<String>(successorSubjectIds),
+    };
+  }
+
+  SubjectRow copyWith(
+          {String? id,
+          String? name,
+          int? sortOrder,
+          String? stageRange,
+          String? colorHex,
+          String? icon,
+          bool? isSeed,
+          bool? isActive,
+          String? successorSubjectIds}) =>
+      SubjectRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        sortOrder: sortOrder ?? this.sortOrder,
+        stageRange: stageRange ?? this.stageRange,
+        colorHex: colorHex ?? this.colorHex,
+        icon: icon ?? this.icon,
+        isSeed: isSeed ?? this.isSeed,
+        isActive: isActive ?? this.isActive,
+        successorSubjectIds: successorSubjectIds ?? this.successorSubjectIds,
+      );
+  SubjectRow copyWithCompanion(SubjectsCompanion data) {
+    return SubjectRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      stageRange:
+          data.stageRange.present ? data.stageRange.value : this.stageRange,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      isSeed: data.isSeed.present ? data.isSeed.value : this.isSeed,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      successorSubjectIds: data.successorSubjectIds.present
+          ? data.successorSubjectIds.value
+          : this.successorSubjectIds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('stageRange: $stageRange, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('icon: $icon, ')
+          ..write('isSeed: $isSeed, ')
+          ..write('isActive: $isActive, ')
+          ..write('successorSubjectIds: $successorSubjectIds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, sortOrder, stageRange, colorHex,
+      icon, isSeed, isActive, successorSubjectIds);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubjectRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.sortOrder == this.sortOrder &&
+          other.stageRange == this.stageRange &&
+          other.colorHex == this.colorHex &&
+          other.icon == this.icon &&
+          other.isSeed == this.isSeed &&
+          other.isActive == this.isActive &&
+          other.successorSubjectIds == this.successorSubjectIds);
+}
+
+class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> sortOrder;
+  final Value<String> stageRange;
+  final Value<String> colorHex;
+  final Value<String> icon;
+  final Value<bool> isSeed;
+  final Value<bool> isActive;
+  final Value<String> successorSubjectIds;
+  final Value<int> rowid;
+  const SubjectsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.stageRange = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.isSeed = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.successorSubjectIds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubjectsCompanion.insert({
+    required String id,
+    required String name,
+    this.sortOrder = const Value.absent(),
+    this.stageRange = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.isSeed = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.successorSubjectIds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name);
+  static Insertable<SubjectRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? sortOrder,
+    Expression<String>? stageRange,
+    Expression<String>? colorHex,
+    Expression<String>? icon,
+    Expression<bool>? isSeed,
+    Expression<bool>? isActive,
+    Expression<String>? successorSubjectIds,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (stageRange != null) 'stage_range': stageRange,
+      if (colorHex != null) 'color_hex': colorHex,
+      if (icon != null) 'icon': icon,
+      if (isSeed != null) 'is_seed': isSeed,
+      if (isActive != null) 'is_active': isActive,
+      if (successorSubjectIds != null)
+        'successor_subject_ids': successorSubjectIds,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubjectsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<int>? sortOrder,
+      Value<String>? stageRange,
+      Value<String>? colorHex,
+      Value<String>? icon,
+      Value<bool>? isSeed,
+      Value<bool>? isActive,
+      Value<String>? successorSubjectIds,
+      Value<int>? rowid}) {
+    return SubjectsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      sortOrder: sortOrder ?? this.sortOrder,
+      stageRange: stageRange ?? this.stageRange,
+      colorHex: colorHex ?? this.colorHex,
+      icon: icon ?? this.icon,
+      isSeed: isSeed ?? this.isSeed,
+      isActive: isActive ?? this.isActive,
+      successorSubjectIds: successorSubjectIds ?? this.successorSubjectIds,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (stageRange.present) {
+      map['stage_range'] = Variable<String>(stageRange.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (isSeed.present) {
+      map['is_seed'] = Variable<bool>(isSeed.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (successorSubjectIds.present) {
+      map['successor_subject_ids'] =
+          Variable<String>(successorSubjectIds.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('stageRange: $stageRange, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('icon: $icon, ')
+          ..write('isSeed: $isSeed, ')
+          ..write('isActive: $isActive, ')
+          ..write('successorSubjectIds: $successorSubjectIds, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SubjectOverridesTable extends SubjectOverrides
+    with TableInfo<$SubjectOverridesTable, SubjectOverrideRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubjectOverridesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _customNameMeta =
+      const VerificationMeta('customName');
+  @override
+  late final GeneratedColumn<String> customName = GeneratedColumn<String>(
+      'custom_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _colorHexMeta =
+      const VerificationMeta('colorHex');
+  @override
+  late final GeneratedColumn<String> colorHex = GeneratedColumn<String>(
+      'color_hex', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+      'icon', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
+  @override
+  late final GeneratedColumn<bool> hidden = GeneratedColumn<bool>(
+      'hidden', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("hidden" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _archivedMeta =
+      const VerificationMeta('archived');
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+      'archived', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("archived" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        subjectId,
+        customName,
+        colorHex,
+        icon,
+        sortOrder,
+        hidden,
+        archived,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subject_overrides';
+  @override
+  VerificationContext validateIntegrity(Insertable<SubjectOverrideRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('custom_name')) {
+      context.handle(
+          _customNameMeta,
+          customName.isAcceptableOrUnknown(
+              data['custom_name']!, _customNameMeta));
+    }
+    if (data.containsKey('color_hex')) {
+      context.handle(_colorHexMeta,
+          colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta));
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+          _iconMeta, icon.isAcceptableOrUnknown(data['icon']!, _iconMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('hidden')) {
+      context.handle(_hiddenMeta,
+          hidden.isAcceptableOrUnknown(data['hidden']!, _hiddenMeta));
+    }
+    if (data.containsKey('archived')) {
+      context.handle(_archivedMeta,
+          archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {subjectId};
+  @override
+  SubjectOverrideRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubjectOverrideRow(
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      customName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}custom_name']),
+      colorHex: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}color_hex']),
+      icon: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}icon']),
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order']),
+      hidden: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}hidden'])!,
+      archived: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}archived'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $SubjectOverridesTable createAlias(String alias) {
+    return $SubjectOverridesTable(attachedDatabase, alias);
+  }
+}
+
+class SubjectOverrideRow extends DataClass
+    implements Insertable<SubjectOverrideRow> {
+  final String subjectId;
+  final String? customName;
+  final String? colorHex;
+  final String? icon;
+  final int? sortOrder;
+  final bool hidden;
+  final bool archived;
+  final DateTime updatedAt;
+  const SubjectOverrideRow(
+      {required this.subjectId,
+      this.customName,
+      this.colorHex,
+      this.icon,
+      this.sortOrder,
+      required this.hidden,
+      required this.archived,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['subject_id'] = Variable<String>(subjectId);
+    if (!nullToAbsent || customName != null) {
+      map['custom_name'] = Variable<String>(customName);
+    }
+    if (!nullToAbsent || colorHex != null) {
+      map['color_hex'] = Variable<String>(colorHex);
+    }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
+    if (!nullToAbsent || sortOrder != null) {
+      map['sort_order'] = Variable<int>(sortOrder);
+    }
+    map['hidden'] = Variable<bool>(hidden);
+    map['archived'] = Variable<bool>(archived);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SubjectOverridesCompanion toCompanion(bool nullToAbsent) {
+    return SubjectOverridesCompanion(
+      subjectId: Value(subjectId),
+      customName: customName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customName),
+      colorHex: colorHex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(colorHex),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
+      sortOrder: sortOrder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sortOrder),
+      hidden: Value(hidden),
+      archived: Value(archived),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SubjectOverrideRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubjectOverrideRow(
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      customName: serializer.fromJson<String?>(json['customName']),
+      colorHex: serializer.fromJson<String?>(json['colorHex']),
+      icon: serializer.fromJson<String?>(json['icon']),
+      sortOrder: serializer.fromJson<int?>(json['sortOrder']),
+      hidden: serializer.fromJson<bool>(json['hidden']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'subjectId': serializer.toJson<String>(subjectId),
+      'customName': serializer.toJson<String?>(customName),
+      'colorHex': serializer.toJson<String?>(colorHex),
+      'icon': serializer.toJson<String?>(icon),
+      'sortOrder': serializer.toJson<int?>(sortOrder),
+      'hidden': serializer.toJson<bool>(hidden),
+      'archived': serializer.toJson<bool>(archived),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SubjectOverrideRow copyWith(
+          {String? subjectId,
+          Value<String?> customName = const Value.absent(),
+          Value<String?> colorHex = const Value.absent(),
+          Value<String?> icon = const Value.absent(),
+          Value<int?> sortOrder = const Value.absent(),
+          bool? hidden,
+          bool? archived,
+          DateTime? updatedAt}) =>
+      SubjectOverrideRow(
+        subjectId: subjectId ?? this.subjectId,
+        customName: customName.present ? customName.value : this.customName,
+        colorHex: colorHex.present ? colorHex.value : this.colorHex,
+        icon: icon.present ? icon.value : this.icon,
+        sortOrder: sortOrder.present ? sortOrder.value : this.sortOrder,
+        hidden: hidden ?? this.hidden,
+        archived: archived ?? this.archived,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  SubjectOverrideRow copyWithCompanion(SubjectOverridesCompanion data) {
+    return SubjectOverrideRow(
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      customName:
+          data.customName.present ? data.customName.value : this.customName,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      hidden: data.hidden.present ? data.hidden.value : this.hidden,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectOverrideRow(')
+          ..write('subjectId: $subjectId, ')
+          ..write('customName: $customName, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('icon: $icon, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('hidden: $hidden, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(subjectId, customName, colorHex, icon,
+      sortOrder, hidden, archived, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubjectOverrideRow &&
+          other.subjectId == this.subjectId &&
+          other.customName == this.customName &&
+          other.colorHex == this.colorHex &&
+          other.icon == this.icon &&
+          other.sortOrder == this.sortOrder &&
+          other.hidden == this.hidden &&
+          other.archived == this.archived &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SubjectOverridesCompanion extends UpdateCompanion<SubjectOverrideRow> {
+  final Value<String> subjectId;
+  final Value<String?> customName;
+  final Value<String?> colorHex;
+  final Value<String?> icon;
+  final Value<int?> sortOrder;
+  final Value<bool> hidden;
+  final Value<bool> archived;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const SubjectOverridesCompanion({
+    this.subjectId = const Value.absent(),
+    this.customName = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubjectOverridesCompanion.insert({
+    required String subjectId,
+    this.customName = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.archived = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : subjectId = Value(subjectId),
+        updatedAt = Value(updatedAt);
+  static Insertable<SubjectOverrideRow> custom({
+    Expression<String>? subjectId,
+    Expression<String>? customName,
+    Expression<String>? colorHex,
+    Expression<String>? icon,
+    Expression<int>? sortOrder,
+    Expression<bool>? hidden,
+    Expression<bool>? archived,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (subjectId != null) 'subject_id': subjectId,
+      if (customName != null) 'custom_name': customName,
+      if (colorHex != null) 'color_hex': colorHex,
+      if (icon != null) 'icon': icon,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (hidden != null) 'hidden': hidden,
+      if (archived != null) 'archived': archived,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubjectOverridesCompanion copyWith(
+      {Value<String>? subjectId,
+      Value<String?>? customName,
+      Value<String?>? colorHex,
+      Value<String?>? icon,
+      Value<int?>? sortOrder,
+      Value<bool>? hidden,
+      Value<bool>? archived,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return SubjectOverridesCompanion(
+      subjectId: subjectId ?? this.subjectId,
+      customName: customName ?? this.customName,
+      colorHex: colorHex ?? this.colorHex,
+      icon: icon ?? this.icon,
+      sortOrder: sortOrder ?? this.sortOrder,
+      hidden: hidden ?? this.hidden,
+      archived: archived ?? this.archived,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (customName.present) {
+      map['custom_name'] = Variable<String>(customName.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (hidden.present) {
+      map['hidden'] = Variable<bool>(hidden.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectOverridesCompanion(')
+          ..write('subjectId: $subjectId, ')
+          ..write('customName: $customName, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('icon: $icon, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('hidden: $hidden, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CurriculumUnitsTable extends CurriculumUnits
+    with TableInfo<$CurriculumUnitsTable, CurriculumUnitRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CurriculumUnitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _gradeMeta = const VerificationMeta('grade');
+  @override
+  late final GeneratedColumn<int> grade = GeneratedColumn<int>(
+      'grade', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _semesterMeta =
+      const VerificationMeta('semester');
+  @override
+  late final GeneratedColumn<String> semester = GeneratedColumn<String>(
+      'semester', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _volumeMeta = const VerificationMeta('volume');
+  @override
+  late final GeneratedColumn<String> volume = GeneratedColumn<String>(
+      'volume', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _textbookVersionMeta =
+      const VerificationMeta('textbookVersion');
+  @override
+  late final GeneratedColumn<String> textbookVersion = GeneratedColumn<String>(
+      'textbook_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('通用'));
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _isSeedMeta = const VerificationMeta('isSeed');
+  @override
+  late final GeneratedColumn<bool> isSeed = GeneratedColumn<bool>(
+      'is_seed', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_seed" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        subjectId,
+        grade,
+        semester,
+        volume,
+        name,
+        textbookVersion,
+        sortOrder,
+        isSeed,
+        isActive
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'curriculum_units';
+  @override
+  VerificationContext validateIntegrity(Insertable<CurriculumUnitRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('grade')) {
+      context.handle(
+          _gradeMeta, grade.isAcceptableOrUnknown(data['grade']!, _gradeMeta));
+    } else if (isInserting) {
+      context.missing(_gradeMeta);
+    }
+    if (data.containsKey('semester')) {
+      context.handle(_semesterMeta,
+          semester.isAcceptableOrUnknown(data['semester']!, _semesterMeta));
+    } else if (isInserting) {
+      context.missing(_semesterMeta);
+    }
+    if (data.containsKey('volume')) {
+      context.handle(_volumeMeta,
+          volume.isAcceptableOrUnknown(data['volume']!, _volumeMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('textbook_version')) {
+      context.handle(
+          _textbookVersionMeta,
+          textbookVersion.isAcceptableOrUnknown(
+              data['textbook_version']!, _textbookVersionMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('is_seed')) {
+      context.handle(_isSeedMeta,
+          isSeed.isAcceptableOrUnknown(data['is_seed']!, _isSeedMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CurriculumUnitRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CurriculumUnitRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      grade: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}grade'])!,
+      semester: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}semester'])!,
+      volume: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}volume'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      textbookVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}textbook_version'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      isSeed: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_seed'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+    );
+  }
+
+  @override
+  $CurriculumUnitsTable createAlias(String alias) {
+    return $CurriculumUnitsTable(attachedDatabase, alias);
+  }
+}
+
+class CurriculumUnitRow extends DataClass
+    implements Insertable<CurriculumUnitRow> {
+  final String id;
+  final String subjectId;
+  final int grade;
+  final String semester;
+  final String volume;
+  final String name;
+  final String textbookVersion;
+  final int sortOrder;
+  final bool isSeed;
+  final bool isActive;
+  const CurriculumUnitRow(
+      {required this.id,
+      required this.subjectId,
+      required this.grade,
+      required this.semester,
+      required this.volume,
+      required this.name,
+      required this.textbookVersion,
+      required this.sortOrder,
+      required this.isSeed,
+      required this.isActive});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['subject_id'] = Variable<String>(subjectId);
+    map['grade'] = Variable<int>(grade);
+    map['semester'] = Variable<String>(semester);
+    map['volume'] = Variable<String>(volume);
+    map['name'] = Variable<String>(name);
+    map['textbook_version'] = Variable<String>(textbookVersion);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['is_seed'] = Variable<bool>(isSeed);
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  CurriculumUnitsCompanion toCompanion(bool nullToAbsent) {
+    return CurriculumUnitsCompanion(
+      id: Value(id),
+      subjectId: Value(subjectId),
+      grade: Value(grade),
+      semester: Value(semester),
+      volume: Value(volume),
+      name: Value(name),
+      textbookVersion: Value(textbookVersion),
+      sortOrder: Value(sortOrder),
+      isSeed: Value(isSeed),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory CurriculumUnitRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CurriculumUnitRow(
+      id: serializer.fromJson<String>(json['id']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      grade: serializer.fromJson<int>(json['grade']),
+      semester: serializer.fromJson<String>(json['semester']),
+      volume: serializer.fromJson<String>(json['volume']),
+      name: serializer.fromJson<String>(json['name']),
+      textbookVersion: serializer.fromJson<String>(json['textbookVersion']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isSeed: serializer.fromJson<bool>(json['isSeed']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'grade': serializer.toJson<int>(grade),
+      'semester': serializer.toJson<String>(semester),
+      'volume': serializer.toJson<String>(volume),
+      'name': serializer.toJson<String>(name),
+      'textbookVersion': serializer.toJson<String>(textbookVersion),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'isSeed': serializer.toJson<bool>(isSeed),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  CurriculumUnitRow copyWith(
+          {String? id,
+          String? subjectId,
+          int? grade,
+          String? semester,
+          String? volume,
+          String? name,
+          String? textbookVersion,
+          int? sortOrder,
+          bool? isSeed,
+          bool? isActive}) =>
+      CurriculumUnitRow(
+        id: id ?? this.id,
+        subjectId: subjectId ?? this.subjectId,
+        grade: grade ?? this.grade,
+        semester: semester ?? this.semester,
+        volume: volume ?? this.volume,
+        name: name ?? this.name,
+        textbookVersion: textbookVersion ?? this.textbookVersion,
+        sortOrder: sortOrder ?? this.sortOrder,
+        isSeed: isSeed ?? this.isSeed,
+        isActive: isActive ?? this.isActive,
+      );
+  CurriculumUnitRow copyWithCompanion(CurriculumUnitsCompanion data) {
+    return CurriculumUnitRow(
+      id: data.id.present ? data.id.value : this.id,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      grade: data.grade.present ? data.grade.value : this.grade,
+      semester: data.semester.present ? data.semester.value : this.semester,
+      volume: data.volume.present ? data.volume.value : this.volume,
+      name: data.name.present ? data.name.value : this.name,
+      textbookVersion: data.textbookVersion.present
+          ? data.textbookVersion.value
+          : this.textbookVersion,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isSeed: data.isSeed.present ? data.isSeed.value : this.isSeed,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurriculumUnitRow(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('volume: $volume, ')
+          ..write('name: $name, ')
+          ..write('textbookVersion: $textbookVersion, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isSeed: $isSeed, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, subjectId, grade, semester, volume, name,
+      textbookVersion, sortOrder, isSeed, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CurriculumUnitRow &&
+          other.id == this.id &&
+          other.subjectId == this.subjectId &&
+          other.grade == this.grade &&
+          other.semester == this.semester &&
+          other.volume == this.volume &&
+          other.name == this.name &&
+          other.textbookVersion == this.textbookVersion &&
+          other.sortOrder == this.sortOrder &&
+          other.isSeed == this.isSeed &&
+          other.isActive == this.isActive);
+}
+
+class CurriculumUnitsCompanion extends UpdateCompanion<CurriculumUnitRow> {
+  final Value<String> id;
+  final Value<String> subjectId;
+  final Value<int> grade;
+  final Value<String> semester;
+  final Value<String> volume;
+  final Value<String> name;
+  final Value<String> textbookVersion;
+  final Value<int> sortOrder;
+  final Value<bool> isSeed;
+  final Value<bool> isActive;
+  final Value<int> rowid;
+  const CurriculumUnitsCompanion({
+    this.id = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.semester = const Value.absent(),
+    this.volume = const Value.absent(),
+    this.name = const Value.absent(),
+    this.textbookVersion = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isSeed = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CurriculumUnitsCompanion.insert({
+    required String id,
+    required String subjectId,
+    required int grade,
+    required String semester,
+    this.volume = const Value.absent(),
+    required String name,
+    this.textbookVersion = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isSeed = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        subjectId = Value(subjectId),
+        grade = Value(grade),
+        semester = Value(semester),
+        name = Value(name);
+  static Insertable<CurriculumUnitRow> custom({
+    Expression<String>? id,
+    Expression<String>? subjectId,
+    Expression<int>? grade,
+    Expression<String>? semester,
+    Expression<String>? volume,
+    Expression<String>? name,
+    Expression<String>? textbookVersion,
+    Expression<int>? sortOrder,
+    Expression<bool>? isSeed,
+    Expression<bool>? isActive,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (grade != null) 'grade': grade,
+      if (semester != null) 'semester': semester,
+      if (volume != null) 'volume': volume,
+      if (name != null) 'name': name,
+      if (textbookVersion != null) 'textbook_version': textbookVersion,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isSeed != null) 'is_seed': isSeed,
+      if (isActive != null) 'is_active': isActive,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CurriculumUnitsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? subjectId,
+      Value<int>? grade,
+      Value<String>? semester,
+      Value<String>? volume,
+      Value<String>? name,
+      Value<String>? textbookVersion,
+      Value<int>? sortOrder,
+      Value<bool>? isSeed,
+      Value<bool>? isActive,
+      Value<int>? rowid}) {
+    return CurriculumUnitsCompanion(
+      id: id ?? this.id,
+      subjectId: subjectId ?? this.subjectId,
+      grade: grade ?? this.grade,
+      semester: semester ?? this.semester,
+      volume: volume ?? this.volume,
+      name: name ?? this.name,
+      textbookVersion: textbookVersion ?? this.textbookVersion,
+      sortOrder: sortOrder ?? this.sortOrder,
+      isSeed: isSeed ?? this.isSeed,
+      isActive: isActive ?? this.isActive,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (grade.present) {
+      map['grade'] = Variable<int>(grade.value);
+    }
+    if (semester.present) {
+      map['semester'] = Variable<String>(semester.value);
+    }
+    if (volume.present) {
+      map['volume'] = Variable<String>(volume.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (textbookVersion.present) {
+      map['textbook_version'] = Variable<String>(textbookVersion.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (isSeed.present) {
+      map['is_seed'] = Variable<bool>(isSeed.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurriculumUnitsCompanion(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('volume: $volume, ')
+          ..write('name: $name, ')
+          ..write('textbookVersion: $textbookVersion, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isSeed: $isSeed, ')
+          ..write('isActive: $isActive, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KnowledgePointsTable extends KnowledgePoints
+    with TableInfo<$KnowledgePointsTable, KnowledgePointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgePointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  @override
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+      'unit_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _aliasesJsonMeta =
+      const VerificationMeta('aliasesJson');
+  @override
+  late final GeneratedColumn<String> aliasesJson = GeneratedColumn<String>(
+      'aliases_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('[]'));
+  static const VerificationMeta _gradeMeta = const VerificationMeta('grade');
+  @override
+  late final GeneratedColumn<int> grade = GeneratedColumn<int>(
+      'grade', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _semesterMeta =
+      const VerificationMeta('semester');
+  @override
+  late final GeneratedColumn<String> semester = GeneratedColumn<String>(
+      'semester', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _domainMeta = const VerificationMeta('domain');
+  @override
+  late final GeneratedColumn<String> domain = GeneratedColumn<String>(
+      'domain', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+      'type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('conceptual'));
+  static const VerificationMeta _descriptionMeta =
+      const VerificationMeta('description');
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+      'description', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _masteryCriteriaJsonMeta =
+      const VerificationMeta('masteryCriteriaJson');
+  @override
+  late final GeneratedColumn<String> masteryCriteriaJson =
+      GeneratedColumn<String>('mastery_criteria_json', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultValue: const Constant('[]'));
+  static const VerificationMeta _diagnosticQuestionJsonMeta =
+      const VerificationMeta('diagnosticQuestionJson');
+  @override
+  late final GeneratedColumn<String> diagnosticQuestionJson =
+      GeneratedColumn<String>('diagnostic_question_json', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _standardsJsonMeta =
+      const VerificationMeta('standardsJson');
+  @override
+  late final GeneratedColumn<String> standardsJson = GeneratedColumn<String>(
+      'standards_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('[]'));
+  static const VerificationMeta _lessonMeta = const VerificationMeta('lesson');
+  @override
+  late final GeneratedColumn<String> lesson = GeneratedColumn<String>(
+      'lesson', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _framesJsonMeta =
+      const VerificationMeta('framesJson');
+  @override
+  late final GeneratedColumn<String> framesJson = GeneratedColumn<String>(
+      'frames_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('[]'));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('seed'));
+  static const VerificationMeta _taxonomyVersionMeta =
+      const VerificationMeta('taxonomyVersion');
+  @override
+  late final GeneratedColumn<String> taxonomyVersion = GeneratedColumn<String>(
+      'taxonomy_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _isSeedMeta = const VerificationMeta('isSeed');
+  @override
+  late final GeneratedColumn<bool> isSeed = GeneratedColumn<bool>(
+      'is_seed', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_seed" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        subjectId,
+        unitId,
+        name,
+        aliasesJson,
+        grade,
+        semester,
+        domain,
+        type,
+        description,
+        masteryCriteriaJson,
+        diagnosticQuestionJson,
+        standardsJson,
+        lesson,
+        framesJson,
+        source,
+        taxonomyVersion,
+        isActive,
+        isSeed,
+        sortOrder
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_points';
+  @override
+  VerificationContext validateIntegrity(Insertable<KnowledgePointRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('unit_id')) {
+      context.handle(_unitIdMeta,
+          unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('aliases_json')) {
+      context.handle(
+          _aliasesJsonMeta,
+          aliasesJson.isAcceptableOrUnknown(
+              data['aliases_json']!, _aliasesJsonMeta));
+    }
+    if (data.containsKey('grade')) {
+      context.handle(
+          _gradeMeta, grade.isAcceptableOrUnknown(data['grade']!, _gradeMeta));
+    } else if (isInserting) {
+      context.missing(_gradeMeta);
+    }
+    if (data.containsKey('semester')) {
+      context.handle(_semesterMeta,
+          semester.isAcceptableOrUnknown(data['semester']!, _semesterMeta));
+    } else if (isInserting) {
+      context.missing(_semesterMeta);
+    }
+    if (data.containsKey('domain')) {
+      context.handle(_domainMeta,
+          domain.isAcceptableOrUnknown(data['domain']!, _domainMeta));
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+          _descriptionMeta,
+          description.isAcceptableOrUnknown(
+              data['description']!, _descriptionMeta));
+    }
+    if (data.containsKey('mastery_criteria_json')) {
+      context.handle(
+          _masteryCriteriaJsonMeta,
+          masteryCriteriaJson.isAcceptableOrUnknown(
+              data['mastery_criteria_json']!, _masteryCriteriaJsonMeta));
+    }
+    if (data.containsKey('diagnostic_question_json')) {
+      context.handle(
+          _diagnosticQuestionJsonMeta,
+          diagnosticQuestionJson.isAcceptableOrUnknown(
+              data['diagnostic_question_json']!, _diagnosticQuestionJsonMeta));
+    }
+    if (data.containsKey('standards_json')) {
+      context.handle(
+          _standardsJsonMeta,
+          standardsJson.isAcceptableOrUnknown(
+              data['standards_json']!, _standardsJsonMeta));
+    }
+    if (data.containsKey('lesson')) {
+      context.handle(_lessonMeta,
+          lesson.isAcceptableOrUnknown(data['lesson']!, _lessonMeta));
+    }
+    if (data.containsKey('frames_json')) {
+      context.handle(
+          _framesJsonMeta,
+          framesJson.isAcceptableOrUnknown(
+              data['frames_json']!, _framesJsonMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('taxonomy_version')) {
+      context.handle(
+          _taxonomyVersionMeta,
+          taxonomyVersion.isAcceptableOrUnknown(
+              data['taxonomy_version']!, _taxonomyVersionMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    if (data.containsKey('is_seed')) {
+      context.handle(_isSeedMeta,
+          isSeed.isAcceptableOrUnknown(data['is_seed']!, _isSeedMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KnowledgePointRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgePointRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      unitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit_id']),
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      aliasesJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}aliases_json'])!,
+      grade: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}grade'])!,
+      semester: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}semester'])!,
+      domain: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}domain'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      description: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}description'])!,
+      masteryCriteriaJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}mastery_criteria_json'])!,
+      diagnosticQuestionJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}diagnostic_question_json']),
+      standardsJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}standards_json'])!,
+      lesson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}lesson'])!,
+      framesJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}frames_json'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      taxonomyVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}taxonomy_version'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      isSeed: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_seed'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+    );
+  }
+
+  @override
+  $KnowledgePointsTable createAlias(String alias) {
+    return $KnowledgePointsTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgePointRow extends DataClass
+    implements Insertable<KnowledgePointRow> {
+  final String id;
+  final String subjectId;
+  final String? unitId;
+  final String name;
+  final String aliasesJson;
+  final int grade;
+  final String semester;
+  final String domain;
+  final String type;
+  final String description;
+  final String masteryCriteriaJson;
+  final String? diagnosticQuestionJson;
+  final String standardsJson;
+  final String lesson;
+  final String framesJson;
+  final String source;
+  final String taxonomyVersion;
+  final bool isActive;
+  final bool isSeed;
+  final int sortOrder;
+  const KnowledgePointRow(
+      {required this.id,
+      required this.subjectId,
+      this.unitId,
+      required this.name,
+      required this.aliasesJson,
+      required this.grade,
+      required this.semester,
+      required this.domain,
+      required this.type,
+      required this.description,
+      required this.masteryCriteriaJson,
+      this.diagnosticQuestionJson,
+      required this.standardsJson,
+      required this.lesson,
+      required this.framesJson,
+      required this.source,
+      required this.taxonomyVersion,
+      required this.isActive,
+      required this.isSeed,
+      required this.sortOrder});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['subject_id'] = Variable<String>(subjectId);
+    if (!nullToAbsent || unitId != null) {
+      map['unit_id'] = Variable<String>(unitId);
+    }
+    map['name'] = Variable<String>(name);
+    map['aliases_json'] = Variable<String>(aliasesJson);
+    map['grade'] = Variable<int>(grade);
+    map['semester'] = Variable<String>(semester);
+    map['domain'] = Variable<String>(domain);
+    map['type'] = Variable<String>(type);
+    map['description'] = Variable<String>(description);
+    map['mastery_criteria_json'] = Variable<String>(masteryCriteriaJson);
+    if (!nullToAbsent || diagnosticQuestionJson != null) {
+      map['diagnostic_question_json'] =
+          Variable<String>(diagnosticQuestionJson);
+    }
+    map['standards_json'] = Variable<String>(standardsJson);
+    map['lesson'] = Variable<String>(lesson);
+    map['frames_json'] = Variable<String>(framesJson);
+    map['source'] = Variable<String>(source);
+    map['taxonomy_version'] = Variable<String>(taxonomyVersion);
+    map['is_active'] = Variable<bool>(isActive);
+    map['is_seed'] = Variable<bool>(isSeed);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  KnowledgePointsCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgePointsCompanion(
+      id: Value(id),
+      subjectId: Value(subjectId),
+      unitId:
+          unitId == null && nullToAbsent ? const Value.absent() : Value(unitId),
+      name: Value(name),
+      aliasesJson: Value(aliasesJson),
+      grade: Value(grade),
+      semester: Value(semester),
+      domain: Value(domain),
+      type: Value(type),
+      description: Value(description),
+      masteryCriteriaJson: Value(masteryCriteriaJson),
+      diagnosticQuestionJson: diagnosticQuestionJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diagnosticQuestionJson),
+      standardsJson: Value(standardsJson),
+      lesson: Value(lesson),
+      framesJson: Value(framesJson),
+      source: Value(source),
+      taxonomyVersion: Value(taxonomyVersion),
+      isActive: Value(isActive),
+      isSeed: Value(isSeed),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory KnowledgePointRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgePointRow(
+      id: serializer.fromJson<String>(json['id']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      unitId: serializer.fromJson<String?>(json['unitId']),
+      name: serializer.fromJson<String>(json['name']),
+      aliasesJson: serializer.fromJson<String>(json['aliasesJson']),
+      grade: serializer.fromJson<int>(json['grade']),
+      semester: serializer.fromJson<String>(json['semester']),
+      domain: serializer.fromJson<String>(json['domain']),
+      type: serializer.fromJson<String>(json['type']),
+      description: serializer.fromJson<String>(json['description']),
+      masteryCriteriaJson:
+          serializer.fromJson<String>(json['masteryCriteriaJson']),
+      diagnosticQuestionJson:
+          serializer.fromJson<String?>(json['diagnosticQuestionJson']),
+      standardsJson: serializer.fromJson<String>(json['standardsJson']),
+      lesson: serializer.fromJson<String>(json['lesson']),
+      framesJson: serializer.fromJson<String>(json['framesJson']),
+      source: serializer.fromJson<String>(json['source']),
+      taxonomyVersion: serializer.fromJson<String>(json['taxonomyVersion']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      isSeed: serializer.fromJson<bool>(json['isSeed']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'unitId': serializer.toJson<String?>(unitId),
+      'name': serializer.toJson<String>(name),
+      'aliasesJson': serializer.toJson<String>(aliasesJson),
+      'grade': serializer.toJson<int>(grade),
+      'semester': serializer.toJson<String>(semester),
+      'domain': serializer.toJson<String>(domain),
+      'type': serializer.toJson<String>(type),
+      'description': serializer.toJson<String>(description),
+      'masteryCriteriaJson': serializer.toJson<String>(masteryCriteriaJson),
+      'diagnosticQuestionJson':
+          serializer.toJson<String?>(diagnosticQuestionJson),
+      'standardsJson': serializer.toJson<String>(standardsJson),
+      'lesson': serializer.toJson<String>(lesson),
+      'framesJson': serializer.toJson<String>(framesJson),
+      'source': serializer.toJson<String>(source),
+      'taxonomyVersion': serializer.toJson<String>(taxonomyVersion),
+      'isActive': serializer.toJson<bool>(isActive),
+      'isSeed': serializer.toJson<bool>(isSeed),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  KnowledgePointRow copyWith(
+          {String? id,
+          String? subjectId,
+          Value<String?> unitId = const Value.absent(),
+          String? name,
+          String? aliasesJson,
+          int? grade,
+          String? semester,
+          String? domain,
+          String? type,
+          String? description,
+          String? masteryCriteriaJson,
+          Value<String?> diagnosticQuestionJson = const Value.absent(),
+          String? standardsJson,
+          String? lesson,
+          String? framesJson,
+          String? source,
+          String? taxonomyVersion,
+          bool? isActive,
+          bool? isSeed,
+          int? sortOrder}) =>
+      KnowledgePointRow(
+        id: id ?? this.id,
+        subjectId: subjectId ?? this.subjectId,
+        unitId: unitId.present ? unitId.value : this.unitId,
+        name: name ?? this.name,
+        aliasesJson: aliasesJson ?? this.aliasesJson,
+        grade: grade ?? this.grade,
+        semester: semester ?? this.semester,
+        domain: domain ?? this.domain,
+        type: type ?? this.type,
+        description: description ?? this.description,
+        masteryCriteriaJson: masteryCriteriaJson ?? this.masteryCriteriaJson,
+        diagnosticQuestionJson: diagnosticQuestionJson.present
+            ? diagnosticQuestionJson.value
+            : this.diagnosticQuestionJson,
+        standardsJson: standardsJson ?? this.standardsJson,
+        lesson: lesson ?? this.lesson,
+        framesJson: framesJson ?? this.framesJson,
+        source: source ?? this.source,
+        taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+        isActive: isActive ?? this.isActive,
+        isSeed: isSeed ?? this.isSeed,
+        sortOrder: sortOrder ?? this.sortOrder,
+      );
+  KnowledgePointRow copyWithCompanion(KnowledgePointsCompanion data) {
+    return KnowledgePointRow(
+      id: data.id.present ? data.id.value : this.id,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      name: data.name.present ? data.name.value : this.name,
+      aliasesJson:
+          data.aliasesJson.present ? data.aliasesJson.value : this.aliasesJson,
+      grade: data.grade.present ? data.grade.value : this.grade,
+      semester: data.semester.present ? data.semester.value : this.semester,
+      domain: data.domain.present ? data.domain.value : this.domain,
+      type: data.type.present ? data.type.value : this.type,
+      description:
+          data.description.present ? data.description.value : this.description,
+      masteryCriteriaJson: data.masteryCriteriaJson.present
+          ? data.masteryCriteriaJson.value
+          : this.masteryCriteriaJson,
+      diagnosticQuestionJson: data.diagnosticQuestionJson.present
+          ? data.diagnosticQuestionJson.value
+          : this.diagnosticQuestionJson,
+      standardsJson: data.standardsJson.present
+          ? data.standardsJson.value
+          : this.standardsJson,
+      lesson: data.lesson.present ? data.lesson.value : this.lesson,
+      framesJson:
+          data.framesJson.present ? data.framesJson.value : this.framesJson,
+      source: data.source.present ? data.source.value : this.source,
+      taxonomyVersion: data.taxonomyVersion.present
+          ? data.taxonomyVersion.value
+          : this.taxonomyVersion,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      isSeed: data.isSeed.present ? data.isSeed.value : this.isSeed,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointRow(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('unitId: $unitId, ')
+          ..write('name: $name, ')
+          ..write('aliasesJson: $aliasesJson, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('domain: $domain, ')
+          ..write('type: $type, ')
+          ..write('description: $description, ')
+          ..write('masteryCriteriaJson: $masteryCriteriaJson, ')
+          ..write('diagnosticQuestionJson: $diagnosticQuestionJson, ')
+          ..write('standardsJson: $standardsJson, ')
+          ..write('lesson: $lesson, ')
+          ..write('framesJson: $framesJson, ')
+          ..write('source: $source, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('isActive: $isActive, ')
+          ..write('isSeed: $isSeed, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      subjectId,
+      unitId,
+      name,
+      aliasesJson,
+      grade,
+      semester,
+      domain,
+      type,
+      description,
+      masteryCriteriaJson,
+      diagnosticQuestionJson,
+      standardsJson,
+      lesson,
+      framesJson,
+      source,
+      taxonomyVersion,
+      isActive,
+      isSeed,
+      sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgePointRow &&
+          other.id == this.id &&
+          other.subjectId == this.subjectId &&
+          other.unitId == this.unitId &&
+          other.name == this.name &&
+          other.aliasesJson == this.aliasesJson &&
+          other.grade == this.grade &&
+          other.semester == this.semester &&
+          other.domain == this.domain &&
+          other.type == this.type &&
+          other.description == this.description &&
+          other.masteryCriteriaJson == this.masteryCriteriaJson &&
+          other.diagnosticQuestionJson == this.diagnosticQuestionJson &&
+          other.standardsJson == this.standardsJson &&
+          other.lesson == this.lesson &&
+          other.framesJson == this.framesJson &&
+          other.source == this.source &&
+          other.taxonomyVersion == this.taxonomyVersion &&
+          other.isActive == this.isActive &&
+          other.isSeed == this.isSeed &&
+          other.sortOrder == this.sortOrder);
+}
+
+class KnowledgePointsCompanion extends UpdateCompanion<KnowledgePointRow> {
+  final Value<String> id;
+  final Value<String> subjectId;
+  final Value<String?> unitId;
+  final Value<String> name;
+  final Value<String> aliasesJson;
+  final Value<int> grade;
+  final Value<String> semester;
+  final Value<String> domain;
+  final Value<String> type;
+  final Value<String> description;
+  final Value<String> masteryCriteriaJson;
+  final Value<String?> diagnosticQuestionJson;
+  final Value<String> standardsJson;
+  final Value<String> lesson;
+  final Value<String> framesJson;
+  final Value<String> source;
+  final Value<String> taxonomyVersion;
+  final Value<bool> isActive;
+  final Value<bool> isSeed;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const KnowledgePointsCompanion({
+    this.id = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.aliasesJson = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.semester = const Value.absent(),
+    this.domain = const Value.absent(),
+    this.type = const Value.absent(),
+    this.description = const Value.absent(),
+    this.masteryCriteriaJson = const Value.absent(),
+    this.diagnosticQuestionJson = const Value.absent(),
+    this.standardsJson = const Value.absent(),
+    this.lesson = const Value.absent(),
+    this.framesJson = const Value.absent(),
+    this.source = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.isSeed = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgePointsCompanion.insert({
+    required String id,
+    required String subjectId,
+    this.unitId = const Value.absent(),
+    required String name,
+    this.aliasesJson = const Value.absent(),
+    required int grade,
+    required String semester,
+    this.domain = const Value.absent(),
+    this.type = const Value.absent(),
+    this.description = const Value.absent(),
+    this.masteryCriteriaJson = const Value.absent(),
+    this.diagnosticQuestionJson = const Value.absent(),
+    this.standardsJson = const Value.absent(),
+    this.lesson = const Value.absent(),
+    this.framesJson = const Value.absent(),
+    this.source = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.isSeed = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        subjectId = Value(subjectId),
+        name = Value(name),
+        grade = Value(grade),
+        semester = Value(semester);
+  static Insertable<KnowledgePointRow> custom({
+    Expression<String>? id,
+    Expression<String>? subjectId,
+    Expression<String>? unitId,
+    Expression<String>? name,
+    Expression<String>? aliasesJson,
+    Expression<int>? grade,
+    Expression<String>? semester,
+    Expression<String>? domain,
+    Expression<String>? type,
+    Expression<String>? description,
+    Expression<String>? masteryCriteriaJson,
+    Expression<String>? diagnosticQuestionJson,
+    Expression<String>? standardsJson,
+    Expression<String>? lesson,
+    Expression<String>? framesJson,
+    Expression<String>? source,
+    Expression<String>? taxonomyVersion,
+    Expression<bool>? isActive,
+    Expression<bool>? isSeed,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (unitId != null) 'unit_id': unitId,
+      if (name != null) 'name': name,
+      if (aliasesJson != null) 'aliases_json': aliasesJson,
+      if (grade != null) 'grade': grade,
+      if (semester != null) 'semester': semester,
+      if (domain != null) 'domain': domain,
+      if (type != null) 'type': type,
+      if (description != null) 'description': description,
+      if (masteryCriteriaJson != null)
+        'mastery_criteria_json': masteryCriteriaJson,
+      if (diagnosticQuestionJson != null)
+        'diagnostic_question_json': diagnosticQuestionJson,
+      if (standardsJson != null) 'standards_json': standardsJson,
+      if (lesson != null) 'lesson': lesson,
+      if (framesJson != null) 'frames_json': framesJson,
+      if (source != null) 'source': source,
+      if (taxonomyVersion != null) 'taxonomy_version': taxonomyVersion,
+      if (isActive != null) 'is_active': isActive,
+      if (isSeed != null) 'is_seed': isSeed,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgePointsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? subjectId,
+      Value<String?>? unitId,
+      Value<String>? name,
+      Value<String>? aliasesJson,
+      Value<int>? grade,
+      Value<String>? semester,
+      Value<String>? domain,
+      Value<String>? type,
+      Value<String>? description,
+      Value<String>? masteryCriteriaJson,
+      Value<String?>? diagnosticQuestionJson,
+      Value<String>? standardsJson,
+      Value<String>? lesson,
+      Value<String>? framesJson,
+      Value<String>? source,
+      Value<String>? taxonomyVersion,
+      Value<bool>? isActive,
+      Value<bool>? isSeed,
+      Value<int>? sortOrder,
+      Value<int>? rowid}) {
+    return KnowledgePointsCompanion(
+      id: id ?? this.id,
+      subjectId: subjectId ?? this.subjectId,
+      unitId: unitId ?? this.unitId,
+      name: name ?? this.name,
+      aliasesJson: aliasesJson ?? this.aliasesJson,
+      grade: grade ?? this.grade,
+      semester: semester ?? this.semester,
+      domain: domain ?? this.domain,
+      type: type ?? this.type,
+      description: description ?? this.description,
+      masteryCriteriaJson: masteryCriteriaJson ?? this.masteryCriteriaJson,
+      diagnosticQuestionJson:
+          diagnosticQuestionJson ?? this.diagnosticQuestionJson,
+      standardsJson: standardsJson ?? this.standardsJson,
+      lesson: lesson ?? this.lesson,
+      framesJson: framesJson ?? this.framesJson,
+      source: source ?? this.source,
+      taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+      isActive: isActive ?? this.isActive,
+      isSeed: isSeed ?? this.isSeed,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (aliasesJson.present) {
+      map['aliases_json'] = Variable<String>(aliasesJson.value);
+    }
+    if (grade.present) {
+      map['grade'] = Variable<int>(grade.value);
+    }
+    if (semester.present) {
+      map['semester'] = Variable<String>(semester.value);
+    }
+    if (domain.present) {
+      map['domain'] = Variable<String>(domain.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (masteryCriteriaJson.present) {
+      map['mastery_criteria_json'] =
+          Variable<String>(masteryCriteriaJson.value);
+    }
+    if (diagnosticQuestionJson.present) {
+      map['diagnostic_question_json'] =
+          Variable<String>(diagnosticQuestionJson.value);
+    }
+    if (standardsJson.present) {
+      map['standards_json'] = Variable<String>(standardsJson.value);
+    }
+    if (lesson.present) {
+      map['lesson'] = Variable<String>(lesson.value);
+    }
+    if (framesJson.present) {
+      map['frames_json'] = Variable<String>(framesJson.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (taxonomyVersion.present) {
+      map['taxonomy_version'] = Variable<String>(taxonomyVersion.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (isSeed.present) {
+      map['is_seed'] = Variable<bool>(isSeed.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointsCompanion(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('unitId: $unitId, ')
+          ..write('name: $name, ')
+          ..write('aliasesJson: $aliasesJson, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('domain: $domain, ')
+          ..write('type: $type, ')
+          ..write('description: $description, ')
+          ..write('masteryCriteriaJson: $masteryCriteriaJson, ')
+          ..write('diagnosticQuestionJson: $diagnosticQuestionJson, ')
+          ..write('standardsJson: $standardsJson, ')
+          ..write('lesson: $lesson, ')
+          ..write('framesJson: $framesJson, ')
+          ..write('source: $source, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('isActive: $isActive, ')
+          ..write('isSeed: $isSeed, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KnowledgePointOverridesTable extends KnowledgePointOverrides
+    with TableInfo<$KnowledgePointOverridesTable, KnowledgePointOverrideRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgePointOverridesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _customNameMeta =
+      const VerificationMeta('customName');
+  @override
+  late final GeneratedColumn<String> customName = GeneratedColumn<String>(
+      'custom_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
+  @override
+  late final GeneratedColumn<bool> hidden = GeneratedColumn<bool>(
+      'hidden', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("hidden" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [knowledgePointId, customName, note, sortOrder, hidden, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_point_overrides';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<KnowledgePointOverrideRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('custom_name')) {
+      context.handle(
+          _customNameMeta,
+          customName.isAcceptableOrUnknown(
+              data['custom_name']!, _customNameMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('hidden')) {
+      context.handle(_hiddenMeta,
+          hidden.isAcceptableOrUnknown(data['hidden']!, _hiddenMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {knowledgePointId};
+  @override
+  KnowledgePointOverrideRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgePointOverrideRow(
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      customName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}custom_name']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order']),
+      hidden: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}hidden'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $KnowledgePointOverridesTable createAlias(String alias) {
+    return $KnowledgePointOverridesTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgePointOverrideRow extends DataClass
+    implements Insertable<KnowledgePointOverrideRow> {
+  final String knowledgePointId;
+  final String? customName;
+  final String? note;
+  final int? sortOrder;
+  final bool hidden;
+  final DateTime updatedAt;
+  const KnowledgePointOverrideRow(
+      {required this.knowledgePointId,
+      this.customName,
+      this.note,
+      this.sortOrder,
+      required this.hidden,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    if (!nullToAbsent || customName != null) {
+      map['custom_name'] = Variable<String>(customName);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || sortOrder != null) {
+      map['sort_order'] = Variable<int>(sortOrder);
+    }
+    map['hidden'] = Variable<bool>(hidden);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  KnowledgePointOverridesCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgePointOverridesCompanion(
+      knowledgePointId: Value(knowledgePointId),
+      customName: customName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customName),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      sortOrder: sortOrder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sortOrder),
+      hidden: Value(hidden),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory KnowledgePointOverrideRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgePointOverrideRow(
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      customName: serializer.fromJson<String?>(json['customName']),
+      note: serializer.fromJson<String?>(json['note']),
+      sortOrder: serializer.fromJson<int?>(json['sortOrder']),
+      hidden: serializer.fromJson<bool>(json['hidden']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'customName': serializer.toJson<String?>(customName),
+      'note': serializer.toJson<String?>(note),
+      'sortOrder': serializer.toJson<int?>(sortOrder),
+      'hidden': serializer.toJson<bool>(hidden),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  KnowledgePointOverrideRow copyWith(
+          {String? knowledgePointId,
+          Value<String?> customName = const Value.absent(),
+          Value<String?> note = const Value.absent(),
+          Value<int?> sortOrder = const Value.absent(),
+          bool? hidden,
+          DateTime? updatedAt}) =>
+      KnowledgePointOverrideRow(
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        customName: customName.present ? customName.value : this.customName,
+        note: note.present ? note.value : this.note,
+        sortOrder: sortOrder.present ? sortOrder.value : this.sortOrder,
+        hidden: hidden ?? this.hidden,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  KnowledgePointOverrideRow copyWithCompanion(
+      KnowledgePointOverridesCompanion data) {
+    return KnowledgePointOverrideRow(
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      customName:
+          data.customName.present ? data.customName.value : this.customName,
+      note: data.note.present ? data.note.value : this.note,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      hidden: data.hidden.present ? data.hidden.value : this.hidden,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointOverrideRow(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('customName: $customName, ')
+          ..write('note: $note, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('hidden: $hidden, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      knowledgePointId, customName, note, sortOrder, hidden, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgePointOverrideRow &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.customName == this.customName &&
+          other.note == this.note &&
+          other.sortOrder == this.sortOrder &&
+          other.hidden == this.hidden &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KnowledgePointOverridesCompanion
+    extends UpdateCompanion<KnowledgePointOverrideRow> {
+  final Value<String> knowledgePointId;
+  final Value<String?> customName;
+  final Value<String?> note;
+  final Value<int?> sortOrder;
+  final Value<bool> hidden;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const KnowledgePointOverridesCompanion({
+    this.knowledgePointId = const Value.absent(),
+    this.customName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgePointOverridesCompanion.insert({
+    required String knowledgePointId,
+    this.customName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.hidden = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : knowledgePointId = Value(knowledgePointId),
+        updatedAt = Value(updatedAt);
+  static Insertable<KnowledgePointOverrideRow> custom({
+    Expression<String>? knowledgePointId,
+    Expression<String>? customName,
+    Expression<String>? note,
+    Expression<int>? sortOrder,
+    Expression<bool>? hidden,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (customName != null) 'custom_name': customName,
+      if (note != null) 'note': note,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (hidden != null) 'hidden': hidden,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgePointOverridesCompanion copyWith(
+      {Value<String>? knowledgePointId,
+      Value<String?>? customName,
+      Value<String?>? note,
+      Value<int?>? sortOrder,
+      Value<bool>? hidden,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return KnowledgePointOverridesCompanion(
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      customName: customName ?? this.customName,
+      note: note ?? this.note,
+      sortOrder: sortOrder ?? this.sortOrder,
+      hidden: hidden ?? this.hidden,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (customName.present) {
+      map['custom_name'] = Variable<String>(customName.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (hidden.present) {
+      map['hidden'] = Variable<bool>(hidden.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointOverridesCompanion(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('customName: $customName, ')
+          ..write('note: $note, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('hidden: $hidden, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KnowledgePrerequisitesTable extends KnowledgePrerequisites
+    with TableInfo<$KnowledgePrerequisitesTable, KnowledgePrerequisiteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgePrerequisitesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _prerequisiteIdMeta =
+      const VerificationMeta('prerequisiteId');
+  @override
+  late final GeneratedColumn<String> prerequisiteId = GeneratedColumn<String>(
+      'prerequisite_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _strengthMeta =
+      const VerificationMeta('strength');
+  @override
+  late final GeneratedColumn<String> strength = GeneratedColumn<String>(
+      'strength', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('hard'));
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+      'reason', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _taxonomyVersionMeta =
+      const VerificationMeta('taxonomyVersion');
+  @override
+  late final GeneratedColumn<String> taxonomyVersion = GeneratedColumn<String>(
+      'taxonomy_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _depthMeta = const VerificationMeta('depth');
+  @override
+  late final GeneratedColumn<int> depth = GeneratedColumn<int>(
+      'depth', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  @override
+  List<GeneratedColumn> get $columns => [
+        knowledgePointId,
+        prerequisiteId,
+        strength,
+        reason,
+        taxonomyVersion,
+        depth
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_prerequisites';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<KnowledgePrerequisiteRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('prerequisite_id')) {
+      context.handle(
+          _prerequisiteIdMeta,
+          prerequisiteId.isAcceptableOrUnknown(
+              data['prerequisite_id']!, _prerequisiteIdMeta));
+    } else if (isInserting) {
+      context.missing(_prerequisiteIdMeta);
+    }
+    if (data.containsKey('strength')) {
+      context.handle(_strengthMeta,
+          strength.isAcceptableOrUnknown(data['strength']!, _strengthMeta));
+    }
+    if (data.containsKey('reason')) {
+      context.handle(_reasonMeta,
+          reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta));
+    }
+    if (data.containsKey('taxonomy_version')) {
+      context.handle(
+          _taxonomyVersionMeta,
+          taxonomyVersion.isAcceptableOrUnknown(
+              data['taxonomy_version']!, _taxonomyVersionMeta));
+    }
+    if (data.containsKey('depth')) {
+      context.handle(
+          _depthMeta, depth.isAcceptableOrUnknown(data['depth']!, _depthMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {knowledgePointId, prerequisiteId};
+  @override
+  KnowledgePrerequisiteRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgePrerequisiteRow(
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      prerequisiteId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}prerequisite_id'])!,
+      strength: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}strength'])!,
+      reason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}reason'])!,
+      taxonomyVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}taxonomy_version'])!,
+      depth: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}depth'])!,
+    );
+  }
+
+  @override
+  $KnowledgePrerequisitesTable createAlias(String alias) {
+    return $KnowledgePrerequisitesTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgePrerequisiteRow extends DataClass
+    implements Insertable<KnowledgePrerequisiteRow> {
+  final String knowledgePointId;
+  final String prerequisiteId;
+  final String strength;
+  final String reason;
+  final String taxonomyVersion;
+  final int depth;
+  const KnowledgePrerequisiteRow(
+      {required this.knowledgePointId,
+      required this.prerequisiteId,
+      required this.strength,
+      required this.reason,
+      required this.taxonomyVersion,
+      required this.depth});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    map['prerequisite_id'] = Variable<String>(prerequisiteId);
+    map['strength'] = Variable<String>(strength);
+    map['reason'] = Variable<String>(reason);
+    map['taxonomy_version'] = Variable<String>(taxonomyVersion);
+    map['depth'] = Variable<int>(depth);
+    return map;
+  }
+
+  KnowledgePrerequisitesCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgePrerequisitesCompanion(
+      knowledgePointId: Value(knowledgePointId),
+      prerequisiteId: Value(prerequisiteId),
+      strength: Value(strength),
+      reason: Value(reason),
+      taxonomyVersion: Value(taxonomyVersion),
+      depth: Value(depth),
+    );
+  }
+
+  factory KnowledgePrerequisiteRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgePrerequisiteRow(
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      prerequisiteId: serializer.fromJson<String>(json['prerequisiteId']),
+      strength: serializer.fromJson<String>(json['strength']),
+      reason: serializer.fromJson<String>(json['reason']),
+      taxonomyVersion: serializer.fromJson<String>(json['taxonomyVersion']),
+      depth: serializer.fromJson<int>(json['depth']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'prerequisiteId': serializer.toJson<String>(prerequisiteId),
+      'strength': serializer.toJson<String>(strength),
+      'reason': serializer.toJson<String>(reason),
+      'taxonomyVersion': serializer.toJson<String>(taxonomyVersion),
+      'depth': serializer.toJson<int>(depth),
+    };
+  }
+
+  KnowledgePrerequisiteRow copyWith(
+          {String? knowledgePointId,
+          String? prerequisiteId,
+          String? strength,
+          String? reason,
+          String? taxonomyVersion,
+          int? depth}) =>
+      KnowledgePrerequisiteRow(
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        prerequisiteId: prerequisiteId ?? this.prerequisiteId,
+        strength: strength ?? this.strength,
+        reason: reason ?? this.reason,
+        taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+        depth: depth ?? this.depth,
+      );
+  KnowledgePrerequisiteRow copyWithCompanion(
+      KnowledgePrerequisitesCompanion data) {
+    return KnowledgePrerequisiteRow(
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      prerequisiteId: data.prerequisiteId.present
+          ? data.prerequisiteId.value
+          : this.prerequisiteId,
+      strength: data.strength.present ? data.strength.value : this.strength,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      taxonomyVersion: data.taxonomyVersion.present
+          ? data.taxonomyVersion.value
+          : this.taxonomyVersion,
+      depth: data.depth.present ? data.depth.value : this.depth,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePrerequisiteRow(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('prerequisiteId: $prerequisiteId, ')
+          ..write('strength: $strength, ')
+          ..write('reason: $reason, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('depth: $depth')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(knowledgePointId, prerequisiteId, strength,
+      reason, taxonomyVersion, depth);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgePrerequisiteRow &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.prerequisiteId == this.prerequisiteId &&
+          other.strength == this.strength &&
+          other.reason == this.reason &&
+          other.taxonomyVersion == this.taxonomyVersion &&
+          other.depth == this.depth);
+}
+
+class KnowledgePrerequisitesCompanion
+    extends UpdateCompanion<KnowledgePrerequisiteRow> {
+  final Value<String> knowledgePointId;
+  final Value<String> prerequisiteId;
+  final Value<String> strength;
+  final Value<String> reason;
+  final Value<String> taxonomyVersion;
+  final Value<int> depth;
+  final Value<int> rowid;
+  const KnowledgePrerequisitesCompanion({
+    this.knowledgePointId = const Value.absent(),
+    this.prerequisiteId = const Value.absent(),
+    this.strength = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.depth = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgePrerequisitesCompanion.insert({
+    required String knowledgePointId,
+    required String prerequisiteId,
+    this.strength = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.depth = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : knowledgePointId = Value(knowledgePointId),
+        prerequisiteId = Value(prerequisiteId);
+  static Insertable<KnowledgePrerequisiteRow> custom({
+    Expression<String>? knowledgePointId,
+    Expression<String>? prerequisiteId,
+    Expression<String>? strength,
+    Expression<String>? reason,
+    Expression<String>? taxonomyVersion,
+    Expression<int>? depth,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (prerequisiteId != null) 'prerequisite_id': prerequisiteId,
+      if (strength != null) 'strength': strength,
+      if (reason != null) 'reason': reason,
+      if (taxonomyVersion != null) 'taxonomy_version': taxonomyVersion,
+      if (depth != null) 'depth': depth,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgePrerequisitesCompanion copyWith(
+      {Value<String>? knowledgePointId,
+      Value<String>? prerequisiteId,
+      Value<String>? strength,
+      Value<String>? reason,
+      Value<String>? taxonomyVersion,
+      Value<int>? depth,
+      Value<int>? rowid}) {
+    return KnowledgePrerequisitesCompanion(
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      prerequisiteId: prerequisiteId ?? this.prerequisiteId,
+      strength: strength ?? this.strength,
+      reason: reason ?? this.reason,
+      taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+      depth: depth ?? this.depth,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (prerequisiteId.present) {
+      map['prerequisite_id'] = Variable<String>(prerequisiteId.value);
+    }
+    if (strength.present) {
+      map['strength'] = Variable<String>(strength.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (taxonomyVersion.present) {
+      map['taxonomy_version'] = Variable<String>(taxonomyVersion.value);
+    }
+    if (depth.present) {
+      map['depth'] = Variable<int>(depth.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePrerequisitesCompanion(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('prerequisiteId: $prerequisiteId, ')
+          ..write('strength: $strength, ')
+          ..write('reason: $reason, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('depth: $depth, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SeedQuestionsTable extends SeedQuestions
+    with TableInfo<$SeedQuestionsTable, SeedQuestionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeedQuestionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _topicIdMeta =
+      const VerificationMeta('topicId');
+  @override
+  late final GeneratedColumn<String> topicId = GeneratedColumn<String>(
+      'topic_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _difficultyMeta =
+      const VerificationMeta('difficulty');
+  @override
+  late final GeneratedColumn<String> difficulty = GeneratedColumn<String>(
+      'difficulty', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('basic'));
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+      'type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('choice'));
+  static const VerificationMeta _promptMeta = const VerificationMeta('prompt');
+  @override
+  late final GeneratedColumn<String> prompt = GeneratedColumn<String>(
+      'prompt', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _answerMeta = const VerificationMeta('answer');
+  @override
+  late final GeneratedColumn<String> answer = GeneratedColumn<String>(
+      'answer', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _explanationMeta =
+      const VerificationMeta('explanation');
+  @override
+  late final GeneratedColumn<String> explanation = GeneratedColumn<String>(
+      'explanation', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _verifyMeta = const VerificationMeta('verify');
+  @override
+  late final GeneratedColumn<String> verify = GeneratedColumn<String>(
+      'verify', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _choicesJsonMeta =
+      const VerificationMeta('choicesJson');
+  @override
+  late final GeneratedColumn<String> choicesJson = GeneratedColumn<String>(
+      'choices_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _acceptJsonMeta =
+      const VerificationMeta('acceptJson');
+  @override
+  late final GeneratedColumn<String> acceptJson = GeneratedColumn<String>(
+      'accept_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _percentMeta =
+      const VerificationMeta('percent');
+  @override
+  late final GeneratedColumn<double> percent = GeneratedColumn<double>(
+      'percent', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _hideChoiceTextMeta =
+      const VerificationMeta('hideChoiceText');
+  @override
+  late final GeneratedColumn<bool> hideChoiceText = GeneratedColumn<bool>(
+      'hide_choice_text', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("hide_choice_text" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _fixedFromSourceMeta =
+      const VerificationMeta('fixedFromSource');
+  @override
+  late final GeneratedColumn<bool> fixedFromSource = GeneratedColumn<bool>(
+      'fixed_from_source', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("fixed_from_source" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _unorderedMeta =
+      const VerificationMeta('unordered');
+  @override
+  late final GeneratedColumn<bool> unordered = GeneratedColumn<bool>(
+      'unordered', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("unordered" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _taxonomyVersionMeta =
+      const VerificationMeta('taxonomyVersion');
+  @override
+  late final GeneratedColumn<String> taxonomyVersion = GeneratedColumn<String>(
+      'taxonomy_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        topicId,
+        difficulty,
+        type,
+        prompt,
+        answer,
+        explanation,
+        verify,
+        choicesJson,
+        acceptJson,
+        percent,
+        hideChoiceText,
+        fixedFromSource,
+        unordered,
+        taxonomyVersion,
+        isActive
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'seed_questions';
+  @override
+  VerificationContext validateIntegrity(Insertable<SeedQuestionRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('topic_id')) {
+      context.handle(_topicIdMeta,
+          topicId.isAcceptableOrUnknown(data['topic_id']!, _topicIdMeta));
+    } else if (isInserting) {
+      context.missing(_topicIdMeta);
+    }
+    if (data.containsKey('difficulty')) {
+      context.handle(
+          _difficultyMeta,
+          difficulty.isAcceptableOrUnknown(
+              data['difficulty']!, _difficultyMeta));
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+    }
+    if (data.containsKey('prompt')) {
+      context.handle(_promptMeta,
+          prompt.isAcceptableOrUnknown(data['prompt']!, _promptMeta));
+    } else if (isInserting) {
+      context.missing(_promptMeta);
+    }
+    if (data.containsKey('answer')) {
+      context.handle(_answerMeta,
+          answer.isAcceptableOrUnknown(data['answer']!, _answerMeta));
+    }
+    if (data.containsKey('explanation')) {
+      context.handle(
+          _explanationMeta,
+          explanation.isAcceptableOrUnknown(
+              data['explanation']!, _explanationMeta));
+    }
+    if (data.containsKey('verify')) {
+      context.handle(_verifyMeta,
+          verify.isAcceptableOrUnknown(data['verify']!, _verifyMeta));
+    }
+    if (data.containsKey('choices_json')) {
+      context.handle(
+          _choicesJsonMeta,
+          choicesJson.isAcceptableOrUnknown(
+              data['choices_json']!, _choicesJsonMeta));
+    }
+    if (data.containsKey('accept_json')) {
+      context.handle(
+          _acceptJsonMeta,
+          acceptJson.isAcceptableOrUnknown(
+              data['accept_json']!, _acceptJsonMeta));
+    }
+    if (data.containsKey('percent')) {
+      context.handle(_percentMeta,
+          percent.isAcceptableOrUnknown(data['percent']!, _percentMeta));
+    }
+    if (data.containsKey('hide_choice_text')) {
+      context.handle(
+          _hideChoiceTextMeta,
+          hideChoiceText.isAcceptableOrUnknown(
+              data['hide_choice_text']!, _hideChoiceTextMeta));
+    }
+    if (data.containsKey('fixed_from_source')) {
+      context.handle(
+          _fixedFromSourceMeta,
+          fixedFromSource.isAcceptableOrUnknown(
+              data['fixed_from_source']!, _fixedFromSourceMeta));
+    }
+    if (data.containsKey('unordered')) {
+      context.handle(_unorderedMeta,
+          unordered.isAcceptableOrUnknown(data['unordered']!, _unorderedMeta));
+    }
+    if (data.containsKey('taxonomy_version')) {
+      context.handle(
+          _taxonomyVersionMeta,
+          taxonomyVersion.isAcceptableOrUnknown(
+              data['taxonomy_version']!, _taxonomyVersionMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SeedQuestionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeedQuestionRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      topicId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}topic_id'])!,
+      difficulty: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}difficulty'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      prompt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}prompt'])!,
+      answer: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}answer']),
+      explanation: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}explanation'])!,
+      verify: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}verify']),
+      choicesJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}choices_json']),
+      acceptJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}accept_json']),
+      percent: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}percent']),
+      hideChoiceText: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}hide_choice_text'])!,
+      fixedFromSource: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}fixed_from_source'])!,
+      unordered: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}unordered'])!,
+      taxonomyVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}taxonomy_version'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+    );
+  }
+
+  @override
+  $SeedQuestionsTable createAlias(String alias) {
+    return $SeedQuestionsTable(attachedDatabase, alias);
+  }
+}
+
+class SeedQuestionRow extends DataClass implements Insertable<SeedQuestionRow> {
+  final String id;
+  final String topicId;
+  final String difficulty;
+  final String type;
+  final String prompt;
+  final String? answer;
+  final String explanation;
+  final String? verify;
+  final String? choicesJson;
+  final String? acceptJson;
+  final double? percent;
+  final bool hideChoiceText;
+  final bool fixedFromSource;
+  final bool unordered;
+  final String taxonomyVersion;
+  final bool isActive;
+  const SeedQuestionRow(
+      {required this.id,
+      required this.topicId,
+      required this.difficulty,
+      required this.type,
+      required this.prompt,
+      this.answer,
+      required this.explanation,
+      this.verify,
+      this.choicesJson,
+      this.acceptJson,
+      this.percent,
+      required this.hideChoiceText,
+      required this.fixedFromSource,
+      required this.unordered,
+      required this.taxonomyVersion,
+      required this.isActive});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['topic_id'] = Variable<String>(topicId);
+    map['difficulty'] = Variable<String>(difficulty);
+    map['type'] = Variable<String>(type);
+    map['prompt'] = Variable<String>(prompt);
+    if (!nullToAbsent || answer != null) {
+      map['answer'] = Variable<String>(answer);
+    }
+    map['explanation'] = Variable<String>(explanation);
+    if (!nullToAbsent || verify != null) {
+      map['verify'] = Variable<String>(verify);
+    }
+    if (!nullToAbsent || choicesJson != null) {
+      map['choices_json'] = Variable<String>(choicesJson);
+    }
+    if (!nullToAbsent || acceptJson != null) {
+      map['accept_json'] = Variable<String>(acceptJson);
+    }
+    if (!nullToAbsent || percent != null) {
+      map['percent'] = Variable<double>(percent);
+    }
+    map['hide_choice_text'] = Variable<bool>(hideChoiceText);
+    map['fixed_from_source'] = Variable<bool>(fixedFromSource);
+    map['unordered'] = Variable<bool>(unordered);
+    map['taxonomy_version'] = Variable<String>(taxonomyVersion);
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  SeedQuestionsCompanion toCompanion(bool nullToAbsent) {
+    return SeedQuestionsCompanion(
+      id: Value(id),
+      topicId: Value(topicId),
+      difficulty: Value(difficulty),
+      type: Value(type),
+      prompt: Value(prompt),
+      answer:
+          answer == null && nullToAbsent ? const Value.absent() : Value(answer),
+      explanation: Value(explanation),
+      verify:
+          verify == null && nullToAbsent ? const Value.absent() : Value(verify),
+      choicesJson: choicesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(choicesJson),
+      acceptJson: acceptJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acceptJson),
+      percent: percent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(percent),
+      hideChoiceText: Value(hideChoiceText),
+      fixedFromSource: Value(fixedFromSource),
+      unordered: Value(unordered),
+      taxonomyVersion: Value(taxonomyVersion),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory SeedQuestionRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeedQuestionRow(
+      id: serializer.fromJson<String>(json['id']),
+      topicId: serializer.fromJson<String>(json['topicId']),
+      difficulty: serializer.fromJson<String>(json['difficulty']),
+      type: serializer.fromJson<String>(json['type']),
+      prompt: serializer.fromJson<String>(json['prompt']),
+      answer: serializer.fromJson<String?>(json['answer']),
+      explanation: serializer.fromJson<String>(json['explanation']),
+      verify: serializer.fromJson<String?>(json['verify']),
+      choicesJson: serializer.fromJson<String?>(json['choicesJson']),
+      acceptJson: serializer.fromJson<String?>(json['acceptJson']),
+      percent: serializer.fromJson<double?>(json['percent']),
+      hideChoiceText: serializer.fromJson<bool>(json['hideChoiceText']),
+      fixedFromSource: serializer.fromJson<bool>(json['fixedFromSource']),
+      unordered: serializer.fromJson<bool>(json['unordered']),
+      taxonomyVersion: serializer.fromJson<String>(json['taxonomyVersion']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'topicId': serializer.toJson<String>(topicId),
+      'difficulty': serializer.toJson<String>(difficulty),
+      'type': serializer.toJson<String>(type),
+      'prompt': serializer.toJson<String>(prompt),
+      'answer': serializer.toJson<String?>(answer),
+      'explanation': serializer.toJson<String>(explanation),
+      'verify': serializer.toJson<String?>(verify),
+      'choicesJson': serializer.toJson<String?>(choicesJson),
+      'acceptJson': serializer.toJson<String?>(acceptJson),
+      'percent': serializer.toJson<double?>(percent),
+      'hideChoiceText': serializer.toJson<bool>(hideChoiceText),
+      'fixedFromSource': serializer.toJson<bool>(fixedFromSource),
+      'unordered': serializer.toJson<bool>(unordered),
+      'taxonomyVersion': serializer.toJson<String>(taxonomyVersion),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  SeedQuestionRow copyWith(
+          {String? id,
+          String? topicId,
+          String? difficulty,
+          String? type,
+          String? prompt,
+          Value<String?> answer = const Value.absent(),
+          String? explanation,
+          Value<String?> verify = const Value.absent(),
+          Value<String?> choicesJson = const Value.absent(),
+          Value<String?> acceptJson = const Value.absent(),
+          Value<double?> percent = const Value.absent(),
+          bool? hideChoiceText,
+          bool? fixedFromSource,
+          bool? unordered,
+          String? taxonomyVersion,
+          bool? isActive}) =>
+      SeedQuestionRow(
+        id: id ?? this.id,
+        topicId: topicId ?? this.topicId,
+        difficulty: difficulty ?? this.difficulty,
+        type: type ?? this.type,
+        prompt: prompt ?? this.prompt,
+        answer: answer.present ? answer.value : this.answer,
+        explanation: explanation ?? this.explanation,
+        verify: verify.present ? verify.value : this.verify,
+        choicesJson: choicesJson.present ? choicesJson.value : this.choicesJson,
+        acceptJson: acceptJson.present ? acceptJson.value : this.acceptJson,
+        percent: percent.present ? percent.value : this.percent,
+        hideChoiceText: hideChoiceText ?? this.hideChoiceText,
+        fixedFromSource: fixedFromSource ?? this.fixedFromSource,
+        unordered: unordered ?? this.unordered,
+        taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+        isActive: isActive ?? this.isActive,
+      );
+  SeedQuestionRow copyWithCompanion(SeedQuestionsCompanion data) {
+    return SeedQuestionRow(
+      id: data.id.present ? data.id.value : this.id,
+      topicId: data.topicId.present ? data.topicId.value : this.topicId,
+      difficulty:
+          data.difficulty.present ? data.difficulty.value : this.difficulty,
+      type: data.type.present ? data.type.value : this.type,
+      prompt: data.prompt.present ? data.prompt.value : this.prompt,
+      answer: data.answer.present ? data.answer.value : this.answer,
+      explanation:
+          data.explanation.present ? data.explanation.value : this.explanation,
+      verify: data.verify.present ? data.verify.value : this.verify,
+      choicesJson:
+          data.choicesJson.present ? data.choicesJson.value : this.choicesJson,
+      acceptJson:
+          data.acceptJson.present ? data.acceptJson.value : this.acceptJson,
+      percent: data.percent.present ? data.percent.value : this.percent,
+      hideChoiceText: data.hideChoiceText.present
+          ? data.hideChoiceText.value
+          : this.hideChoiceText,
+      fixedFromSource: data.fixedFromSource.present
+          ? data.fixedFromSource.value
+          : this.fixedFromSource,
+      unordered: data.unordered.present ? data.unordered.value : this.unordered,
+      taxonomyVersion: data.taxonomyVersion.present
+          ? data.taxonomyVersion.value
+          : this.taxonomyVersion,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeedQuestionRow(')
+          ..write('id: $id, ')
+          ..write('topicId: $topicId, ')
+          ..write('difficulty: $difficulty, ')
+          ..write('type: $type, ')
+          ..write('prompt: $prompt, ')
+          ..write('answer: $answer, ')
+          ..write('explanation: $explanation, ')
+          ..write('verify: $verify, ')
+          ..write('choicesJson: $choicesJson, ')
+          ..write('acceptJson: $acceptJson, ')
+          ..write('percent: $percent, ')
+          ..write('hideChoiceText: $hideChoiceText, ')
+          ..write('fixedFromSource: $fixedFromSource, ')
+          ..write('unordered: $unordered, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      topicId,
+      difficulty,
+      type,
+      prompt,
+      answer,
+      explanation,
+      verify,
+      choicesJson,
+      acceptJson,
+      percent,
+      hideChoiceText,
+      fixedFromSource,
+      unordered,
+      taxonomyVersion,
+      isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeedQuestionRow &&
+          other.id == this.id &&
+          other.topicId == this.topicId &&
+          other.difficulty == this.difficulty &&
+          other.type == this.type &&
+          other.prompt == this.prompt &&
+          other.answer == this.answer &&
+          other.explanation == this.explanation &&
+          other.verify == this.verify &&
+          other.choicesJson == this.choicesJson &&
+          other.acceptJson == this.acceptJson &&
+          other.percent == this.percent &&
+          other.hideChoiceText == this.hideChoiceText &&
+          other.fixedFromSource == this.fixedFromSource &&
+          other.unordered == this.unordered &&
+          other.taxonomyVersion == this.taxonomyVersion &&
+          other.isActive == this.isActive);
+}
+
+class SeedQuestionsCompanion extends UpdateCompanion<SeedQuestionRow> {
+  final Value<String> id;
+  final Value<String> topicId;
+  final Value<String> difficulty;
+  final Value<String> type;
+  final Value<String> prompt;
+  final Value<String?> answer;
+  final Value<String> explanation;
+  final Value<String?> verify;
+  final Value<String?> choicesJson;
+  final Value<String?> acceptJson;
+  final Value<double?> percent;
+  final Value<bool> hideChoiceText;
+  final Value<bool> fixedFromSource;
+  final Value<bool> unordered;
+  final Value<String> taxonomyVersion;
+  final Value<bool> isActive;
+  final Value<int> rowid;
+  const SeedQuestionsCompanion({
+    this.id = const Value.absent(),
+    this.topicId = const Value.absent(),
+    this.difficulty = const Value.absent(),
+    this.type = const Value.absent(),
+    this.prompt = const Value.absent(),
+    this.answer = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.verify = const Value.absent(),
+    this.choicesJson = const Value.absent(),
+    this.acceptJson = const Value.absent(),
+    this.percent = const Value.absent(),
+    this.hideChoiceText = const Value.absent(),
+    this.fixedFromSource = const Value.absent(),
+    this.unordered = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeedQuestionsCompanion.insert({
+    required String id,
+    required String topicId,
+    this.difficulty = const Value.absent(),
+    this.type = const Value.absent(),
+    required String prompt,
+    this.answer = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.verify = const Value.absent(),
+    this.choicesJson = const Value.absent(),
+    this.acceptJson = const Value.absent(),
+    this.percent = const Value.absent(),
+    this.hideChoiceText = const Value.absent(),
+    this.fixedFromSource = const Value.absent(),
+    this.unordered = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        topicId = Value(topicId),
+        prompt = Value(prompt);
+  static Insertable<SeedQuestionRow> custom({
+    Expression<String>? id,
+    Expression<String>? topicId,
+    Expression<String>? difficulty,
+    Expression<String>? type,
+    Expression<String>? prompt,
+    Expression<String>? answer,
+    Expression<String>? explanation,
+    Expression<String>? verify,
+    Expression<String>? choicesJson,
+    Expression<String>? acceptJson,
+    Expression<double>? percent,
+    Expression<bool>? hideChoiceText,
+    Expression<bool>? fixedFromSource,
+    Expression<bool>? unordered,
+    Expression<String>? taxonomyVersion,
+    Expression<bool>? isActive,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (topicId != null) 'topic_id': topicId,
+      if (difficulty != null) 'difficulty': difficulty,
+      if (type != null) 'type': type,
+      if (prompt != null) 'prompt': prompt,
+      if (answer != null) 'answer': answer,
+      if (explanation != null) 'explanation': explanation,
+      if (verify != null) 'verify': verify,
+      if (choicesJson != null) 'choices_json': choicesJson,
+      if (acceptJson != null) 'accept_json': acceptJson,
+      if (percent != null) 'percent': percent,
+      if (hideChoiceText != null) 'hide_choice_text': hideChoiceText,
+      if (fixedFromSource != null) 'fixed_from_source': fixedFromSource,
+      if (unordered != null) 'unordered': unordered,
+      if (taxonomyVersion != null) 'taxonomy_version': taxonomyVersion,
+      if (isActive != null) 'is_active': isActive,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeedQuestionsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? topicId,
+      Value<String>? difficulty,
+      Value<String>? type,
+      Value<String>? prompt,
+      Value<String?>? answer,
+      Value<String>? explanation,
+      Value<String?>? verify,
+      Value<String?>? choicesJson,
+      Value<String?>? acceptJson,
+      Value<double?>? percent,
+      Value<bool>? hideChoiceText,
+      Value<bool>? fixedFromSource,
+      Value<bool>? unordered,
+      Value<String>? taxonomyVersion,
+      Value<bool>? isActive,
+      Value<int>? rowid}) {
+    return SeedQuestionsCompanion(
+      id: id ?? this.id,
+      topicId: topicId ?? this.topicId,
+      difficulty: difficulty ?? this.difficulty,
+      type: type ?? this.type,
+      prompt: prompt ?? this.prompt,
+      answer: answer ?? this.answer,
+      explanation: explanation ?? this.explanation,
+      verify: verify ?? this.verify,
+      choicesJson: choicesJson ?? this.choicesJson,
+      acceptJson: acceptJson ?? this.acceptJson,
+      percent: percent ?? this.percent,
+      hideChoiceText: hideChoiceText ?? this.hideChoiceText,
+      fixedFromSource: fixedFromSource ?? this.fixedFromSource,
+      unordered: unordered ?? this.unordered,
+      taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+      isActive: isActive ?? this.isActive,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (topicId.present) {
+      map['topic_id'] = Variable<String>(topicId.value);
+    }
+    if (difficulty.present) {
+      map['difficulty'] = Variable<String>(difficulty.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (prompt.present) {
+      map['prompt'] = Variable<String>(prompt.value);
+    }
+    if (answer.present) {
+      map['answer'] = Variable<String>(answer.value);
+    }
+    if (explanation.present) {
+      map['explanation'] = Variable<String>(explanation.value);
+    }
+    if (verify.present) {
+      map['verify'] = Variable<String>(verify.value);
+    }
+    if (choicesJson.present) {
+      map['choices_json'] = Variable<String>(choicesJson.value);
+    }
+    if (acceptJson.present) {
+      map['accept_json'] = Variable<String>(acceptJson.value);
+    }
+    if (percent.present) {
+      map['percent'] = Variable<double>(percent.value);
+    }
+    if (hideChoiceText.present) {
+      map['hide_choice_text'] = Variable<bool>(hideChoiceText.value);
+    }
+    if (fixedFromSource.present) {
+      map['fixed_from_source'] = Variable<bool>(fixedFromSource.value);
+    }
+    if (unordered.present) {
+      map['unordered'] = Variable<bool>(unordered.value);
+    }
+    if (taxonomyVersion.present) {
+      map['taxonomy_version'] = Variable<String>(taxonomyVersion.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeedQuestionsCompanion(')
+          ..write('id: $id, ')
+          ..write('topicId: $topicId, ')
+          ..write('difficulty: $difficulty, ')
+          ..write('type: $type, ')
+          ..write('prompt: $prompt, ')
+          ..write('answer: $answer, ')
+          ..write('explanation: $explanation, ')
+          ..write('verify: $verify, ')
+          ..write('choicesJson: $choicesJson, ')
+          ..write('acceptJson: $acceptJson, ')
+          ..write('percent: $percent, ')
+          ..write('hideChoiceText: $hideChoiceText, ')
+          ..write('fixedFromSource: $fixedFromSource, ')
+          ..write('unordered: $unordered, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('isActive: $isActive, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TaxonomyAliasesTable extends TaxonomyAliases
+    with TableInfo<$TaxonomyAliasesTable, TaxonomyAliasRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaxonomyAliasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _oldIdMeta = const VerificationMeta('oldId');
+  @override
+  late final GeneratedColumn<String> oldId = GeneratedColumn<String>(
+      'old_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _newIdMeta = const VerificationMeta('newId');
+  @override
+  late final GeneratedColumn<String> newId = GeneratedColumn<String>(
+      'new_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _aliasTypeMeta =
+      const VerificationMeta('aliasType');
+  @override
+  late final GeneratedColumn<String> aliasType = GeneratedColumn<String>(
+      'alias_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('legacy'));
+  static const VerificationMeta _textbookVersionMeta =
+      const VerificationMeta('textbookVersion');
+  @override
+  late final GeneratedColumn<String> textbookVersion = GeneratedColumn<String>(
+      'textbook_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _mappingJsonMeta =
+      const VerificationMeta('mappingJson');
+  @override
+  late final GeneratedColumn<String> mappingJson = GeneratedColumn<String>(
+      'mapping_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _taxonomyVersionMeta =
+      const VerificationMeta('taxonomyVersion');
+  @override
+  late final GeneratedColumn<String> taxonomyVersion = GeneratedColumn<String>(
+      'taxonomy_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [oldId, newId, aliasType, textbookVersion, mappingJson, taxonomyVersion];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'taxonomy_aliases';
+  @override
+  VerificationContext validateIntegrity(Insertable<TaxonomyAliasRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('old_id')) {
+      context.handle(
+          _oldIdMeta, oldId.isAcceptableOrUnknown(data['old_id']!, _oldIdMeta));
+    } else if (isInserting) {
+      context.missing(_oldIdMeta);
+    }
+    if (data.containsKey('new_id')) {
+      context.handle(
+          _newIdMeta, newId.isAcceptableOrUnknown(data['new_id']!, _newIdMeta));
+    } else if (isInserting) {
+      context.missing(_newIdMeta);
+    }
+    if (data.containsKey('alias_type')) {
+      context.handle(_aliasTypeMeta,
+          aliasType.isAcceptableOrUnknown(data['alias_type']!, _aliasTypeMeta));
+    }
+    if (data.containsKey('textbook_version')) {
+      context.handle(
+          _textbookVersionMeta,
+          textbookVersion.isAcceptableOrUnknown(
+              data['textbook_version']!, _textbookVersionMeta));
+    }
+    if (data.containsKey('mapping_json')) {
+      context.handle(
+          _mappingJsonMeta,
+          mappingJson.isAcceptableOrUnknown(
+              data['mapping_json']!, _mappingJsonMeta));
+    }
+    if (data.containsKey('taxonomy_version')) {
+      context.handle(
+          _taxonomyVersionMeta,
+          taxonomyVersion.isAcceptableOrUnknown(
+              data['taxonomy_version']!, _taxonomyVersionMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {oldId, aliasType, textbookVersion};
+  @override
+  TaxonomyAliasRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaxonomyAliasRow(
+      oldId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}old_id'])!,
+      newId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}new_id'])!,
+      aliasType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}alias_type'])!,
+      textbookVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}textbook_version'])!,
+      mappingJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}mapping_json']),
+      taxonomyVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}taxonomy_version'])!,
+    );
+  }
+
+  @override
+  $TaxonomyAliasesTable createAlias(String alias) {
+    return $TaxonomyAliasesTable(attachedDatabase, alias);
+  }
+}
+
+class TaxonomyAliasRow extends DataClass
+    implements Insertable<TaxonomyAliasRow> {
+  final String oldId;
+  final String newId;
+  final String aliasType;
+  final String textbookVersion;
+  final String? mappingJson;
+  final String taxonomyVersion;
+  const TaxonomyAliasRow(
+      {required this.oldId,
+      required this.newId,
+      required this.aliasType,
+      required this.textbookVersion,
+      this.mappingJson,
+      required this.taxonomyVersion});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['old_id'] = Variable<String>(oldId);
+    map['new_id'] = Variable<String>(newId);
+    map['alias_type'] = Variable<String>(aliasType);
+    map['textbook_version'] = Variable<String>(textbookVersion);
+    if (!nullToAbsent || mappingJson != null) {
+      map['mapping_json'] = Variable<String>(mappingJson);
+    }
+    map['taxonomy_version'] = Variable<String>(taxonomyVersion);
+    return map;
+  }
+
+  TaxonomyAliasesCompanion toCompanion(bool nullToAbsent) {
+    return TaxonomyAliasesCompanion(
+      oldId: Value(oldId),
+      newId: Value(newId),
+      aliasType: Value(aliasType),
+      textbookVersion: Value(textbookVersion),
+      mappingJson: mappingJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mappingJson),
+      taxonomyVersion: Value(taxonomyVersion),
+    );
+  }
+
+  factory TaxonomyAliasRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaxonomyAliasRow(
+      oldId: serializer.fromJson<String>(json['oldId']),
+      newId: serializer.fromJson<String>(json['newId']),
+      aliasType: serializer.fromJson<String>(json['aliasType']),
+      textbookVersion: serializer.fromJson<String>(json['textbookVersion']),
+      mappingJson: serializer.fromJson<String?>(json['mappingJson']),
+      taxonomyVersion: serializer.fromJson<String>(json['taxonomyVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'oldId': serializer.toJson<String>(oldId),
+      'newId': serializer.toJson<String>(newId),
+      'aliasType': serializer.toJson<String>(aliasType),
+      'textbookVersion': serializer.toJson<String>(textbookVersion),
+      'mappingJson': serializer.toJson<String?>(mappingJson),
+      'taxonomyVersion': serializer.toJson<String>(taxonomyVersion),
+    };
+  }
+
+  TaxonomyAliasRow copyWith(
+          {String? oldId,
+          String? newId,
+          String? aliasType,
+          String? textbookVersion,
+          Value<String?> mappingJson = const Value.absent(),
+          String? taxonomyVersion}) =>
+      TaxonomyAliasRow(
+        oldId: oldId ?? this.oldId,
+        newId: newId ?? this.newId,
+        aliasType: aliasType ?? this.aliasType,
+        textbookVersion: textbookVersion ?? this.textbookVersion,
+        mappingJson: mappingJson.present ? mappingJson.value : this.mappingJson,
+        taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+      );
+  TaxonomyAliasRow copyWithCompanion(TaxonomyAliasesCompanion data) {
+    return TaxonomyAliasRow(
+      oldId: data.oldId.present ? data.oldId.value : this.oldId,
+      newId: data.newId.present ? data.newId.value : this.newId,
+      aliasType: data.aliasType.present ? data.aliasType.value : this.aliasType,
+      textbookVersion: data.textbookVersion.present
+          ? data.textbookVersion.value
+          : this.textbookVersion,
+      mappingJson:
+          data.mappingJson.present ? data.mappingJson.value : this.mappingJson,
+      taxonomyVersion: data.taxonomyVersion.present
+          ? data.taxonomyVersion.value
+          : this.taxonomyVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxonomyAliasRow(')
+          ..write('oldId: $oldId, ')
+          ..write('newId: $newId, ')
+          ..write('aliasType: $aliasType, ')
+          ..write('textbookVersion: $textbookVersion, ')
+          ..write('mappingJson: $mappingJson, ')
+          ..write('taxonomyVersion: $taxonomyVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      oldId, newId, aliasType, textbookVersion, mappingJson, taxonomyVersion);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaxonomyAliasRow &&
+          other.oldId == this.oldId &&
+          other.newId == this.newId &&
+          other.aliasType == this.aliasType &&
+          other.textbookVersion == this.textbookVersion &&
+          other.mappingJson == this.mappingJson &&
+          other.taxonomyVersion == this.taxonomyVersion);
+}
+
+class TaxonomyAliasesCompanion extends UpdateCompanion<TaxonomyAliasRow> {
+  final Value<String> oldId;
+  final Value<String> newId;
+  final Value<String> aliasType;
+  final Value<String> textbookVersion;
+  final Value<String?> mappingJson;
+  final Value<String> taxonomyVersion;
+  final Value<int> rowid;
+  const TaxonomyAliasesCompanion({
+    this.oldId = const Value.absent(),
+    this.newId = const Value.absent(),
+    this.aliasType = const Value.absent(),
+    this.textbookVersion = const Value.absent(),
+    this.mappingJson = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaxonomyAliasesCompanion.insert({
+    required String oldId,
+    required String newId,
+    this.aliasType = const Value.absent(),
+    this.textbookVersion = const Value.absent(),
+    this.mappingJson = const Value.absent(),
+    this.taxonomyVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : oldId = Value(oldId),
+        newId = Value(newId);
+  static Insertable<TaxonomyAliasRow> custom({
+    Expression<String>? oldId,
+    Expression<String>? newId,
+    Expression<String>? aliasType,
+    Expression<String>? textbookVersion,
+    Expression<String>? mappingJson,
+    Expression<String>? taxonomyVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (oldId != null) 'old_id': oldId,
+      if (newId != null) 'new_id': newId,
+      if (aliasType != null) 'alias_type': aliasType,
+      if (textbookVersion != null) 'textbook_version': textbookVersion,
+      if (mappingJson != null) 'mapping_json': mappingJson,
+      if (taxonomyVersion != null) 'taxonomy_version': taxonomyVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaxonomyAliasesCompanion copyWith(
+      {Value<String>? oldId,
+      Value<String>? newId,
+      Value<String>? aliasType,
+      Value<String>? textbookVersion,
+      Value<String?>? mappingJson,
+      Value<String>? taxonomyVersion,
+      Value<int>? rowid}) {
+    return TaxonomyAliasesCompanion(
+      oldId: oldId ?? this.oldId,
+      newId: newId ?? this.newId,
+      aliasType: aliasType ?? this.aliasType,
+      textbookVersion: textbookVersion ?? this.textbookVersion,
+      mappingJson: mappingJson ?? this.mappingJson,
+      taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (oldId.present) {
+      map['old_id'] = Variable<String>(oldId.value);
+    }
+    if (newId.present) {
+      map['new_id'] = Variable<String>(newId.value);
+    }
+    if (aliasType.present) {
+      map['alias_type'] = Variable<String>(aliasType.value);
+    }
+    if (textbookVersion.present) {
+      map['textbook_version'] = Variable<String>(textbookVersion.value);
+    }
+    if (mappingJson.present) {
+      map['mapping_json'] = Variable<String>(mappingJson.value);
+    }
+    if (taxonomyVersion.present) {
+      map['taxonomy_version'] = Variable<String>(taxonomyVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxonomyAliasesCompanion(')
+          ..write('oldId: $oldId, ')
+          ..write('newId: $newId, ')
+          ..write('aliasType: $aliasType, ')
+          ..write('textbookVersion: $textbookVersion, ')
+          ..write('mappingJson: $mappingJson, ')
+          ..write('taxonomyVersion: $taxonomyVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tags';
+  @override
+  VerificationContext validateIntegrity(Insertable<TagRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TagRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $TagsTable createAlias(String alias) {
+    return $TagsTable(attachedDatabase, alias);
+  }
+}
+
+class TagRow extends DataClass implements Insertable<TagRow> {
+  final String id;
+  final String name;
+  final DateTime createdAt;
+  const TagRow({required this.id, required this.name, required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TagsCompanion toCompanion(bool nullToAbsent) {
+    return TagsCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TagRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TagRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TagRow copyWith({String? id, String? name, DateTime? createdAt}) => TagRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  TagRow copyWithCompanion(TagsCompanion data) {
+    return TagRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TagRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class TagsCompanion extends UpdateCompanion<TagRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TagsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TagsCompanion.insert({
+    required String id,
+    required String name,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name),
+        createdAt = Value(createdAt);
+  static Insertable<TagRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TagsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return TagsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestionTagsTable extends QuestionTags
+    with TableInfo<$QuestionTagsTable, QuestionTagRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionTagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
+  @override
+  late final GeneratedColumn<String> tagId = GeneratedColumn<String>(
+      'tag_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [questionId, tagId, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_tags';
+  @override
+  VerificationContext validateIntegrity(Insertable<QuestionTagRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('tag_id')) {
+      context.handle(
+          _tagIdMeta, tagId.isAcceptableOrUnknown(data['tag_id']!, _tagIdMeta));
+    } else if (isInserting) {
+      context.missing(_tagIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {questionId, tagId};
+  @override
+  QuestionTagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionTagRow(
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id'])!,
+      tagId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tag_id'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $QuestionTagsTable createAlias(String alias) {
+    return $QuestionTagsTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionTagRow extends DataClass implements Insertable<QuestionTagRow> {
+  final String questionId;
+  final String tagId;
+  final DateTime createdAt;
+  const QuestionTagRow(
+      {required this.questionId, required this.tagId, required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['question_id'] = Variable<String>(questionId);
+    map['tag_id'] = Variable<String>(tagId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  QuestionTagsCompanion toCompanion(bool nullToAbsent) {
+    return QuestionTagsCompanion(
+      questionId: Value(questionId),
+      tagId: Value(tagId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory QuestionTagRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionTagRow(
+      questionId: serializer.fromJson<String>(json['questionId']),
+      tagId: serializer.fromJson<String>(json['tagId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'questionId': serializer.toJson<String>(questionId),
+      'tagId': serializer.toJson<String>(tagId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  QuestionTagRow copyWith(
+          {String? questionId, String? tagId, DateTime? createdAt}) =>
+      QuestionTagRow(
+        questionId: questionId ?? this.questionId,
+        tagId: tagId ?? this.tagId,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  QuestionTagRow copyWithCompanion(QuestionTagsCompanion data) {
+    return QuestionTagRow(
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      tagId: data.tagId.present ? data.tagId.value : this.tagId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionTagRow(')
+          ..write('questionId: $questionId, ')
+          ..write('tagId: $tagId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(questionId, tagId, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionTagRow &&
+          other.questionId == this.questionId &&
+          other.tagId == this.tagId &&
+          other.createdAt == this.createdAt);
+}
+
+class QuestionTagsCompanion extends UpdateCompanion<QuestionTagRow> {
+  final Value<String> questionId;
+  final Value<String> tagId;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const QuestionTagsCompanion({
+    this.questionId = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionTagsCompanion.insert({
+    required String questionId,
+    required String tagId,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : questionId = Value(questionId),
+        tagId = Value(tagId),
+        createdAt = Value(createdAt);
+  static Insertable<QuestionTagRow> custom({
+    Expression<String>? questionId,
+    Expression<String>? tagId,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (questionId != null) 'question_id': questionId,
+      if (tagId != null) 'tag_id': tagId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionTagsCompanion copyWith(
+      {Value<String>? questionId,
+      Value<String>? tagId,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return QuestionTagsCompanion(
+      questionId: questionId ?? this.questionId,
+      tagId: tagId ?? this.tagId,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (tagId.present) {
+      map['tag_id'] = Variable<String>(tagId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionTagsCompanion(')
+          ..write('questionId: $questionId, ')
+          ..write('tagId: $tagId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestionKnowledgePointsTable extends QuestionKnowledgePoints
+    with TableInfo<$QuestionKnowledgePointsTable, QuestionKnowledgePointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionKnowledgePointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+      'role', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('primary'));
+  static const VerificationMeta _confidenceMeta =
+      const VerificationMeta('confidence');
+  @override
+  late final GeneratedColumn<double> confidence = GeneratedColumn<double>(
+      'confidence', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('analysis'));
+  static const VerificationMeta _lockedMeta = const VerificationMeta('locked');
+  @override
+  late final GeneratedColumn<bool> locked = GeneratedColumn<bool>(
+      'locked', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("locked" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _analysisVersionMeta =
+      const VerificationMeta('analysisVersion');
+  @override
+  late final GeneratedColumn<int> analysisVersion = GeneratedColumn<int>(
+      'analysis_version', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        questionId,
+        knowledgePointId,
+        role,
+        confidence,
+        source,
+        locked,
+        analysisVersion,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_knowledge_points';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<QuestionKnowledgePointRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+          _roleMeta, role.isAcceptableOrUnknown(data['role']!, _roleMeta));
+    }
+    if (data.containsKey('confidence')) {
+      context.handle(
+          _confidenceMeta,
+          confidence.isAcceptableOrUnknown(
+              data['confidence']!, _confidenceMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('locked')) {
+      context.handle(_lockedMeta,
+          locked.isAcceptableOrUnknown(data['locked']!, _lockedMeta));
+    }
+    if (data.containsKey('analysis_version')) {
+      context.handle(
+          _analysisVersionMeta,
+          analysisVersion.isAcceptableOrUnknown(
+              data['analysis_version']!, _analysisVersionMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {questionId, knowledgePointId, role};
+  @override
+  QuestionKnowledgePointRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionKnowledgePointRow(
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id'])!,
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      role: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
+      confidence: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}confidence'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      locked: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}locked'])!,
+      analysisVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}analysis_version'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $QuestionKnowledgePointsTable createAlias(String alias) {
+    return $QuestionKnowledgePointsTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionKnowledgePointRow extends DataClass
+    implements Insertable<QuestionKnowledgePointRow> {
+  final String questionId;
+  final String knowledgePointId;
+  final String role;
+  final double confidence;
+  final String source;
+  final bool locked;
+  final int analysisVersion;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const QuestionKnowledgePointRow(
+      {required this.questionId,
+      required this.knowledgePointId,
+      required this.role,
+      required this.confidence,
+      required this.source,
+      required this.locked,
+      required this.analysisVersion,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['question_id'] = Variable<String>(questionId);
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    map['role'] = Variable<String>(role);
+    map['confidence'] = Variable<double>(confidence);
+    map['source'] = Variable<String>(source);
+    map['locked'] = Variable<bool>(locked);
+    map['analysis_version'] = Variable<int>(analysisVersion);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  QuestionKnowledgePointsCompanion toCompanion(bool nullToAbsent) {
+    return QuestionKnowledgePointsCompanion(
+      questionId: Value(questionId),
+      knowledgePointId: Value(knowledgePointId),
+      role: Value(role),
+      confidence: Value(confidence),
+      source: Value(source),
+      locked: Value(locked),
+      analysisVersion: Value(analysisVersion),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory QuestionKnowledgePointRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionKnowledgePointRow(
+      questionId: serializer.fromJson<String>(json['questionId']),
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      role: serializer.fromJson<String>(json['role']),
+      confidence: serializer.fromJson<double>(json['confidence']),
+      source: serializer.fromJson<String>(json['source']),
+      locked: serializer.fromJson<bool>(json['locked']),
+      analysisVersion: serializer.fromJson<int>(json['analysisVersion']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'questionId': serializer.toJson<String>(questionId),
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'role': serializer.toJson<String>(role),
+      'confidence': serializer.toJson<double>(confidence),
+      'source': serializer.toJson<String>(source),
+      'locked': serializer.toJson<bool>(locked),
+      'analysisVersion': serializer.toJson<int>(analysisVersion),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  QuestionKnowledgePointRow copyWith(
+          {String? questionId,
+          String? knowledgePointId,
+          String? role,
+          double? confidence,
+          String? source,
+          bool? locked,
+          int? analysisVersion,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      QuestionKnowledgePointRow(
+        questionId: questionId ?? this.questionId,
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        role: role ?? this.role,
+        confidence: confidence ?? this.confidence,
+        source: source ?? this.source,
+        locked: locked ?? this.locked,
+        analysisVersion: analysisVersion ?? this.analysisVersion,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  QuestionKnowledgePointRow copyWithCompanion(
+      QuestionKnowledgePointsCompanion data) {
+    return QuestionKnowledgePointRow(
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      role: data.role.present ? data.role.value : this.role,
+      confidence:
+          data.confidence.present ? data.confidence.value : this.confidence,
+      source: data.source.present ? data.source.value : this.source,
+      locked: data.locked.present ? data.locked.value : this.locked,
+      analysisVersion: data.analysisVersion.present
+          ? data.analysisVersion.value
+          : this.analysisVersion,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionKnowledgePointRow(')
+          ..write('questionId: $questionId, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('role: $role, ')
+          ..write('confidence: $confidence, ')
+          ..write('source: $source, ')
+          ..write('locked: $locked, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(questionId, knowledgePointId, role,
+      confidence, source, locked, analysisVersion, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionKnowledgePointRow &&
+          other.questionId == this.questionId &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.role == this.role &&
+          other.confidence == this.confidence &&
+          other.source == this.source &&
+          other.locked == this.locked &&
+          other.analysisVersion == this.analysisVersion &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class QuestionKnowledgePointsCompanion
+    extends UpdateCompanion<QuestionKnowledgePointRow> {
+  final Value<String> questionId;
+  final Value<String> knowledgePointId;
+  final Value<String> role;
+  final Value<double> confidence;
+  final Value<String> source;
+  final Value<bool> locked;
+  final Value<int> analysisVersion;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const QuestionKnowledgePointsCompanion({
+    this.questionId = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.role = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.source = const Value.absent(),
+    this.locked = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionKnowledgePointsCompanion.insert({
+    required String questionId,
+    required String knowledgePointId,
+    this.role = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.source = const Value.absent(),
+    this.locked = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : questionId = Value(questionId),
+        knowledgePointId = Value(knowledgePointId),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<QuestionKnowledgePointRow> custom({
+    Expression<String>? questionId,
+    Expression<String>? knowledgePointId,
+    Expression<String>? role,
+    Expression<double>? confidence,
+    Expression<String>? source,
+    Expression<bool>? locked,
+    Expression<int>? analysisVersion,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (questionId != null) 'question_id': questionId,
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (role != null) 'role': role,
+      if (confidence != null) 'confidence': confidence,
+      if (source != null) 'source': source,
+      if (locked != null) 'locked': locked,
+      if (analysisVersion != null) 'analysis_version': analysisVersion,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionKnowledgePointsCompanion copyWith(
+      {Value<String>? questionId,
+      Value<String>? knowledgePointId,
+      Value<String>? role,
+      Value<double>? confidence,
+      Value<String>? source,
+      Value<bool>? locked,
+      Value<int>? analysisVersion,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return QuestionKnowledgePointsCompanion(
+      questionId: questionId ?? this.questionId,
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      role: role ?? this.role,
+      confidence: confidence ?? this.confidence,
+      source: source ?? this.source,
+      locked: locked ?? this.locked,
+      analysisVersion: analysisVersion ?? this.analysisVersion,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (confidence.present) {
+      map['confidence'] = Variable<double>(confidence.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (locked.present) {
+      map['locked'] = Variable<bool>(locked.value);
+    }
+    if (analysisVersion.present) {
+      map['analysis_version'] = Variable<int>(analysisVersion.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionKnowledgePointsCompanion(')
+          ..write('questionId: $questionId, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('role: $role, ')
+          ..write('confidence: $confidence, ')
+          ..write('source: $source, ')
+          ..write('locked: $locked, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestionPartsTable extends QuestionParts
+    with TableInfo<$QuestionPartsTable, QuestionPartRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionPartsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _partNoMeta = const VerificationMeta('partNo');
+  @override
+  late final GeneratedColumn<int> partNo = GeneratedColumn<int>(
+      'part_no', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+      'label', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _stemMeta = const VerificationMeta('stem');
+  @override
+  late final GeneratedColumn<String> stem = GeneratedColumn<String>(
+      'stem', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _answerMeta = const VerificationMeta('answer');
+  @override
+  late final GeneratedColumn<String> answer = GeneratedColumn<String>(
+      'answer', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<double> score = GeneratedColumn<double>(
+      'score', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        questionId,
+        partNo,
+        label,
+        stem,
+        answer,
+        score,
+        sortOrder,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_parts';
+  @override
+  VerificationContext validateIntegrity(Insertable<QuestionPartRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('part_no')) {
+      context.handle(_partNoMeta,
+          partNo.isAcceptableOrUnknown(data['part_no']!, _partNoMeta));
+    } else if (isInserting) {
+      context.missing(_partNoMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+          _labelMeta, label.isAcceptableOrUnknown(data['label']!, _labelMeta));
+    }
+    if (data.containsKey('stem')) {
+      context.handle(
+          _stemMeta, stem.isAcceptableOrUnknown(data['stem']!, _stemMeta));
+    } else if (isInserting) {
+      context.missing(_stemMeta);
+    }
+    if (data.containsKey('answer')) {
+      context.handle(_answerMeta,
+          answer.isAcceptableOrUnknown(data['answer']!, _answerMeta));
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+          _scoreMeta, score.isAcceptableOrUnknown(data['score']!, _scoreMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuestionPartRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionPartRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id'])!,
+      partNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}part_no'])!,
+      label: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}label'])!,
+      stem: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}stem'])!,
+      answer: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}answer'])!,
+      score: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}score']),
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $QuestionPartsTable createAlias(String alias) {
+    return $QuestionPartsTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionPartRow extends DataClass implements Insertable<QuestionPartRow> {
+  final String id;
+  final String questionId;
+  final int partNo;
+  final String label;
+  final String stem;
+  final String answer;
+  final double? score;
+  final int sortOrder;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const QuestionPartRow(
+      {required this.id,
+      required this.questionId,
+      required this.partNo,
+      required this.label,
+      required this.stem,
+      required this.answer,
+      this.score,
+      required this.sortOrder,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['question_id'] = Variable<String>(questionId);
+    map['part_no'] = Variable<int>(partNo);
+    map['label'] = Variable<String>(label);
+    map['stem'] = Variable<String>(stem);
+    map['answer'] = Variable<String>(answer);
+    if (!nullToAbsent || score != null) {
+      map['score'] = Variable<double>(score);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  QuestionPartsCompanion toCompanion(bool nullToAbsent) {
+    return QuestionPartsCompanion(
+      id: Value(id),
+      questionId: Value(questionId),
+      partNo: Value(partNo),
+      label: Value(label),
+      stem: Value(stem),
+      answer: Value(answer),
+      score:
+          score == null && nullToAbsent ? const Value.absent() : Value(score),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory QuestionPartRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionPartRow(
+      id: serializer.fromJson<String>(json['id']),
+      questionId: serializer.fromJson<String>(json['questionId']),
+      partNo: serializer.fromJson<int>(json['partNo']),
+      label: serializer.fromJson<String>(json['label']),
+      stem: serializer.fromJson<String>(json['stem']),
+      answer: serializer.fromJson<String>(json['answer']),
+      score: serializer.fromJson<double?>(json['score']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'questionId': serializer.toJson<String>(questionId),
+      'partNo': serializer.toJson<int>(partNo),
+      'label': serializer.toJson<String>(label),
+      'stem': serializer.toJson<String>(stem),
+      'answer': serializer.toJson<String>(answer),
+      'score': serializer.toJson<double?>(score),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  QuestionPartRow copyWith(
+          {String? id,
+          String? questionId,
+          int? partNo,
+          String? label,
+          String? stem,
+          String? answer,
+          Value<double?> score = const Value.absent(),
+          int? sortOrder,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      QuestionPartRow(
+        id: id ?? this.id,
+        questionId: questionId ?? this.questionId,
+        partNo: partNo ?? this.partNo,
+        label: label ?? this.label,
+        stem: stem ?? this.stem,
+        answer: answer ?? this.answer,
+        score: score.present ? score.value : this.score,
+        sortOrder: sortOrder ?? this.sortOrder,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  QuestionPartRow copyWithCompanion(QuestionPartsCompanion data) {
+    return QuestionPartRow(
+      id: data.id.present ? data.id.value : this.id,
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      partNo: data.partNo.present ? data.partNo.value : this.partNo,
+      label: data.label.present ? data.label.value : this.label,
+      stem: data.stem.present ? data.stem.value : this.stem,
+      answer: data.answer.present ? data.answer.value : this.answer,
+      score: data.score.present ? data.score.value : this.score,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionPartRow(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('partNo: $partNo, ')
+          ..write('label: $label, ')
+          ..write('stem: $stem, ')
+          ..write('answer: $answer, ')
+          ..write('score: $score, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, questionId, partNo, label, stem, answer,
+      score, sortOrder, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionPartRow &&
+          other.id == this.id &&
+          other.questionId == this.questionId &&
+          other.partNo == this.partNo &&
+          other.label == this.label &&
+          other.stem == this.stem &&
+          other.answer == this.answer &&
+          other.score == this.score &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class QuestionPartsCompanion extends UpdateCompanion<QuestionPartRow> {
+  final Value<String> id;
+  final Value<String> questionId;
+  final Value<int> partNo;
+  final Value<String> label;
+  final Value<String> stem;
+  final Value<String> answer;
+  final Value<double?> score;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const QuestionPartsCompanion({
+    this.id = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.partNo = const Value.absent(),
+    this.label = const Value.absent(),
+    this.stem = const Value.absent(),
+    this.answer = const Value.absent(),
+    this.score = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionPartsCompanion.insert({
+    required String id,
+    required String questionId,
+    required int partNo,
+    this.label = const Value.absent(),
+    required String stem,
+    this.answer = const Value.absent(),
+    this.score = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        questionId = Value(questionId),
+        partNo = Value(partNo),
+        stem = Value(stem),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<QuestionPartRow> custom({
+    Expression<String>? id,
+    Expression<String>? questionId,
+    Expression<int>? partNo,
+    Expression<String>? label,
+    Expression<String>? stem,
+    Expression<String>? answer,
+    Expression<double>? score,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (questionId != null) 'question_id': questionId,
+      if (partNo != null) 'part_no': partNo,
+      if (label != null) 'label': label,
+      if (stem != null) 'stem': stem,
+      if (answer != null) 'answer': answer,
+      if (score != null) 'score': score,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionPartsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? questionId,
+      Value<int>? partNo,
+      Value<String>? label,
+      Value<String>? stem,
+      Value<String>? answer,
+      Value<double?>? score,
+      Value<int>? sortOrder,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return QuestionPartsCompanion(
+      id: id ?? this.id,
+      questionId: questionId ?? this.questionId,
+      partNo: partNo ?? this.partNo,
+      label: label ?? this.label,
+      stem: stem ?? this.stem,
+      answer: answer ?? this.answer,
+      score: score ?? this.score,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (partNo.present) {
+      map['part_no'] = Variable<int>(partNo.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (stem.present) {
+      map['stem'] = Variable<String>(stem.value);
+    }
+    if (answer.present) {
+      map['answer'] = Variable<String>(answer.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<double>(score.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionPartsCompanion(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('partNo: $partNo, ')
+          ..write('label: $label, ')
+          ..write('stem: $stem, ')
+          ..write('answer: $answer, ')
+          ..write('score: $score, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestionPartKnowledgePointsTable extends QuestionPartKnowledgePoints
+    with
+        TableInfo<$QuestionPartKnowledgePointsTable,
+            QuestionPartKnowledgePointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionPartKnowledgePointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _questionPartIdMeta =
+      const VerificationMeta('questionPartId');
+  @override
+  late final GeneratedColumn<String> questionPartId = GeneratedColumn<String>(
+      'question_part_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+      'role', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('primary'));
+  static const VerificationMeta _confidenceMeta =
+      const VerificationMeta('confidence');
+  @override
+  late final GeneratedColumn<double> confidence = GeneratedColumn<double>(
+      'confidence', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('analysis'));
+  static const VerificationMeta _lockedMeta = const VerificationMeta('locked');
+  @override
+  late final GeneratedColumn<bool> locked = GeneratedColumn<bool>(
+      'locked', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("locked" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        questionPartId,
+        knowledgePointId,
+        role,
+        confidence,
+        source,
+        locked,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_part_knowledge_points';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<QuestionPartKnowledgePointRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('question_part_id')) {
+      context.handle(
+          _questionPartIdMeta,
+          questionPartId.isAcceptableOrUnknown(
+              data['question_part_id']!, _questionPartIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionPartIdMeta);
+    }
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+          _roleMeta, role.isAcceptableOrUnknown(data['role']!, _roleMeta));
+    }
+    if (data.containsKey('confidence')) {
+      context.handle(
+          _confidenceMeta,
+          confidence.isAcceptableOrUnknown(
+              data['confidence']!, _confidenceMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('locked')) {
+      context.handle(_lockedMeta,
+          locked.isAcceptableOrUnknown(data['locked']!, _lockedMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey =>
+      {questionPartId, knowledgePointId, role};
+  @override
+  QuestionPartKnowledgePointRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionPartKnowledgePointRow(
+      questionPartId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}question_part_id'])!,
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      role: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
+      confidence: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}confidence'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      locked: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}locked'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $QuestionPartKnowledgePointsTable createAlias(String alias) {
+    return $QuestionPartKnowledgePointsTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionPartKnowledgePointRow extends DataClass
+    implements Insertable<QuestionPartKnowledgePointRow> {
+  final String questionPartId;
+  final String knowledgePointId;
+  final String role;
+  final double confidence;
+  final String source;
+  final bool locked;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const QuestionPartKnowledgePointRow(
+      {required this.questionPartId,
+      required this.knowledgePointId,
+      required this.role,
+      required this.confidence,
+      required this.source,
+      required this.locked,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['question_part_id'] = Variable<String>(questionPartId);
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    map['role'] = Variable<String>(role);
+    map['confidence'] = Variable<double>(confidence);
+    map['source'] = Variable<String>(source);
+    map['locked'] = Variable<bool>(locked);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  QuestionPartKnowledgePointsCompanion toCompanion(bool nullToAbsent) {
+    return QuestionPartKnowledgePointsCompanion(
+      questionPartId: Value(questionPartId),
+      knowledgePointId: Value(knowledgePointId),
+      role: Value(role),
+      confidence: Value(confidence),
+      source: Value(source),
+      locked: Value(locked),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory QuestionPartKnowledgePointRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionPartKnowledgePointRow(
+      questionPartId: serializer.fromJson<String>(json['questionPartId']),
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      role: serializer.fromJson<String>(json['role']),
+      confidence: serializer.fromJson<double>(json['confidence']),
+      source: serializer.fromJson<String>(json['source']),
+      locked: serializer.fromJson<bool>(json['locked']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'questionPartId': serializer.toJson<String>(questionPartId),
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'role': serializer.toJson<String>(role),
+      'confidence': serializer.toJson<double>(confidence),
+      'source': serializer.toJson<String>(source),
+      'locked': serializer.toJson<bool>(locked),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  QuestionPartKnowledgePointRow copyWith(
+          {String? questionPartId,
+          String? knowledgePointId,
+          String? role,
+          double? confidence,
+          String? source,
+          bool? locked,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      QuestionPartKnowledgePointRow(
+        questionPartId: questionPartId ?? this.questionPartId,
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        role: role ?? this.role,
+        confidence: confidence ?? this.confidence,
+        source: source ?? this.source,
+        locked: locked ?? this.locked,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  QuestionPartKnowledgePointRow copyWithCompanion(
+      QuestionPartKnowledgePointsCompanion data) {
+    return QuestionPartKnowledgePointRow(
+      questionPartId: data.questionPartId.present
+          ? data.questionPartId.value
+          : this.questionPartId,
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      role: data.role.present ? data.role.value : this.role,
+      confidence:
+          data.confidence.present ? data.confidence.value : this.confidence,
+      source: data.source.present ? data.source.value : this.source,
+      locked: data.locked.present ? data.locked.value : this.locked,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionPartKnowledgePointRow(')
+          ..write('questionPartId: $questionPartId, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('role: $role, ')
+          ..write('confidence: $confidence, ')
+          ..write('source: $source, ')
+          ..write('locked: $locked, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(questionPartId, knowledgePointId, role,
+      confidence, source, locked, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionPartKnowledgePointRow &&
+          other.questionPartId == this.questionPartId &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.role == this.role &&
+          other.confidence == this.confidence &&
+          other.source == this.source &&
+          other.locked == this.locked &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class QuestionPartKnowledgePointsCompanion
+    extends UpdateCompanion<QuestionPartKnowledgePointRow> {
+  final Value<String> questionPartId;
+  final Value<String> knowledgePointId;
+  final Value<String> role;
+  final Value<double> confidence;
+  final Value<String> source;
+  final Value<bool> locked;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const QuestionPartKnowledgePointsCompanion({
+    this.questionPartId = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.role = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.source = const Value.absent(),
+    this.locked = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionPartKnowledgePointsCompanion.insert({
+    required String questionPartId,
+    required String knowledgePointId,
+    this.role = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.source = const Value.absent(),
+    this.locked = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : questionPartId = Value(questionPartId),
+        knowledgePointId = Value(knowledgePointId),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<QuestionPartKnowledgePointRow> custom({
+    Expression<String>? questionPartId,
+    Expression<String>? knowledgePointId,
+    Expression<String>? role,
+    Expression<double>? confidence,
+    Expression<String>? source,
+    Expression<bool>? locked,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (questionPartId != null) 'question_part_id': questionPartId,
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (role != null) 'role': role,
+      if (confidence != null) 'confidence': confidence,
+      if (source != null) 'source': source,
+      if (locked != null) 'locked': locked,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionPartKnowledgePointsCompanion copyWith(
+      {Value<String>? questionPartId,
+      Value<String>? knowledgePointId,
+      Value<String>? role,
+      Value<double>? confidence,
+      Value<String>? source,
+      Value<bool>? locked,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return QuestionPartKnowledgePointsCompanion(
+      questionPartId: questionPartId ?? this.questionPartId,
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      role: role ?? this.role,
+      confidence: confidence ?? this.confidence,
+      source: source ?? this.source,
+      locked: locked ?? this.locked,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (questionPartId.present) {
+      map['question_part_id'] = Variable<String>(questionPartId.value);
+    }
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (confidence.present) {
+      map['confidence'] = Variable<double>(confidence.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (locked.present) {
+      map['locked'] = Variable<bool>(locked.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionPartKnowledgePointsCompanion(')
+          ..write('questionPartId: $questionPartId, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('role: $role, ')
+          ..write('confidence: $confidence, ')
+          ..write('source: $source, ')
+          ..write('locked: $locked, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StimulusMaterialsTable extends StimulusMaterials
+    with TableInfo<$StimulusMaterialsTable, StimulusMaterialRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StimulusMaterialsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialTypeMeta =
+      const VerificationMeta('materialType');
+  @override
+  late final GeneratedColumn<String> materialType = GeneratedColumn<String>(
+      'material_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('text'));
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+      'title', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _languageMeta =
+      const VerificationMeta('language');
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+      'language', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('zh'));
+  static const VerificationMeta _ocrTextMeta =
+      const VerificationMeta('ocrText');
+  @override
+  late final GeneratedColumn<String> ocrText = GeneratedColumn<String>(
+      'ocr_text', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _ocrStatusMeta =
+      const VerificationMeta('ocrStatus');
+  @override
+  late final GeneratedColumn<String> ocrStatus = GeneratedColumn<String>(
+      'ocr_status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('done'));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('capture'));
+  static const VerificationMeta _stageMeta = const VerificationMeta('stage');
+  @override
+  late final GeneratedColumn<String> stage = GeneratedColumn<String>(
+      'stage', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _gradeMeta = const VerificationMeta('grade');
+  @override
+  late final GeneratedColumn<int> grade = GeneratedColumn<int>(
+      'grade', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _semesterMeta =
+      const VerificationMeta('semester');
+  @override
+  late final GeneratedColumn<String> semester = GeneratedColumn<String>(
+      'semester', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _schoolYearMeta =
+      const VerificationMeta('schoolYear');
+  @override
+  late final GeneratedColumn<String> schoolYear = GeneratedColumn<String>(
+      'school_year', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _fingerprintMeta =
+      const VerificationMeta('fingerprint');
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+      'fingerprint', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        subjectId,
+        materialType,
+        title,
+        language,
+        ocrText,
+        ocrStatus,
+        source,
+        stage,
+        grade,
+        semester,
+        schoolYear,
+        fingerprint,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stimulus_materials';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<StimulusMaterialRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('material_type')) {
+      context.handle(
+          _materialTypeMeta,
+          materialType.isAcceptableOrUnknown(
+              data['material_type']!, _materialTypeMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+    }
+    if (data.containsKey('language')) {
+      context.handle(_languageMeta,
+          language.isAcceptableOrUnknown(data['language']!, _languageMeta));
+    }
+    if (data.containsKey('ocr_text')) {
+      context.handle(_ocrTextMeta,
+          ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta));
+    }
+    if (data.containsKey('ocr_status')) {
+      context.handle(_ocrStatusMeta,
+          ocrStatus.isAcceptableOrUnknown(data['ocr_status']!, _ocrStatusMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('stage')) {
+      context.handle(
+          _stageMeta, stage.isAcceptableOrUnknown(data['stage']!, _stageMeta));
+    }
+    if (data.containsKey('grade')) {
+      context.handle(
+          _gradeMeta, grade.isAcceptableOrUnknown(data['grade']!, _gradeMeta));
+    }
+    if (data.containsKey('semester')) {
+      context.handle(_semesterMeta,
+          semester.isAcceptableOrUnknown(data['semester']!, _semesterMeta));
+    }
+    if (data.containsKey('school_year')) {
+      context.handle(
+          _schoolYearMeta,
+          schoolYear.isAcceptableOrUnknown(
+              data['school_year']!, _schoolYearMeta));
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+          _fingerprintMeta,
+          fingerprint.isAcceptableOrUnknown(
+              data['fingerprint']!, _fingerprintMeta));
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StimulusMaterialRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StimulusMaterialRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      materialType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_type'])!,
+      title: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      language: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}language'])!,
+      ocrText: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ocr_text'])!,
+      ocrStatus: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ocr_status'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      stage: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}stage']),
+      grade: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}grade']),
+      semester: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}semester']),
+      schoolYear: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}school_year']),
+      fingerprint: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}fingerprint'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $StimulusMaterialsTable createAlias(String alias) {
+    return $StimulusMaterialsTable(attachedDatabase, alias);
+  }
+}
+
+class StimulusMaterialRow extends DataClass
+    implements Insertable<StimulusMaterialRow> {
+  final String id;
+  final String subjectId;
+  final String materialType;
+  final String title;
+  final String language;
+  final String ocrText;
+  final String ocrStatus;
+  final String source;
+  final String? stage;
+  final int? grade;
+  final String? semester;
+  final String? schoolYear;
+  final String fingerprint;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const StimulusMaterialRow(
+      {required this.id,
+      required this.subjectId,
+      required this.materialType,
+      required this.title,
+      required this.language,
+      required this.ocrText,
+      required this.ocrStatus,
+      required this.source,
+      this.stage,
+      this.grade,
+      this.semester,
+      this.schoolYear,
+      required this.fingerprint,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['subject_id'] = Variable<String>(subjectId);
+    map['material_type'] = Variable<String>(materialType);
+    map['title'] = Variable<String>(title);
+    map['language'] = Variable<String>(language);
+    map['ocr_text'] = Variable<String>(ocrText);
+    map['ocr_status'] = Variable<String>(ocrStatus);
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || stage != null) {
+      map['stage'] = Variable<String>(stage);
+    }
+    if (!nullToAbsent || grade != null) {
+      map['grade'] = Variable<int>(grade);
+    }
+    if (!nullToAbsent || semester != null) {
+      map['semester'] = Variable<String>(semester);
+    }
+    if (!nullToAbsent || schoolYear != null) {
+      map['school_year'] = Variable<String>(schoolYear);
+    }
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  StimulusMaterialsCompanion toCompanion(bool nullToAbsent) {
+    return StimulusMaterialsCompanion(
+      id: Value(id),
+      subjectId: Value(subjectId),
+      materialType: Value(materialType),
+      title: Value(title),
+      language: Value(language),
+      ocrText: Value(ocrText),
+      ocrStatus: Value(ocrStatus),
+      source: Value(source),
+      stage:
+          stage == null && nullToAbsent ? const Value.absent() : Value(stage),
+      grade:
+          grade == null && nullToAbsent ? const Value.absent() : Value(grade),
+      semester: semester == null && nullToAbsent
+          ? const Value.absent()
+          : Value(semester),
+      schoolYear: schoolYear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(schoolYear),
+      fingerprint: Value(fingerprint),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory StimulusMaterialRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StimulusMaterialRow(
+      id: serializer.fromJson<String>(json['id']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      materialType: serializer.fromJson<String>(json['materialType']),
+      title: serializer.fromJson<String>(json['title']),
+      language: serializer.fromJson<String>(json['language']),
+      ocrText: serializer.fromJson<String>(json['ocrText']),
+      ocrStatus: serializer.fromJson<String>(json['ocrStatus']),
+      source: serializer.fromJson<String>(json['source']),
+      stage: serializer.fromJson<String?>(json['stage']),
+      grade: serializer.fromJson<int?>(json['grade']),
+      semester: serializer.fromJson<String?>(json['semester']),
+      schoolYear: serializer.fromJson<String?>(json['schoolYear']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'materialType': serializer.toJson<String>(materialType),
+      'title': serializer.toJson<String>(title),
+      'language': serializer.toJson<String>(language),
+      'ocrText': serializer.toJson<String>(ocrText),
+      'ocrStatus': serializer.toJson<String>(ocrStatus),
+      'source': serializer.toJson<String>(source),
+      'stage': serializer.toJson<String?>(stage),
+      'grade': serializer.toJson<int?>(grade),
+      'semester': serializer.toJson<String?>(semester),
+      'schoolYear': serializer.toJson<String?>(schoolYear),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  StimulusMaterialRow copyWith(
+          {String? id,
+          String? subjectId,
+          String? materialType,
+          String? title,
+          String? language,
+          String? ocrText,
+          String? ocrStatus,
+          String? source,
+          Value<String?> stage = const Value.absent(),
+          Value<int?> grade = const Value.absent(),
+          Value<String?> semester = const Value.absent(),
+          Value<String?> schoolYear = const Value.absent(),
+          String? fingerprint,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      StimulusMaterialRow(
+        id: id ?? this.id,
+        subjectId: subjectId ?? this.subjectId,
+        materialType: materialType ?? this.materialType,
+        title: title ?? this.title,
+        language: language ?? this.language,
+        ocrText: ocrText ?? this.ocrText,
+        ocrStatus: ocrStatus ?? this.ocrStatus,
+        source: source ?? this.source,
+        stage: stage.present ? stage.value : this.stage,
+        grade: grade.present ? grade.value : this.grade,
+        semester: semester.present ? semester.value : this.semester,
+        schoolYear: schoolYear.present ? schoolYear.value : this.schoolYear,
+        fingerprint: fingerprint ?? this.fingerprint,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  StimulusMaterialRow copyWithCompanion(StimulusMaterialsCompanion data) {
+    return StimulusMaterialRow(
+      id: data.id.present ? data.id.value : this.id,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      materialType: data.materialType.present
+          ? data.materialType.value
+          : this.materialType,
+      title: data.title.present ? data.title.value : this.title,
+      language: data.language.present ? data.language.value : this.language,
+      ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      ocrStatus: data.ocrStatus.present ? data.ocrStatus.value : this.ocrStatus,
+      source: data.source.present ? data.source.value : this.source,
+      stage: data.stage.present ? data.stage.value : this.stage,
+      grade: data.grade.present ? data.grade.value : this.grade,
+      semester: data.semester.present ? data.semester.value : this.semester,
+      schoolYear:
+          data.schoolYear.present ? data.schoolYear.value : this.schoolYear,
+      fingerprint:
+          data.fingerprint.present ? data.fingerprint.value : this.fingerprint,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StimulusMaterialRow(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('materialType: $materialType, ')
+          ..write('title: $title, ')
+          ..write('language: $language, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('ocrStatus: $ocrStatus, ')
+          ..write('source: $source, ')
+          ..write('stage: $stage, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('schoolYear: $schoolYear, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      subjectId,
+      materialType,
+      title,
+      language,
+      ocrText,
+      ocrStatus,
+      source,
+      stage,
+      grade,
+      semester,
+      schoolYear,
+      fingerprint,
+      createdAt,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StimulusMaterialRow &&
+          other.id == this.id &&
+          other.subjectId == this.subjectId &&
+          other.materialType == this.materialType &&
+          other.title == this.title &&
+          other.language == this.language &&
+          other.ocrText == this.ocrText &&
+          other.ocrStatus == this.ocrStatus &&
+          other.source == this.source &&
+          other.stage == this.stage &&
+          other.grade == this.grade &&
+          other.semester == this.semester &&
+          other.schoolYear == this.schoolYear &&
+          other.fingerprint == this.fingerprint &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class StimulusMaterialsCompanion extends UpdateCompanion<StimulusMaterialRow> {
+  final Value<String> id;
+  final Value<String> subjectId;
+  final Value<String> materialType;
+  final Value<String> title;
+  final Value<String> language;
+  final Value<String> ocrText;
+  final Value<String> ocrStatus;
+  final Value<String> source;
+  final Value<String?> stage;
+  final Value<int?> grade;
+  final Value<String?> semester;
+  final Value<String?> schoolYear;
+  final Value<String> fingerprint;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const StimulusMaterialsCompanion({
+    this.id = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.materialType = const Value.absent(),
+    this.title = const Value.absent(),
+    this.language = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.ocrStatus = const Value.absent(),
+    this.source = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.semester = const Value.absent(),
+    this.schoolYear = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StimulusMaterialsCompanion.insert({
+    required String id,
+    required String subjectId,
+    this.materialType = const Value.absent(),
+    this.title = const Value.absent(),
+    this.language = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.ocrStatus = const Value.absent(),
+    this.source = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.semester = const Value.absent(),
+    this.schoolYear = const Value.absent(),
+    required String fingerprint,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        subjectId = Value(subjectId),
+        fingerprint = Value(fingerprint),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<StimulusMaterialRow> custom({
+    Expression<String>? id,
+    Expression<String>? subjectId,
+    Expression<String>? materialType,
+    Expression<String>? title,
+    Expression<String>? language,
+    Expression<String>? ocrText,
+    Expression<String>? ocrStatus,
+    Expression<String>? source,
+    Expression<String>? stage,
+    Expression<int>? grade,
+    Expression<String>? semester,
+    Expression<String>? schoolYear,
+    Expression<String>? fingerprint,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (materialType != null) 'material_type': materialType,
+      if (title != null) 'title': title,
+      if (language != null) 'language': language,
+      if (ocrText != null) 'ocr_text': ocrText,
+      if (ocrStatus != null) 'ocr_status': ocrStatus,
+      if (source != null) 'source': source,
+      if (stage != null) 'stage': stage,
+      if (grade != null) 'grade': grade,
+      if (semester != null) 'semester': semester,
+      if (schoolYear != null) 'school_year': schoolYear,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StimulusMaterialsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? subjectId,
+      Value<String>? materialType,
+      Value<String>? title,
+      Value<String>? language,
+      Value<String>? ocrText,
+      Value<String>? ocrStatus,
+      Value<String>? source,
+      Value<String?>? stage,
+      Value<int?>? grade,
+      Value<String?>? semester,
+      Value<String?>? schoolYear,
+      Value<String>? fingerprint,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return StimulusMaterialsCompanion(
+      id: id ?? this.id,
+      subjectId: subjectId ?? this.subjectId,
+      materialType: materialType ?? this.materialType,
+      title: title ?? this.title,
+      language: language ?? this.language,
+      ocrText: ocrText ?? this.ocrText,
+      ocrStatus: ocrStatus ?? this.ocrStatus,
+      source: source ?? this.source,
+      stage: stage ?? this.stage,
+      grade: grade ?? this.grade,
+      semester: semester ?? this.semester,
+      schoolYear: schoolYear ?? this.schoolYear,
+      fingerprint: fingerprint ?? this.fingerprint,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (materialType.present) {
+      map['material_type'] = Variable<String>(materialType.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (ocrText.present) {
+      map['ocr_text'] = Variable<String>(ocrText.value);
+    }
+    if (ocrStatus.present) {
+      map['ocr_status'] = Variable<String>(ocrStatus.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (stage.present) {
+      map['stage'] = Variable<String>(stage.value);
+    }
+    if (grade.present) {
+      map['grade'] = Variable<int>(grade.value);
+    }
+    if (semester.present) {
+      map['semester'] = Variable<String>(semester.value);
+    }
+    if (schoolYear.present) {
+      map['school_year'] = Variable<String>(schoolYear.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StimulusMaterialsCompanion(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('materialType: $materialType, ')
+          ..write('title: $title, ')
+          ..write('language: $language, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('ocrStatus: $ocrStatus, ')
+          ..write('source: $source, ')
+          ..write('stage: $stage, ')
+          ..write('grade: $grade, ')
+          ..write('semester: $semester, ')
+          ..write('schoolYear: $schoolYear, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MaterialPagesTable extends MaterialPages
+    with TableInfo<$MaterialPagesTable, MaterialPageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MaterialPagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _pageOrderMeta =
+      const VerificationMeta('pageOrder');
+  @override
+  late final GeneratedColumn<int> pageOrder = GeneratedColumn<int>(
+      'page_order', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _imagePathMeta =
+      const VerificationMeta('imagePath');
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+      'image_path', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _imageHashMeta =
+      const VerificationMeta('imageHash');
+  @override
+  late final GeneratedColumn<String> imageHash = GeneratedColumn<String>(
+      'image_hash', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+      'width', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+      'height', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _cropJsonMeta =
+      const VerificationMeta('cropJson');
+  @override
+  late final GeneratedColumn<String> cropJson = GeneratedColumn<String>(
+      'crop_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _ocrTextMeta =
+      const VerificationMeta('ocrText');
+  @override
+  late final GeneratedColumn<String> ocrText = GeneratedColumn<String>(
+      'ocr_text', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _ocrConfidenceMeta =
+      const VerificationMeta('ocrConfidence');
+  @override
+  late final GeneratedColumn<double> ocrConfidence = GeneratedColumn<double>(
+      'ocr_confidence', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _recognitionStatusMeta =
+      const VerificationMeta('recognitionStatus');
+  @override
+  late final GeneratedColumn<String> recognitionStatus =
+      GeneratedColumn<String>('recognition_status', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultValue: const Constant('pending'));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        materialId,
+        pageOrder,
+        imagePath,
+        imageHash,
+        width,
+        height,
+        cropJson,
+        ocrText,
+        ocrConfidence,
+        recognitionStatus
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'material_pages';
+  @override
+  VerificationContext validateIntegrity(Insertable<MaterialPageRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('page_order')) {
+      context.handle(_pageOrderMeta,
+          pageOrder.isAcceptableOrUnknown(data['page_order']!, _pageOrderMeta));
+    } else if (isInserting) {
+      context.missing(_pageOrderMeta);
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(_imagePathMeta,
+          imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta));
+    }
+    if (data.containsKey('image_hash')) {
+      context.handle(_imageHashMeta,
+          imageHash.isAcceptableOrUnknown(data['image_hash']!, _imageHashMeta));
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+          _widthMeta, width.isAcceptableOrUnknown(data['width']!, _widthMeta));
+    }
+    if (data.containsKey('height')) {
+      context.handle(_heightMeta,
+          height.isAcceptableOrUnknown(data['height']!, _heightMeta));
+    }
+    if (data.containsKey('crop_json')) {
+      context.handle(_cropJsonMeta,
+          cropJson.isAcceptableOrUnknown(data['crop_json']!, _cropJsonMeta));
+    }
+    if (data.containsKey('ocr_text')) {
+      context.handle(_ocrTextMeta,
+          ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta));
+    }
+    if (data.containsKey('ocr_confidence')) {
+      context.handle(
+          _ocrConfidenceMeta,
+          ocrConfidence.isAcceptableOrUnknown(
+              data['ocr_confidence']!, _ocrConfidenceMeta));
+    }
+    if (data.containsKey('recognition_status')) {
+      context.handle(
+          _recognitionStatusMeta,
+          recognitionStatus.isAcceptableOrUnknown(
+              data['recognition_status']!, _recognitionStatusMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MaterialPageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaterialPageRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id'])!,
+      pageOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}page_order'])!,
+      imagePath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}image_path'])!,
+      imageHash: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}image_hash'])!,
+      width: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}width']),
+      height: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}height']),
+      cropJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}crop_json']),
+      ocrText: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ocr_text'])!,
+      ocrConfidence: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}ocr_confidence']),
+      recognitionStatus: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}recognition_status'])!,
+    );
+  }
+
+  @override
+  $MaterialPagesTable createAlias(String alias) {
+    return $MaterialPagesTable(attachedDatabase, alias);
+  }
+}
+
+class MaterialPageRow extends DataClass implements Insertable<MaterialPageRow> {
+  final String id;
+  final String materialId;
+  final int pageOrder;
+  final String imagePath;
+  final String imageHash;
+  final int? width;
+  final int? height;
+  final String? cropJson;
+  final String ocrText;
+  final double? ocrConfidence;
+  final String recognitionStatus;
+  const MaterialPageRow(
+      {required this.id,
+      required this.materialId,
+      required this.pageOrder,
+      required this.imagePath,
+      required this.imageHash,
+      this.width,
+      this.height,
+      this.cropJson,
+      required this.ocrText,
+      this.ocrConfidence,
+      required this.recognitionStatus});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['material_id'] = Variable<String>(materialId);
+    map['page_order'] = Variable<int>(pageOrder);
+    map['image_path'] = Variable<String>(imagePath);
+    map['image_hash'] = Variable<String>(imageHash);
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    if (!nullToAbsent || cropJson != null) {
+      map['crop_json'] = Variable<String>(cropJson);
+    }
+    map['ocr_text'] = Variable<String>(ocrText);
+    if (!nullToAbsent || ocrConfidence != null) {
+      map['ocr_confidence'] = Variable<double>(ocrConfidence);
+    }
+    map['recognition_status'] = Variable<String>(recognitionStatus);
+    return map;
+  }
+
+  MaterialPagesCompanion toCompanion(bool nullToAbsent) {
+    return MaterialPagesCompanion(
+      id: Value(id),
+      materialId: Value(materialId),
+      pageOrder: Value(pageOrder),
+      imagePath: Value(imagePath),
+      imageHash: Value(imageHash),
+      width:
+          width == null && nullToAbsent ? const Value.absent() : Value(width),
+      height:
+          height == null && nullToAbsent ? const Value.absent() : Value(height),
+      cropJson: cropJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cropJson),
+      ocrText: Value(ocrText),
+      ocrConfidence: ocrConfidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ocrConfidence),
+      recognitionStatus: Value(recognitionStatus),
+    );
+  }
+
+  factory MaterialPageRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaterialPageRow(
+      id: serializer.fromJson<String>(json['id']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      pageOrder: serializer.fromJson<int>(json['pageOrder']),
+      imagePath: serializer.fromJson<String>(json['imagePath']),
+      imageHash: serializer.fromJson<String>(json['imageHash']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      cropJson: serializer.fromJson<String?>(json['cropJson']),
+      ocrText: serializer.fromJson<String>(json['ocrText']),
+      ocrConfidence: serializer.fromJson<double?>(json['ocrConfidence']),
+      recognitionStatus: serializer.fromJson<String>(json['recognitionStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'materialId': serializer.toJson<String>(materialId),
+      'pageOrder': serializer.toJson<int>(pageOrder),
+      'imagePath': serializer.toJson<String>(imagePath),
+      'imageHash': serializer.toJson<String>(imageHash),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'cropJson': serializer.toJson<String?>(cropJson),
+      'ocrText': serializer.toJson<String>(ocrText),
+      'ocrConfidence': serializer.toJson<double?>(ocrConfidence),
+      'recognitionStatus': serializer.toJson<String>(recognitionStatus),
+    };
+  }
+
+  MaterialPageRow copyWith(
+          {String? id,
+          String? materialId,
+          int? pageOrder,
+          String? imagePath,
+          String? imageHash,
+          Value<int?> width = const Value.absent(),
+          Value<int?> height = const Value.absent(),
+          Value<String?> cropJson = const Value.absent(),
+          String? ocrText,
+          Value<double?> ocrConfidence = const Value.absent(),
+          String? recognitionStatus}) =>
+      MaterialPageRow(
+        id: id ?? this.id,
+        materialId: materialId ?? this.materialId,
+        pageOrder: pageOrder ?? this.pageOrder,
+        imagePath: imagePath ?? this.imagePath,
+        imageHash: imageHash ?? this.imageHash,
+        width: width.present ? width.value : this.width,
+        height: height.present ? height.value : this.height,
+        cropJson: cropJson.present ? cropJson.value : this.cropJson,
+        ocrText: ocrText ?? this.ocrText,
+        ocrConfidence:
+            ocrConfidence.present ? ocrConfidence.value : this.ocrConfidence,
+        recognitionStatus: recognitionStatus ?? this.recognitionStatus,
+      );
+  MaterialPageRow copyWithCompanion(MaterialPagesCompanion data) {
+    return MaterialPageRow(
+      id: data.id.present ? data.id.value : this.id,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      pageOrder: data.pageOrder.present ? data.pageOrder.value : this.pageOrder,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      imageHash: data.imageHash.present ? data.imageHash.value : this.imageHash,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      cropJson: data.cropJson.present ? data.cropJson.value : this.cropJson,
+      ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      ocrConfidence: data.ocrConfidence.present
+          ? data.ocrConfidence.value
+          : this.ocrConfidence,
+      recognitionStatus: data.recognitionStatus.present
+          ? data.recognitionStatus.value
+          : this.recognitionStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaterialPageRow(')
+          ..write('id: $id, ')
+          ..write('materialId: $materialId, ')
+          ..write('pageOrder: $pageOrder, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('imageHash: $imageHash, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('cropJson: $cropJson, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('ocrConfidence: $ocrConfidence, ')
+          ..write('recognitionStatus: $recognitionStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      materialId,
+      pageOrder,
+      imagePath,
+      imageHash,
+      width,
+      height,
+      cropJson,
+      ocrText,
+      ocrConfidence,
+      recognitionStatus);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaterialPageRow &&
+          other.id == this.id &&
+          other.materialId == this.materialId &&
+          other.pageOrder == this.pageOrder &&
+          other.imagePath == this.imagePath &&
+          other.imageHash == this.imageHash &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.cropJson == this.cropJson &&
+          other.ocrText == this.ocrText &&
+          other.ocrConfidence == this.ocrConfidence &&
+          other.recognitionStatus == this.recognitionStatus);
+}
+
+class MaterialPagesCompanion extends UpdateCompanion<MaterialPageRow> {
+  final Value<String> id;
+  final Value<String> materialId;
+  final Value<int> pageOrder;
+  final Value<String> imagePath;
+  final Value<String> imageHash;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<String?> cropJson;
+  final Value<String> ocrText;
+  final Value<double?> ocrConfidence;
+  final Value<String> recognitionStatus;
+  final Value<int> rowid;
+  const MaterialPagesCompanion({
+    this.id = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.pageOrder = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.imageHash = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.cropJson = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.ocrConfidence = const Value.absent(),
+    this.recognitionStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MaterialPagesCompanion.insert({
+    required String id,
+    required String materialId,
+    required int pageOrder,
+    this.imagePath = const Value.absent(),
+    this.imageHash = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.cropJson = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.ocrConfidence = const Value.absent(),
+    this.recognitionStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        materialId = Value(materialId),
+        pageOrder = Value(pageOrder);
+  static Insertable<MaterialPageRow> custom({
+    Expression<String>? id,
+    Expression<String>? materialId,
+    Expression<int>? pageOrder,
+    Expression<String>? imagePath,
+    Expression<String>? imageHash,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<String>? cropJson,
+    Expression<String>? ocrText,
+    Expression<double>? ocrConfidence,
+    Expression<String>? recognitionStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (materialId != null) 'material_id': materialId,
+      if (pageOrder != null) 'page_order': pageOrder,
+      if (imagePath != null) 'image_path': imagePath,
+      if (imageHash != null) 'image_hash': imageHash,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (cropJson != null) 'crop_json': cropJson,
+      if (ocrText != null) 'ocr_text': ocrText,
+      if (ocrConfidence != null) 'ocr_confidence': ocrConfidence,
+      if (recognitionStatus != null) 'recognition_status': recognitionStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MaterialPagesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? materialId,
+      Value<int>? pageOrder,
+      Value<String>? imagePath,
+      Value<String>? imageHash,
+      Value<int?>? width,
+      Value<int?>? height,
+      Value<String?>? cropJson,
+      Value<String>? ocrText,
+      Value<double?>? ocrConfidence,
+      Value<String>? recognitionStatus,
+      Value<int>? rowid}) {
+    return MaterialPagesCompanion(
+      id: id ?? this.id,
+      materialId: materialId ?? this.materialId,
+      pageOrder: pageOrder ?? this.pageOrder,
+      imagePath: imagePath ?? this.imagePath,
+      imageHash: imageHash ?? this.imageHash,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      cropJson: cropJson ?? this.cropJson,
+      ocrText: ocrText ?? this.ocrText,
+      ocrConfidence: ocrConfidence ?? this.ocrConfidence,
+      recognitionStatus: recognitionStatus ?? this.recognitionStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (pageOrder.present) {
+      map['page_order'] = Variable<int>(pageOrder.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (imageHash.present) {
+      map['image_hash'] = Variable<String>(imageHash.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (cropJson.present) {
+      map['crop_json'] = Variable<String>(cropJson.value);
+    }
+    if (ocrText.present) {
+      map['ocr_text'] = Variable<String>(ocrText.value);
+    }
+    if (ocrConfidence.present) {
+      map['ocr_confidence'] = Variable<double>(ocrConfidence.value);
+    }
+    if (recognitionStatus.present) {
+      map['recognition_status'] = Variable<String>(recognitionStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaterialPagesCompanion(')
+          ..write('id: $id, ')
+          ..write('materialId: $materialId, ')
+          ..write('pageOrder: $pageOrder, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('imageHash: $imageHash, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('cropJson: $cropJson, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('ocrConfidence: $ocrConfidence, ')
+          ..write('recognitionStatus: $recognitionStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestionAttachmentsTable extends QuestionAttachments
+    with TableInfo<$QuestionAttachmentsTable, QuestionAttachmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionAttachmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<String> pageId = GeneratedColumn<String>(
+      'page_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+      'role', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('question'));
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _imagePathMeta =
+      const VerificationMeta('imagePath');
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+      'image_path', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _imageHashMeta =
+      const VerificationMeta('imageHash');
+  @override
+  late final GeneratedColumn<String> imageHash = GeneratedColumn<String>(
+      'image_hash', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+      'width', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+      'height', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _cropJsonMeta =
+      const VerificationMeta('cropJson');
+  @override
+  late final GeneratedColumn<String> cropJson = GeneratedColumn<String>(
+      'crop_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        questionId,
+        materialId,
+        pageId,
+        role,
+        sortOrder,
+        imagePath,
+        imageHash,
+        width,
+        height,
+        cropJson
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_attachments';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<QuestionAttachmentRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(_pageIdMeta,
+          pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta));
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+          _roleMeta, role.isAcceptableOrUnknown(data['role']!, _roleMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(_imagePathMeta,
+          imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta));
+    }
+    if (data.containsKey('image_hash')) {
+      context.handle(_imageHashMeta,
+          imageHash.isAcceptableOrUnknown(data['image_hash']!, _imageHashMeta));
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+          _widthMeta, width.isAcceptableOrUnknown(data['width']!, _widthMeta));
+    }
+    if (data.containsKey('height')) {
+      context.handle(_heightMeta,
+          height.isAcceptableOrUnknown(data['height']!, _heightMeta));
+    }
+    if (data.containsKey('crop_json')) {
+      context.handle(_cropJsonMeta,
+          cropJson.isAcceptableOrUnknown(data['crop_json']!, _cropJsonMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuestionAttachmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionAttachmentRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id'])!,
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id']),
+      pageId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}page_id']),
+      role: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      imagePath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}image_path'])!,
+      imageHash: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}image_hash'])!,
+      width: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}width']),
+      height: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}height']),
+      cropJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}crop_json']),
+    );
+  }
+
+  @override
+  $QuestionAttachmentsTable createAlias(String alias) {
+    return $QuestionAttachmentsTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionAttachmentRow extends DataClass
+    implements Insertable<QuestionAttachmentRow> {
+  final String id;
+  final String questionId;
+  final String? materialId;
+  final String? pageId;
+  final String role;
+  final int sortOrder;
+  final String imagePath;
+  final String imageHash;
+  final int? width;
+  final int? height;
+  final String? cropJson;
+  const QuestionAttachmentRow(
+      {required this.id,
+      required this.questionId,
+      this.materialId,
+      this.pageId,
+      required this.role,
+      required this.sortOrder,
+      required this.imagePath,
+      required this.imageHash,
+      this.width,
+      this.height,
+      this.cropJson});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['question_id'] = Variable<String>(questionId);
+    if (!nullToAbsent || materialId != null) {
+      map['material_id'] = Variable<String>(materialId);
+    }
+    if (!nullToAbsent || pageId != null) {
+      map['page_id'] = Variable<String>(pageId);
+    }
+    map['role'] = Variable<String>(role);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['image_path'] = Variable<String>(imagePath);
+    map['image_hash'] = Variable<String>(imageHash);
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    if (!nullToAbsent || cropJson != null) {
+      map['crop_json'] = Variable<String>(cropJson);
+    }
+    return map;
+  }
+
+  QuestionAttachmentsCompanion toCompanion(bool nullToAbsent) {
+    return QuestionAttachmentsCompanion(
+      id: Value(id),
+      questionId: Value(questionId),
+      materialId: materialId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(materialId),
+      pageId:
+          pageId == null && nullToAbsent ? const Value.absent() : Value(pageId),
+      role: Value(role),
+      sortOrder: Value(sortOrder),
+      imagePath: Value(imagePath),
+      imageHash: Value(imageHash),
+      width:
+          width == null && nullToAbsent ? const Value.absent() : Value(width),
+      height:
+          height == null && nullToAbsent ? const Value.absent() : Value(height),
+      cropJson: cropJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cropJson),
+    );
+  }
+
+  factory QuestionAttachmentRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionAttachmentRow(
+      id: serializer.fromJson<String>(json['id']),
+      questionId: serializer.fromJson<String>(json['questionId']),
+      materialId: serializer.fromJson<String?>(json['materialId']),
+      pageId: serializer.fromJson<String?>(json['pageId']),
+      role: serializer.fromJson<String>(json['role']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      imagePath: serializer.fromJson<String>(json['imagePath']),
+      imageHash: serializer.fromJson<String>(json['imageHash']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      cropJson: serializer.fromJson<String?>(json['cropJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'questionId': serializer.toJson<String>(questionId),
+      'materialId': serializer.toJson<String?>(materialId),
+      'pageId': serializer.toJson<String?>(pageId),
+      'role': serializer.toJson<String>(role),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'imagePath': serializer.toJson<String>(imagePath),
+      'imageHash': serializer.toJson<String>(imageHash),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'cropJson': serializer.toJson<String?>(cropJson),
+    };
+  }
+
+  QuestionAttachmentRow copyWith(
+          {String? id,
+          String? questionId,
+          Value<String?> materialId = const Value.absent(),
+          Value<String?> pageId = const Value.absent(),
+          String? role,
+          int? sortOrder,
+          String? imagePath,
+          String? imageHash,
+          Value<int?> width = const Value.absent(),
+          Value<int?> height = const Value.absent(),
+          Value<String?> cropJson = const Value.absent()}) =>
+      QuestionAttachmentRow(
+        id: id ?? this.id,
+        questionId: questionId ?? this.questionId,
+        materialId: materialId.present ? materialId.value : this.materialId,
+        pageId: pageId.present ? pageId.value : this.pageId,
+        role: role ?? this.role,
+        sortOrder: sortOrder ?? this.sortOrder,
+        imagePath: imagePath ?? this.imagePath,
+        imageHash: imageHash ?? this.imageHash,
+        width: width.present ? width.value : this.width,
+        height: height.present ? height.value : this.height,
+        cropJson: cropJson.present ? cropJson.value : this.cropJson,
+      );
+  QuestionAttachmentRow copyWithCompanion(QuestionAttachmentsCompanion data) {
+    return QuestionAttachmentRow(
+      id: data.id.present ? data.id.value : this.id,
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      role: data.role.present ? data.role.value : this.role,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      imageHash: data.imageHash.present ? data.imageHash.value : this.imageHash,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      cropJson: data.cropJson.present ? data.cropJson.value : this.cropJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionAttachmentRow(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('materialId: $materialId, ')
+          ..write('pageId: $pageId, ')
+          ..write('role: $role, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('imageHash: $imageHash, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('cropJson: $cropJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, questionId, materialId, pageId, role,
+      sortOrder, imagePath, imageHash, width, height, cropJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionAttachmentRow &&
+          other.id == this.id &&
+          other.questionId == this.questionId &&
+          other.materialId == this.materialId &&
+          other.pageId == this.pageId &&
+          other.role == this.role &&
+          other.sortOrder == this.sortOrder &&
+          other.imagePath == this.imagePath &&
+          other.imageHash == this.imageHash &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.cropJson == this.cropJson);
+}
+
+class QuestionAttachmentsCompanion
+    extends UpdateCompanion<QuestionAttachmentRow> {
+  final Value<String> id;
+  final Value<String> questionId;
+  final Value<String?> materialId;
+  final Value<String?> pageId;
+  final Value<String> role;
+  final Value<int> sortOrder;
+  final Value<String> imagePath;
+  final Value<String> imageHash;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<String?> cropJson;
+  final Value<int> rowid;
+  const QuestionAttachmentsCompanion({
+    this.id = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.role = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.imageHash = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.cropJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionAttachmentsCompanion.insert({
+    required String id,
+    required String questionId,
+    this.materialId = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.role = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.imageHash = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.cropJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        questionId = Value(questionId);
+  static Insertable<QuestionAttachmentRow> custom({
+    Expression<String>? id,
+    Expression<String>? questionId,
+    Expression<String>? materialId,
+    Expression<String>? pageId,
+    Expression<String>? role,
+    Expression<int>? sortOrder,
+    Expression<String>? imagePath,
+    Expression<String>? imageHash,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<String>? cropJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (questionId != null) 'question_id': questionId,
+      if (materialId != null) 'material_id': materialId,
+      if (pageId != null) 'page_id': pageId,
+      if (role != null) 'role': role,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (imagePath != null) 'image_path': imagePath,
+      if (imageHash != null) 'image_hash': imageHash,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (cropJson != null) 'crop_json': cropJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionAttachmentsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? questionId,
+      Value<String?>? materialId,
+      Value<String?>? pageId,
+      Value<String>? role,
+      Value<int>? sortOrder,
+      Value<String>? imagePath,
+      Value<String>? imageHash,
+      Value<int?>? width,
+      Value<int?>? height,
+      Value<String?>? cropJson,
+      Value<int>? rowid}) {
+    return QuestionAttachmentsCompanion(
+      id: id ?? this.id,
+      questionId: questionId ?? this.questionId,
+      materialId: materialId ?? this.materialId,
+      pageId: pageId ?? this.pageId,
+      role: role ?? this.role,
+      sortOrder: sortOrder ?? this.sortOrder,
+      imagePath: imagePath ?? this.imagePath,
+      imageHash: imageHash ?? this.imageHash,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      cropJson: cropJson ?? this.cropJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<String>(pageId.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (imageHash.present) {
+      map['image_hash'] = Variable<String>(imageHash.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (cropJson.present) {
+      map['crop_json'] = Variable<String>(cropJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionAttachmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('materialId: $materialId, ')
+          ..write('pageId: $pageId, ')
+          ..write('role: $role, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('imageHash: $imageHash, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('cropJson: $cropJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ImportTasksTable extends ImportTasks
+    with TableInfo<$ImportTasksTable, ImportTaskRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportTasksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _clientRequestIdMeta =
+      const VerificationMeta('clientRequestId');
+  @override
+  late final GeneratedColumn<String> clientRequestId = GeneratedColumn<String>(
+      'client_request_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+      'mode', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('single'));
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('queued'));
+  static const VerificationMeta _inputJsonMeta =
+      const VerificationMeta('inputJson');
+  @override
+  late final GeneratedColumn<String> inputJson = GeneratedColumn<String>(
+      'input_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('{}'));
+  static const VerificationMeta _draftJsonMeta =
+      const VerificationMeta('draftJson');
+  @override
+  late final GeneratedColumn<String> draftJson = GeneratedColumn<String>(
+      'draft_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _errorCodeMeta =
+      const VerificationMeta('errorCode');
+  @override
+  late final GeneratedColumn<String> errorCode = GeneratedColumn<String>(
+      'error_code', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _attemptsMeta =
+      const VerificationMeta('attempts');
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+      'attempts', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _heartbeatAtMeta =
+      const VerificationMeta('heartbeatAt');
+  @override
+  late final GeneratedColumn<DateTime> heartbeatAt = GeneratedColumn<DateTime>(
+      'heartbeat_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _readAtMeta = const VerificationMeta('readAt');
+  @override
+  late final GeneratedColumn<DateTime> readAt = GeneratedColumn<DateTime>(
+      'read_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _finishedAtMeta =
+      const VerificationMeta('finishedAt');
+  @override
+  late final GeneratedColumn<DateTime> finishedAt = GeneratedColumn<DateTime>(
+      'finished_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        clientRequestId,
+        mode,
+        status,
+        inputJson,
+        draftJson,
+        errorCode,
+        attempts,
+        heartbeatAt,
+        readAt,
+        finishedAt,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_tasks';
+  @override
+  VerificationContext validateIntegrity(Insertable<ImportTaskRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('client_request_id')) {
+      context.handle(
+          _clientRequestIdMeta,
+          clientRequestId.isAcceptableOrUnknown(
+              data['client_request_id']!, _clientRequestIdMeta));
+    } else if (isInserting) {
+      context.missing(_clientRequestIdMeta);
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+          _modeMeta, mode.isAcceptableOrUnknown(data['mode']!, _modeMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('input_json')) {
+      context.handle(_inputJsonMeta,
+          inputJson.isAcceptableOrUnknown(data['input_json']!, _inputJsonMeta));
+    }
+    if (data.containsKey('draft_json')) {
+      context.handle(_draftJsonMeta,
+          draftJson.isAcceptableOrUnknown(data['draft_json']!, _draftJsonMeta));
+    }
+    if (data.containsKey('error_code')) {
+      context.handle(_errorCodeMeta,
+          errorCode.isAcceptableOrUnknown(data['error_code']!, _errorCodeMeta));
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(_attemptsMeta,
+          attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta));
+    }
+    if (data.containsKey('heartbeat_at')) {
+      context.handle(
+          _heartbeatAtMeta,
+          heartbeatAt.isAcceptableOrUnknown(
+              data['heartbeat_at']!, _heartbeatAtMeta));
+    }
+    if (data.containsKey('read_at')) {
+      context.handle(_readAtMeta,
+          readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta));
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+          _finishedAtMeta,
+          finishedAt.isAcceptableOrUnknown(
+              data['finished_at']!, _finishedAtMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImportTaskRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportTaskRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      clientRequestId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}client_request_id'])!,
+      mode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}mode'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      inputJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}input_json'])!,
+      draftJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}draft_json']),
+      errorCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error_code']),
+      attempts: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}attempts'])!,
+      heartbeatAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}heartbeat_at']),
+      readAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}read_at']),
+      finishedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}finished_at']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $ImportTasksTable createAlias(String alias) {
+    return $ImportTasksTable(attachedDatabase, alias);
+  }
+}
+
+class ImportTaskRow extends DataClass implements Insertable<ImportTaskRow> {
+  final String id;
+  final String clientRequestId;
+  final String mode;
+  final String status;
+  final String inputJson;
+  final String? draftJson;
+  final String? errorCode;
+  final int attempts;
+  final DateTime? heartbeatAt;
+  final DateTime? readAt;
+  final DateTime? finishedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const ImportTaskRow(
+      {required this.id,
+      required this.clientRequestId,
+      required this.mode,
+      required this.status,
+      required this.inputJson,
+      this.draftJson,
+      this.errorCode,
+      required this.attempts,
+      this.heartbeatAt,
+      this.readAt,
+      this.finishedAt,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['client_request_id'] = Variable<String>(clientRequestId);
+    map['mode'] = Variable<String>(mode);
+    map['status'] = Variable<String>(status);
+    map['input_json'] = Variable<String>(inputJson);
+    if (!nullToAbsent || draftJson != null) {
+      map['draft_json'] = Variable<String>(draftJson);
+    }
+    if (!nullToAbsent || errorCode != null) {
+      map['error_code'] = Variable<String>(errorCode);
+    }
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || heartbeatAt != null) {
+      map['heartbeat_at'] = Variable<DateTime>(heartbeatAt);
+    }
+    if (!nullToAbsent || readAt != null) {
+      map['read_at'] = Variable<DateTime>(readAt);
+    }
+    if (!nullToAbsent || finishedAt != null) {
+      map['finished_at'] = Variable<DateTime>(finishedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ImportTasksCompanion toCompanion(bool nullToAbsent) {
+    return ImportTasksCompanion(
+      id: Value(id),
+      clientRequestId: Value(clientRequestId),
+      mode: Value(mode),
+      status: Value(status),
+      inputJson: Value(inputJson),
+      draftJson: draftJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(draftJson),
+      errorCode: errorCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorCode),
+      attempts: Value(attempts),
+      heartbeatAt: heartbeatAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heartbeatAt),
+      readAt:
+          readAt == null && nullToAbsent ? const Value.absent() : Value(readAt),
+      finishedAt: finishedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finishedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ImportTaskRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportTaskRow(
+      id: serializer.fromJson<String>(json['id']),
+      clientRequestId: serializer.fromJson<String>(json['clientRequestId']),
+      mode: serializer.fromJson<String>(json['mode']),
+      status: serializer.fromJson<String>(json['status']),
+      inputJson: serializer.fromJson<String>(json['inputJson']),
+      draftJson: serializer.fromJson<String?>(json['draftJson']),
+      errorCode: serializer.fromJson<String?>(json['errorCode']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      heartbeatAt: serializer.fromJson<DateTime?>(json['heartbeatAt']),
+      readAt: serializer.fromJson<DateTime?>(json['readAt']),
+      finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'clientRequestId': serializer.toJson<String>(clientRequestId),
+      'mode': serializer.toJson<String>(mode),
+      'status': serializer.toJson<String>(status),
+      'inputJson': serializer.toJson<String>(inputJson),
+      'draftJson': serializer.toJson<String?>(draftJson),
+      'errorCode': serializer.toJson<String?>(errorCode),
+      'attempts': serializer.toJson<int>(attempts),
+      'heartbeatAt': serializer.toJson<DateTime?>(heartbeatAt),
+      'readAt': serializer.toJson<DateTime?>(readAt),
+      'finishedAt': serializer.toJson<DateTime?>(finishedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ImportTaskRow copyWith(
+          {String? id,
+          String? clientRequestId,
+          String? mode,
+          String? status,
+          String? inputJson,
+          Value<String?> draftJson = const Value.absent(),
+          Value<String?> errorCode = const Value.absent(),
+          int? attempts,
+          Value<DateTime?> heartbeatAt = const Value.absent(),
+          Value<DateTime?> readAt = const Value.absent(),
+          Value<DateTime?> finishedAt = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      ImportTaskRow(
+        id: id ?? this.id,
+        clientRequestId: clientRequestId ?? this.clientRequestId,
+        mode: mode ?? this.mode,
+        status: status ?? this.status,
+        inputJson: inputJson ?? this.inputJson,
+        draftJson: draftJson.present ? draftJson.value : this.draftJson,
+        errorCode: errorCode.present ? errorCode.value : this.errorCode,
+        attempts: attempts ?? this.attempts,
+        heartbeatAt: heartbeatAt.present ? heartbeatAt.value : this.heartbeatAt,
+        readAt: readAt.present ? readAt.value : this.readAt,
+        finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  ImportTaskRow copyWithCompanion(ImportTasksCompanion data) {
+    return ImportTaskRow(
+      id: data.id.present ? data.id.value : this.id,
+      clientRequestId: data.clientRequestId.present
+          ? data.clientRequestId.value
+          : this.clientRequestId,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      status: data.status.present ? data.status.value : this.status,
+      inputJson: data.inputJson.present ? data.inputJson.value : this.inputJson,
+      draftJson: data.draftJson.present ? data.draftJson.value : this.draftJson,
+      errorCode: data.errorCode.present ? data.errorCode.value : this.errorCode,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      heartbeatAt:
+          data.heartbeatAt.present ? data.heartbeatAt.value : this.heartbeatAt,
+      readAt: data.readAt.present ? data.readAt.value : this.readAt,
+      finishedAt:
+          data.finishedAt.present ? data.finishedAt.value : this.finishedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportTaskRow(')
+          ..write('id: $id, ')
+          ..write('clientRequestId: $clientRequestId, ')
+          ..write('mode: $mode, ')
+          ..write('status: $status, ')
+          ..write('inputJson: $inputJson, ')
+          ..write('draftJson: $draftJson, ')
+          ..write('errorCode: $errorCode, ')
+          ..write('attempts: $attempts, ')
+          ..write('heartbeatAt: $heartbeatAt, ')
+          ..write('readAt: $readAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      clientRequestId,
+      mode,
+      status,
+      inputJson,
+      draftJson,
+      errorCode,
+      attempts,
+      heartbeatAt,
+      readAt,
+      finishedAt,
+      createdAt,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportTaskRow &&
+          other.id == this.id &&
+          other.clientRequestId == this.clientRequestId &&
+          other.mode == this.mode &&
+          other.status == this.status &&
+          other.inputJson == this.inputJson &&
+          other.draftJson == this.draftJson &&
+          other.errorCode == this.errorCode &&
+          other.attempts == this.attempts &&
+          other.heartbeatAt == this.heartbeatAt &&
+          other.readAt == this.readAt &&
+          other.finishedAt == this.finishedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ImportTasksCompanion extends UpdateCompanion<ImportTaskRow> {
+  final Value<String> id;
+  final Value<String> clientRequestId;
+  final Value<String> mode;
+  final Value<String> status;
+  final Value<String> inputJson;
+  final Value<String?> draftJson;
+  final Value<String?> errorCode;
+  final Value<int> attempts;
+  final Value<DateTime?> heartbeatAt;
+  final Value<DateTime?> readAt;
+  final Value<DateTime?> finishedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ImportTasksCompanion({
+    this.id = const Value.absent(),
+    this.clientRequestId = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.status = const Value.absent(),
+    this.inputJson = const Value.absent(),
+    this.draftJson = const Value.absent(),
+    this.errorCode = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.heartbeatAt = const Value.absent(),
+    this.readAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportTasksCompanion.insert({
+    required String id,
+    required String clientRequestId,
+    this.mode = const Value.absent(),
+    this.status = const Value.absent(),
+    this.inputJson = const Value.absent(),
+    this.draftJson = const Value.absent(),
+    this.errorCode = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.heartbeatAt = const Value.absent(),
+    this.readAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        clientRequestId = Value(clientRequestId),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<ImportTaskRow> custom({
+    Expression<String>? id,
+    Expression<String>? clientRequestId,
+    Expression<String>? mode,
+    Expression<String>? status,
+    Expression<String>? inputJson,
+    Expression<String>? draftJson,
+    Expression<String>? errorCode,
+    Expression<int>? attempts,
+    Expression<DateTime>? heartbeatAt,
+    Expression<DateTime>? readAt,
+    Expression<DateTime>? finishedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (clientRequestId != null) 'client_request_id': clientRequestId,
+      if (mode != null) 'mode': mode,
+      if (status != null) 'status': status,
+      if (inputJson != null) 'input_json': inputJson,
+      if (draftJson != null) 'draft_json': draftJson,
+      if (errorCode != null) 'error_code': errorCode,
+      if (attempts != null) 'attempts': attempts,
+      if (heartbeatAt != null) 'heartbeat_at': heartbeatAt,
+      if (readAt != null) 'read_at': readAt,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportTasksCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? clientRequestId,
+      Value<String>? mode,
+      Value<String>? status,
+      Value<String>? inputJson,
+      Value<String?>? draftJson,
+      Value<String?>? errorCode,
+      Value<int>? attempts,
+      Value<DateTime?>? heartbeatAt,
+      Value<DateTime?>? readAt,
+      Value<DateTime?>? finishedAt,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return ImportTasksCompanion(
+      id: id ?? this.id,
+      clientRequestId: clientRequestId ?? this.clientRequestId,
+      mode: mode ?? this.mode,
+      status: status ?? this.status,
+      inputJson: inputJson ?? this.inputJson,
+      draftJson: draftJson ?? this.draftJson,
+      errorCode: errorCode ?? this.errorCode,
+      attempts: attempts ?? this.attempts,
+      heartbeatAt: heartbeatAt ?? this.heartbeatAt,
+      readAt: readAt ?? this.readAt,
+      finishedAt: finishedAt ?? this.finishedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (clientRequestId.present) {
+      map['client_request_id'] = Variable<String>(clientRequestId.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (inputJson.present) {
+      map['input_json'] = Variable<String>(inputJson.value);
+    }
+    if (draftJson.present) {
+      map['draft_json'] = Variable<String>(draftJson.value);
+    }
+    if (errorCode.present) {
+      map['error_code'] = Variable<String>(errorCode.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (heartbeatAt.present) {
+      map['heartbeat_at'] = Variable<DateTime>(heartbeatAt.value);
+    }
+    if (readAt.present) {
+      map['read_at'] = Variable<DateTime>(readAt.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<DateTime>(finishedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportTasksCompanion(')
+          ..write('id: $id, ')
+          ..write('clientRequestId: $clientRequestId, ')
+          ..write('mode: $mode, ')
+          ..write('status: $status, ')
+          ..write('inputJson: $inputJson, ')
+          ..write('draftJson: $draftJson, ')
+          ..write('errorCode: $errorCode, ')
+          ..write('attempts: $attempts, ')
+          ..write('heartbeatAt: $heartbeatAt, ')
+          ..write('readAt: $readAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AnalysesTable extends Analyses
+    with TableInfo<$AnalysesTable, AnalysisRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnalysesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _versionMeta =
+      const VerificationMeta('version');
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+      'version', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+      'model', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _promptVersionMeta =
+      const VerificationMeta('promptVersion');
+  @override
+  late final GeneratedColumn<String> promptVersion = GeneratedColumn<String>(
+      'prompt_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _resultJsonMeta =
+      const VerificationMeta('resultJson');
+  @override
+  late final GeneratedColumn<String> resultJson = GeneratedColumn<String>(
+      'result_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('{}'));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('ai'));
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('success'));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        questionId,
+        version,
+        model,
+        promptVersion,
+        resultJson,
+        source,
+        status,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'analyses';
+  @override
+  VerificationContext validateIntegrity(Insertable<AnalysisRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(_versionMeta,
+          version.isAcceptableOrUnknown(data['version']!, _versionMeta));
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+          _modelMeta, model.isAcceptableOrUnknown(data['model']!, _modelMeta));
+    }
+    if (data.containsKey('prompt_version')) {
+      context.handle(
+          _promptVersionMeta,
+          promptVersion.isAcceptableOrUnknown(
+              data['prompt_version']!, _promptVersionMeta));
+    }
+    if (data.containsKey('result_json')) {
+      context.handle(
+          _resultJsonMeta,
+          resultJson.isAcceptableOrUnknown(
+              data['result_json']!, _resultJsonMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {questionId, version};
+  @override
+  AnalysisRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AnalysisRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id'])!,
+      version: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}version'])!,
+      model: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}model'])!,
+      promptVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}prompt_version'])!,
+      resultJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}result_json'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $AnalysesTable createAlias(String alias) {
+    return $AnalysesTable(attachedDatabase, alias);
+  }
+}
+
+class AnalysisRow extends DataClass implements Insertable<AnalysisRow> {
+  final String id;
+  final String questionId;
+  final int version;
+  final String model;
+  final String promptVersion;
+  final String resultJson;
+  final String source;
+  final String status;
+  final DateTime createdAt;
+  const AnalysisRow(
+      {required this.id,
+      required this.questionId,
+      required this.version,
+      required this.model,
+      required this.promptVersion,
+      required this.resultJson,
+      required this.source,
+      required this.status,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['question_id'] = Variable<String>(questionId);
+    map['version'] = Variable<int>(version);
+    map['model'] = Variable<String>(model);
+    map['prompt_version'] = Variable<String>(promptVersion);
+    map['result_json'] = Variable<String>(resultJson);
+    map['source'] = Variable<String>(source);
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  AnalysesCompanion toCompanion(bool nullToAbsent) {
+    return AnalysesCompanion(
+      id: Value(id),
+      questionId: Value(questionId),
+      version: Value(version),
+      model: Value(model),
+      promptVersion: Value(promptVersion),
+      resultJson: Value(resultJson),
+      source: Value(source),
+      status: Value(status),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AnalysisRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AnalysisRow(
+      id: serializer.fromJson<String>(json['id']),
+      questionId: serializer.fromJson<String>(json['questionId']),
+      version: serializer.fromJson<int>(json['version']),
+      model: serializer.fromJson<String>(json['model']),
+      promptVersion: serializer.fromJson<String>(json['promptVersion']),
+      resultJson: serializer.fromJson<String>(json['resultJson']),
+      source: serializer.fromJson<String>(json['source']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'questionId': serializer.toJson<String>(questionId),
+      'version': serializer.toJson<int>(version),
+      'model': serializer.toJson<String>(model),
+      'promptVersion': serializer.toJson<String>(promptVersion),
+      'resultJson': serializer.toJson<String>(resultJson),
+      'source': serializer.toJson<String>(source),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  AnalysisRow copyWith(
+          {String? id,
+          String? questionId,
+          int? version,
+          String? model,
+          String? promptVersion,
+          String? resultJson,
+          String? source,
+          String? status,
+          DateTime? createdAt}) =>
+      AnalysisRow(
+        id: id ?? this.id,
+        questionId: questionId ?? this.questionId,
+        version: version ?? this.version,
+        model: model ?? this.model,
+        promptVersion: promptVersion ?? this.promptVersion,
+        resultJson: resultJson ?? this.resultJson,
+        source: source ?? this.source,
+        status: status ?? this.status,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  AnalysisRow copyWithCompanion(AnalysesCompanion data) {
+    return AnalysisRow(
+      id: data.id.present ? data.id.value : this.id,
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      version: data.version.present ? data.version.value : this.version,
+      model: data.model.present ? data.model.value : this.model,
+      promptVersion: data.promptVersion.present
+          ? data.promptVersion.value
+          : this.promptVersion,
+      resultJson:
+          data.resultJson.present ? data.resultJson.value : this.resultJson,
+      source: data.source.present ? data.source.value : this.source,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnalysisRow(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('version: $version, ')
+          ..write('model: $model, ')
+          ..write('promptVersion: $promptVersion, ')
+          ..write('resultJson: $resultJson, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, questionId, version, model, promptVersion,
+      resultJson, source, status, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnalysisRow &&
+          other.id == this.id &&
+          other.questionId == this.questionId &&
+          other.version == this.version &&
+          other.model == this.model &&
+          other.promptVersion == this.promptVersion &&
+          other.resultJson == this.resultJson &&
+          other.source == this.source &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt);
+}
+
+class AnalysesCompanion extends UpdateCompanion<AnalysisRow> {
+  final Value<String> id;
+  final Value<String> questionId;
+  final Value<int> version;
+  final Value<String> model;
+  final Value<String> promptVersion;
+  final Value<String> resultJson;
+  final Value<String> source;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const AnalysesCompanion({
+    this.id = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.model = const Value.absent(),
+    this.promptVersion = const Value.absent(),
+    this.resultJson = const Value.absent(),
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AnalysesCompanion.insert({
+    required String id,
+    required String questionId,
+    this.version = const Value.absent(),
+    this.model = const Value.absent(),
+    this.promptVersion = const Value.absent(),
+    this.resultJson = const Value.absent(),
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        questionId = Value(questionId),
+        createdAt = Value(createdAt);
+  static Insertable<AnalysisRow> custom({
+    Expression<String>? id,
+    Expression<String>? questionId,
+    Expression<int>? version,
+    Expression<String>? model,
+    Expression<String>? promptVersion,
+    Expression<String>? resultJson,
+    Expression<String>? source,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (questionId != null) 'question_id': questionId,
+      if (version != null) 'version': version,
+      if (model != null) 'model': model,
+      if (promptVersion != null) 'prompt_version': promptVersion,
+      if (resultJson != null) 'result_json': resultJson,
+      if (source != null) 'source': source,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AnalysesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? questionId,
+      Value<int>? version,
+      Value<String>? model,
+      Value<String>? promptVersion,
+      Value<String>? resultJson,
+      Value<String>? source,
+      Value<String>? status,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return AnalysesCompanion(
+      id: id ?? this.id,
+      questionId: questionId ?? this.questionId,
+      version: version ?? this.version,
+      model: model ?? this.model,
+      promptVersion: promptVersion ?? this.promptVersion,
+      resultJson: resultJson ?? this.resultJson,
+      source: source ?? this.source,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (promptVersion.present) {
+      map['prompt_version'] = Variable<String>(promptVersion.value);
+    }
+    if (resultJson.present) {
+      map['result_json'] = Variable<String>(resultJson.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnalysesCompanion(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('version: $version, ')
+          ..write('model: $model, ')
+          ..write('promptVersion: $promptVersion, ')
+          ..write('resultJson: $resultJson, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AttemptsTable extends Attempts
+    with TableInfo<$AttemptsTable, AttemptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttemptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _questionPartIdMeta =
+      const VerificationMeta('questionPartId');
+  @override
+  late final GeneratedColumn<String> questionPartId = GeneratedColumn<String>(
+      'question_part_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _exerciseIdMeta =
+      const VerificationMeta('exerciseId');
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+      'exercise_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _seedQuestionIdMeta =
+      const VerificationMeta('seedQuestionId');
+  @override
+  late final GeneratedColumn<String> seedQuestionId = GeneratedColumn<String>(
+      'seed_question_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _paperItemIdMeta =
+      const VerificationMeta('paperItemId');
+  @override
+  late final GeneratedColumn<String> paperItemId = GeneratedColumn<String>(
+      'paper_item_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _contextMeta =
+      const VerificationMeta('context');
+  @override
+  late final GeneratedColumn<String> context = GeneratedColumn<String>(
+      'context', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('review'));
+  static const VerificationMeta _userAnswerMeta =
+      const VerificationMeta('userAnswer');
+  @override
+  late final GeneratedColumn<String> userAnswer = GeneratedColumn<String>(
+      'user_answer', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _resultMeta = const VerificationMeta('result');
+  @override
+  late final GeneratedColumn<String> result = GeneratedColumn<String>(
+      'result', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('pending'));
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<double> score = GeneratedColumn<double>(
+      'score', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _isCorrectMeta =
+      const VerificationMeta('isCorrect');
+  @override
+  late final GeneratedColumn<bool> isCorrect = GeneratedColumn<bool>(
+      'is_correct', aliasedName, true,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_correct" IN (0, 1))'));
+  static const VerificationMeta _responseTimeMsMeta =
+      const VerificationMeta('responseTimeMs');
+  @override
+  late final GeneratedColumn<int> responseTimeMs = GeneratedColumn<int>(
+      'response_time_ms', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _hintUsedMeta =
+      const VerificationMeta('hintUsed');
+  @override
+  late final GeneratedColumn<bool> hintUsed = GeneratedColumn<bool>(
+      'hint_used', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("hint_used" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _errorTypeMeta =
+      const VerificationMeta('errorType');
+  @override
+  late final GeneratedColumn<String> errorType = GeneratedColumn<String>(
+      'error_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _analysisVersionMeta =
+      const VerificationMeta('analysisVersion');
+  @override
+  late final GeneratedColumn<int> analysisVersion = GeneratedColumn<int>(
+      'analysis_version', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        questionId,
+        questionPartId,
+        materialId,
+        exerciseId,
+        seedQuestionId,
+        paperItemId,
+        context,
+        userAnswer,
+        result,
+        score,
+        isCorrect,
+        responseTimeMs,
+        hintUsed,
+        errorType,
+        analysisVersion,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attempts';
+  @override
+  VerificationContext validateIntegrity(Insertable<AttemptRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    }
+    if (data.containsKey('question_part_id')) {
+      context.handle(
+          _questionPartIdMeta,
+          questionPartId.isAcceptableOrUnknown(
+              data['question_part_id']!, _questionPartIdMeta));
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+          _exerciseIdMeta,
+          exerciseId.isAcceptableOrUnknown(
+              data['exercise_id']!, _exerciseIdMeta));
+    }
+    if (data.containsKey('seed_question_id')) {
+      context.handle(
+          _seedQuestionIdMeta,
+          seedQuestionId.isAcceptableOrUnknown(
+              data['seed_question_id']!, _seedQuestionIdMeta));
+    }
+    if (data.containsKey('paper_item_id')) {
+      context.handle(
+          _paperItemIdMeta,
+          paperItemId.isAcceptableOrUnknown(
+              data['paper_item_id']!, _paperItemIdMeta));
+    }
+    if (data.containsKey('context')) {
+      context.handle(_contextMeta,
+          this.context.isAcceptableOrUnknown(data['context']!, _contextMeta));
+    }
+    if (data.containsKey('user_answer')) {
+      context.handle(
+          _userAnswerMeta,
+          userAnswer.isAcceptableOrUnknown(
+              data['user_answer']!, _userAnswerMeta));
+    }
+    if (data.containsKey('result')) {
+      context.handle(_resultMeta,
+          result.isAcceptableOrUnknown(data['result']!, _resultMeta));
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+          _scoreMeta, score.isAcceptableOrUnknown(data['score']!, _scoreMeta));
+    }
+    if (data.containsKey('is_correct')) {
+      context.handle(_isCorrectMeta,
+          isCorrect.isAcceptableOrUnknown(data['is_correct']!, _isCorrectMeta));
+    }
+    if (data.containsKey('response_time_ms')) {
+      context.handle(
+          _responseTimeMsMeta,
+          responseTimeMs.isAcceptableOrUnknown(
+              data['response_time_ms']!, _responseTimeMsMeta));
+    }
+    if (data.containsKey('hint_used')) {
+      context.handle(_hintUsedMeta,
+          hintUsed.isAcceptableOrUnknown(data['hint_used']!, _hintUsedMeta));
+    }
+    if (data.containsKey('error_type')) {
+      context.handle(_errorTypeMeta,
+          errorType.isAcceptableOrUnknown(data['error_type']!, _errorTypeMeta));
+    }
+    if (data.containsKey('analysis_version')) {
+      context.handle(
+          _analysisVersionMeta,
+          analysisVersion.isAcceptableOrUnknown(
+              data['analysis_version']!, _analysisVersionMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AttemptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttemptRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id']),
+      questionPartId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}question_part_id']),
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id']),
+      exerciseId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}exercise_id']),
+      seedQuestionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}seed_question_id']),
+      paperItemId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paper_item_id']),
+      context: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}context'])!,
+      userAnswer: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_answer']),
+      result: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}result'])!,
+      score: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}score']),
+      isCorrect: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_correct']),
+      responseTimeMs: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}response_time_ms']),
+      hintUsed: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}hint_used'])!,
+      errorType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error_type']),
+      analysisVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}analysis_version']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $AttemptsTable createAlias(String alias) {
+    return $AttemptsTable(attachedDatabase, alias);
+  }
+}
+
+class AttemptRow extends DataClass implements Insertable<AttemptRow> {
+  final String id;
+  final String? questionId;
+  final String? questionPartId;
+  final String? materialId;
+  final String? exerciseId;
+  final String? seedQuestionId;
+  final String? paperItemId;
+  final String context;
+  final String? userAnswer;
+  final String result;
+  final double? score;
+  final bool? isCorrect;
+  final int? responseTimeMs;
+  final bool hintUsed;
+  final String? errorType;
+  final int? analysisVersion;
+  final DateTime createdAt;
+  const AttemptRow(
+      {required this.id,
+      this.questionId,
+      this.questionPartId,
+      this.materialId,
+      this.exerciseId,
+      this.seedQuestionId,
+      this.paperItemId,
+      required this.context,
+      this.userAnswer,
+      required this.result,
+      this.score,
+      this.isCorrect,
+      this.responseTimeMs,
+      required this.hintUsed,
+      this.errorType,
+      this.analysisVersion,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || questionId != null) {
+      map['question_id'] = Variable<String>(questionId);
+    }
+    if (!nullToAbsent || questionPartId != null) {
+      map['question_part_id'] = Variable<String>(questionPartId);
+    }
+    if (!nullToAbsent || materialId != null) {
+      map['material_id'] = Variable<String>(materialId);
+    }
+    if (!nullToAbsent || exerciseId != null) {
+      map['exercise_id'] = Variable<String>(exerciseId);
+    }
+    if (!nullToAbsent || seedQuestionId != null) {
+      map['seed_question_id'] = Variable<String>(seedQuestionId);
+    }
+    if (!nullToAbsent || paperItemId != null) {
+      map['paper_item_id'] = Variable<String>(paperItemId);
+    }
+    map['context'] = Variable<String>(context);
+    if (!nullToAbsent || userAnswer != null) {
+      map['user_answer'] = Variable<String>(userAnswer);
+    }
+    map['result'] = Variable<String>(result);
+    if (!nullToAbsent || score != null) {
+      map['score'] = Variable<double>(score);
+    }
+    if (!nullToAbsent || isCorrect != null) {
+      map['is_correct'] = Variable<bool>(isCorrect);
+    }
+    if (!nullToAbsent || responseTimeMs != null) {
+      map['response_time_ms'] = Variable<int>(responseTimeMs);
+    }
+    map['hint_used'] = Variable<bool>(hintUsed);
+    if (!nullToAbsent || errorType != null) {
+      map['error_type'] = Variable<String>(errorType);
+    }
+    if (!nullToAbsent || analysisVersion != null) {
+      map['analysis_version'] = Variable<int>(analysisVersion);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  AttemptsCompanion toCompanion(bool nullToAbsent) {
+    return AttemptsCompanion(
+      id: Value(id),
+      questionId: questionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionId),
+      questionPartId: questionPartId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionPartId),
+      materialId: materialId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(materialId),
+      exerciseId: exerciseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exerciseId),
+      seedQuestionId: seedQuestionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seedQuestionId),
+      paperItemId: paperItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paperItemId),
+      context: Value(context),
+      userAnswer: userAnswer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userAnswer),
+      result: Value(result),
+      score:
+          score == null && nullToAbsent ? const Value.absent() : Value(score),
+      isCorrect: isCorrect == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isCorrect),
+      responseTimeMs: responseTimeMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responseTimeMs),
+      hintUsed: Value(hintUsed),
+      errorType: errorType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorType),
+      analysisVersion: analysisVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(analysisVersion),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AttemptRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttemptRow(
+      id: serializer.fromJson<String>(json['id']),
+      questionId: serializer.fromJson<String?>(json['questionId']),
+      questionPartId: serializer.fromJson<String?>(json['questionPartId']),
+      materialId: serializer.fromJson<String?>(json['materialId']),
+      exerciseId: serializer.fromJson<String?>(json['exerciseId']),
+      seedQuestionId: serializer.fromJson<String?>(json['seedQuestionId']),
+      paperItemId: serializer.fromJson<String?>(json['paperItemId']),
+      context: serializer.fromJson<String>(json['context']),
+      userAnswer: serializer.fromJson<String?>(json['userAnswer']),
+      result: serializer.fromJson<String>(json['result']),
+      score: serializer.fromJson<double?>(json['score']),
+      isCorrect: serializer.fromJson<bool?>(json['isCorrect']),
+      responseTimeMs: serializer.fromJson<int?>(json['responseTimeMs']),
+      hintUsed: serializer.fromJson<bool>(json['hintUsed']),
+      errorType: serializer.fromJson<String?>(json['errorType']),
+      analysisVersion: serializer.fromJson<int?>(json['analysisVersion']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'questionId': serializer.toJson<String?>(questionId),
+      'questionPartId': serializer.toJson<String?>(questionPartId),
+      'materialId': serializer.toJson<String?>(materialId),
+      'exerciseId': serializer.toJson<String?>(exerciseId),
+      'seedQuestionId': serializer.toJson<String?>(seedQuestionId),
+      'paperItemId': serializer.toJson<String?>(paperItemId),
+      'context': serializer.toJson<String>(context),
+      'userAnswer': serializer.toJson<String?>(userAnswer),
+      'result': serializer.toJson<String>(result),
+      'score': serializer.toJson<double?>(score),
+      'isCorrect': serializer.toJson<bool?>(isCorrect),
+      'responseTimeMs': serializer.toJson<int?>(responseTimeMs),
+      'hintUsed': serializer.toJson<bool>(hintUsed),
+      'errorType': serializer.toJson<String?>(errorType),
+      'analysisVersion': serializer.toJson<int?>(analysisVersion),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  AttemptRow copyWith(
+          {String? id,
+          Value<String?> questionId = const Value.absent(),
+          Value<String?> questionPartId = const Value.absent(),
+          Value<String?> materialId = const Value.absent(),
+          Value<String?> exerciseId = const Value.absent(),
+          Value<String?> seedQuestionId = const Value.absent(),
+          Value<String?> paperItemId = const Value.absent(),
+          String? context,
+          Value<String?> userAnswer = const Value.absent(),
+          String? result,
+          Value<double?> score = const Value.absent(),
+          Value<bool?> isCorrect = const Value.absent(),
+          Value<int?> responseTimeMs = const Value.absent(),
+          bool? hintUsed,
+          Value<String?> errorType = const Value.absent(),
+          Value<int?> analysisVersion = const Value.absent(),
+          DateTime? createdAt}) =>
+      AttemptRow(
+        id: id ?? this.id,
+        questionId: questionId.present ? questionId.value : this.questionId,
+        questionPartId:
+            questionPartId.present ? questionPartId.value : this.questionPartId,
+        materialId: materialId.present ? materialId.value : this.materialId,
+        exerciseId: exerciseId.present ? exerciseId.value : this.exerciseId,
+        seedQuestionId:
+            seedQuestionId.present ? seedQuestionId.value : this.seedQuestionId,
+        paperItemId: paperItemId.present ? paperItemId.value : this.paperItemId,
+        context: context ?? this.context,
+        userAnswer: userAnswer.present ? userAnswer.value : this.userAnswer,
+        result: result ?? this.result,
+        score: score.present ? score.value : this.score,
+        isCorrect: isCorrect.present ? isCorrect.value : this.isCorrect,
+        responseTimeMs:
+            responseTimeMs.present ? responseTimeMs.value : this.responseTimeMs,
+        hintUsed: hintUsed ?? this.hintUsed,
+        errorType: errorType.present ? errorType.value : this.errorType,
+        analysisVersion: analysisVersion.present
+            ? analysisVersion.value
+            : this.analysisVersion,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  AttemptRow copyWithCompanion(AttemptsCompanion data) {
+    return AttemptRow(
+      id: data.id.present ? data.id.value : this.id,
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      questionPartId: data.questionPartId.present
+          ? data.questionPartId.value
+          : this.questionPartId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      exerciseId:
+          data.exerciseId.present ? data.exerciseId.value : this.exerciseId,
+      seedQuestionId: data.seedQuestionId.present
+          ? data.seedQuestionId.value
+          : this.seedQuestionId,
+      paperItemId:
+          data.paperItemId.present ? data.paperItemId.value : this.paperItemId,
+      context: data.context.present ? data.context.value : this.context,
+      userAnswer:
+          data.userAnswer.present ? data.userAnswer.value : this.userAnswer,
+      result: data.result.present ? data.result.value : this.result,
+      score: data.score.present ? data.score.value : this.score,
+      isCorrect: data.isCorrect.present ? data.isCorrect.value : this.isCorrect,
+      responseTimeMs: data.responseTimeMs.present
+          ? data.responseTimeMs.value
+          : this.responseTimeMs,
+      hintUsed: data.hintUsed.present ? data.hintUsed.value : this.hintUsed,
+      errorType: data.errorType.present ? data.errorType.value : this.errorType,
+      analysisVersion: data.analysisVersion.present
+          ? data.analysisVersion.value
+          : this.analysisVersion,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttemptRow(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('questionPartId: $questionPartId, ')
+          ..write('materialId: $materialId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('seedQuestionId: $seedQuestionId, ')
+          ..write('paperItemId: $paperItemId, ')
+          ..write('context: $context, ')
+          ..write('userAnswer: $userAnswer, ')
+          ..write('result: $result, ')
+          ..write('score: $score, ')
+          ..write('isCorrect: $isCorrect, ')
+          ..write('responseTimeMs: $responseTimeMs, ')
+          ..write('hintUsed: $hintUsed, ')
+          ..write('errorType: $errorType, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      questionId,
+      questionPartId,
+      materialId,
+      exerciseId,
+      seedQuestionId,
+      paperItemId,
+      context,
+      userAnswer,
+      result,
+      score,
+      isCorrect,
+      responseTimeMs,
+      hintUsed,
+      errorType,
+      analysisVersion,
+      createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttemptRow &&
+          other.id == this.id &&
+          other.questionId == this.questionId &&
+          other.questionPartId == this.questionPartId &&
+          other.materialId == this.materialId &&
+          other.exerciseId == this.exerciseId &&
+          other.seedQuestionId == this.seedQuestionId &&
+          other.paperItemId == this.paperItemId &&
+          other.context == this.context &&
+          other.userAnswer == this.userAnswer &&
+          other.result == this.result &&
+          other.score == this.score &&
+          other.isCorrect == this.isCorrect &&
+          other.responseTimeMs == this.responseTimeMs &&
+          other.hintUsed == this.hintUsed &&
+          other.errorType == this.errorType &&
+          other.analysisVersion == this.analysisVersion &&
+          other.createdAt == this.createdAt);
+}
+
+class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
+  final Value<String> id;
+  final Value<String?> questionId;
+  final Value<String?> questionPartId;
+  final Value<String?> materialId;
+  final Value<String?> exerciseId;
+  final Value<String?> seedQuestionId;
+  final Value<String?> paperItemId;
+  final Value<String> context;
+  final Value<String?> userAnswer;
+  final Value<String> result;
+  final Value<double?> score;
+  final Value<bool?> isCorrect;
+  final Value<int?> responseTimeMs;
+  final Value<bool> hintUsed;
+  final Value<String?> errorType;
+  final Value<int?> analysisVersion;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const AttemptsCompanion({
+    this.id = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.questionPartId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.seedQuestionId = const Value.absent(),
+    this.paperItemId = const Value.absent(),
+    this.context = const Value.absent(),
+    this.userAnswer = const Value.absent(),
+    this.result = const Value.absent(),
+    this.score = const Value.absent(),
+    this.isCorrect = const Value.absent(),
+    this.responseTimeMs = const Value.absent(),
+    this.hintUsed = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttemptsCompanion.insert({
+    required String id,
+    this.questionId = const Value.absent(),
+    this.questionPartId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.seedQuestionId = const Value.absent(),
+    this.paperItemId = const Value.absent(),
+    this.context = const Value.absent(),
+    this.userAnswer = const Value.absent(),
+    this.result = const Value.absent(),
+    this.score = const Value.absent(),
+    this.isCorrect = const Value.absent(),
+    this.responseTimeMs = const Value.absent(),
+    this.hintUsed = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        createdAt = Value(createdAt);
+  static Insertable<AttemptRow> custom({
+    Expression<String>? id,
+    Expression<String>? questionId,
+    Expression<String>? questionPartId,
+    Expression<String>? materialId,
+    Expression<String>? exerciseId,
+    Expression<String>? seedQuestionId,
+    Expression<String>? paperItemId,
+    Expression<String>? context,
+    Expression<String>? userAnswer,
+    Expression<String>? result,
+    Expression<double>? score,
+    Expression<bool>? isCorrect,
+    Expression<int>? responseTimeMs,
+    Expression<bool>? hintUsed,
+    Expression<String>? errorType,
+    Expression<int>? analysisVersion,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (questionId != null) 'question_id': questionId,
+      if (questionPartId != null) 'question_part_id': questionPartId,
+      if (materialId != null) 'material_id': materialId,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (seedQuestionId != null) 'seed_question_id': seedQuestionId,
+      if (paperItemId != null) 'paper_item_id': paperItemId,
+      if (context != null) 'context': context,
+      if (userAnswer != null) 'user_answer': userAnswer,
+      if (result != null) 'result': result,
+      if (score != null) 'score': score,
+      if (isCorrect != null) 'is_correct': isCorrect,
+      if (responseTimeMs != null) 'response_time_ms': responseTimeMs,
+      if (hintUsed != null) 'hint_used': hintUsed,
+      if (errorType != null) 'error_type': errorType,
+      if (analysisVersion != null) 'analysis_version': analysisVersion,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttemptsCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? questionId,
+      Value<String?>? questionPartId,
+      Value<String?>? materialId,
+      Value<String?>? exerciseId,
+      Value<String?>? seedQuestionId,
+      Value<String?>? paperItemId,
+      Value<String>? context,
+      Value<String?>? userAnswer,
+      Value<String>? result,
+      Value<double?>? score,
+      Value<bool?>? isCorrect,
+      Value<int?>? responseTimeMs,
+      Value<bool>? hintUsed,
+      Value<String?>? errorType,
+      Value<int?>? analysisVersion,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return AttemptsCompanion(
+      id: id ?? this.id,
+      questionId: questionId ?? this.questionId,
+      questionPartId: questionPartId ?? this.questionPartId,
+      materialId: materialId ?? this.materialId,
+      exerciseId: exerciseId ?? this.exerciseId,
+      seedQuestionId: seedQuestionId ?? this.seedQuestionId,
+      paperItemId: paperItemId ?? this.paperItemId,
+      context: context ?? this.context,
+      userAnswer: userAnswer ?? this.userAnswer,
+      result: result ?? this.result,
+      score: score ?? this.score,
+      isCorrect: isCorrect ?? this.isCorrect,
+      responseTimeMs: responseTimeMs ?? this.responseTimeMs,
+      hintUsed: hintUsed ?? this.hintUsed,
+      errorType: errorType ?? this.errorType,
+      analysisVersion: analysisVersion ?? this.analysisVersion,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (questionPartId.present) {
+      map['question_part_id'] = Variable<String>(questionPartId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (seedQuestionId.present) {
+      map['seed_question_id'] = Variable<String>(seedQuestionId.value);
+    }
+    if (paperItemId.present) {
+      map['paper_item_id'] = Variable<String>(paperItemId.value);
+    }
+    if (context.present) {
+      map['context'] = Variable<String>(context.value);
+    }
+    if (userAnswer.present) {
+      map['user_answer'] = Variable<String>(userAnswer.value);
+    }
+    if (result.present) {
+      map['result'] = Variable<String>(result.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<double>(score.value);
+    }
+    if (isCorrect.present) {
+      map['is_correct'] = Variable<bool>(isCorrect.value);
+    }
+    if (responseTimeMs.present) {
+      map['response_time_ms'] = Variable<int>(responseTimeMs.value);
+    }
+    if (hintUsed.present) {
+      map['hint_used'] = Variable<bool>(hintUsed.value);
+    }
+    if (errorType.present) {
+      map['error_type'] = Variable<String>(errorType.value);
+    }
+    if (analysisVersion.present) {
+      map['analysis_version'] = Variable<int>(analysisVersion.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttemptsCompanion(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('questionPartId: $questionPartId, ')
+          ..write('materialId: $materialId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('seedQuestionId: $seedQuestionId, ')
+          ..write('paperItemId: $paperItemId, ')
+          ..write('context: $context, ')
+          ..write('userAnswer: $userAnswer, ')
+          ..write('result: $result, ')
+          ..write('score: $score, ')
+          ..write('isCorrect: $isCorrect, ')
+          ..write('responseTimeMs: $responseTimeMs, ')
+          ..write('hintUsed: $hintUsed, ')
+          ..write('errorType: $errorType, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AttemptKnowledgePointsTable extends AttemptKnowledgePoints
+    with TableInfo<$AttemptKnowledgePointsTable, AttemptKnowledgePointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttemptKnowledgePointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _attemptIdMeta =
+      const VerificationMeta('attemptId');
+  @override
+  late final GeneratedColumn<String> attemptId = GeneratedColumn<String>(
+      'attempt_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
+  @override
+  late final GeneratedColumn<double> weight = GeneratedColumn<double>(
+      'weight', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+      'role', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('primary'));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [attemptId, knowledgePointId, weight, role];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attempt_knowledge_points';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<AttemptKnowledgePointRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('attempt_id')) {
+      context.handle(_attemptIdMeta,
+          attemptId.isAcceptableOrUnknown(data['attempt_id']!, _attemptIdMeta));
+    } else if (isInserting) {
+      context.missing(_attemptIdMeta);
+    }
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('weight')) {
+      context.handle(_weightMeta,
+          weight.isAcceptableOrUnknown(data['weight']!, _weightMeta));
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+          _roleMeta, role.isAcceptableOrUnknown(data['role']!, _roleMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {attemptId, knowledgePointId, role};
+  @override
+  AttemptKnowledgePointRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttemptKnowledgePointRow(
+      attemptId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}attempt_id'])!,
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      weight: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}weight'])!,
+      role: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
+    );
+  }
+
+  @override
+  $AttemptKnowledgePointsTable createAlias(String alias) {
+    return $AttemptKnowledgePointsTable(attachedDatabase, alias);
+  }
+}
+
+class AttemptKnowledgePointRow extends DataClass
+    implements Insertable<AttemptKnowledgePointRow> {
+  final String attemptId;
+  final String knowledgePointId;
+  final double weight;
+  final String role;
+  const AttemptKnowledgePointRow(
+      {required this.attemptId,
+      required this.knowledgePointId,
+      required this.weight,
+      required this.role});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['attempt_id'] = Variable<String>(attemptId);
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    map['weight'] = Variable<double>(weight);
+    map['role'] = Variable<String>(role);
+    return map;
+  }
+
+  AttemptKnowledgePointsCompanion toCompanion(bool nullToAbsent) {
+    return AttemptKnowledgePointsCompanion(
+      attemptId: Value(attemptId),
+      knowledgePointId: Value(knowledgePointId),
+      weight: Value(weight),
+      role: Value(role),
+    );
+  }
+
+  factory AttemptKnowledgePointRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttemptKnowledgePointRow(
+      attemptId: serializer.fromJson<String>(json['attemptId']),
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      weight: serializer.fromJson<double>(json['weight']),
+      role: serializer.fromJson<String>(json['role']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'attemptId': serializer.toJson<String>(attemptId),
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'weight': serializer.toJson<double>(weight),
+      'role': serializer.toJson<String>(role),
+    };
+  }
+
+  AttemptKnowledgePointRow copyWith(
+          {String? attemptId,
+          String? knowledgePointId,
+          double? weight,
+          String? role}) =>
+      AttemptKnowledgePointRow(
+        attemptId: attemptId ?? this.attemptId,
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        weight: weight ?? this.weight,
+        role: role ?? this.role,
+      );
+  AttemptKnowledgePointRow copyWithCompanion(
+      AttemptKnowledgePointsCompanion data) {
+    return AttemptKnowledgePointRow(
+      attemptId: data.attemptId.present ? data.attemptId.value : this.attemptId,
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      weight: data.weight.present ? data.weight.value : this.weight,
+      role: data.role.present ? data.role.value : this.role,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttemptKnowledgePointRow(')
+          ..write('attemptId: $attemptId, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('weight: $weight, ')
+          ..write('role: $role')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(attemptId, knowledgePointId, weight, role);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttemptKnowledgePointRow &&
+          other.attemptId == this.attemptId &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.weight == this.weight &&
+          other.role == this.role);
+}
+
+class AttemptKnowledgePointsCompanion
+    extends UpdateCompanion<AttemptKnowledgePointRow> {
+  final Value<String> attemptId;
+  final Value<String> knowledgePointId;
+  final Value<double> weight;
+  final Value<String> role;
+  final Value<int> rowid;
+  const AttemptKnowledgePointsCompanion({
+    this.attemptId = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.weight = const Value.absent(),
+    this.role = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttemptKnowledgePointsCompanion.insert({
+    required String attemptId,
+    required String knowledgePointId,
+    this.weight = const Value.absent(),
+    this.role = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : attemptId = Value(attemptId),
+        knowledgePointId = Value(knowledgePointId);
+  static Insertable<AttemptKnowledgePointRow> custom({
+    Expression<String>? attemptId,
+    Expression<String>? knowledgePointId,
+    Expression<double>? weight,
+    Expression<String>? role,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (attemptId != null) 'attempt_id': attemptId,
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (weight != null) 'weight': weight,
+      if (role != null) 'role': role,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttemptKnowledgePointsCompanion copyWith(
+      {Value<String>? attemptId,
+      Value<String>? knowledgePointId,
+      Value<double>? weight,
+      Value<String>? role,
+      Value<int>? rowid}) {
+    return AttemptKnowledgePointsCompanion(
+      attemptId: attemptId ?? this.attemptId,
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      weight: weight ?? this.weight,
+      role: role ?? this.role,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (attemptId.present) {
+      map['attempt_id'] = Variable<String>(attemptId.value);
+    }
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (weight.present) {
+      map['weight'] = Variable<double>(weight.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttemptKnowledgePointsCompanion(')
+          ..write('attemptId: $attemptId, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('weight: $weight, ')
+          ..write('role: $role, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KnowledgeMasteryTable extends KnowledgeMastery
+    with TableInfo<$KnowledgeMasteryTable, KnowledgeMasteryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgeMasteryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<double> score = GeneratedColumn<double>(
+      'score', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _evidenceCountMeta =
+      const VerificationMeta('evidenceCount');
+  @override
+  late final GeneratedColumn<int> evidenceCount = GeneratedColumn<int>(
+      'evidence_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _causeMeta = const VerificationMeta('cause');
+  @override
+  late final GeneratedColumn<String> cause = GeneratedColumn<String>(
+      'cause', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('auto'));
+  static const VerificationMeta _evaluatedAtMeta =
+      const VerificationMeta('evaluatedAt');
+  @override
+  late final GeneratedColumn<DateTime> evaluatedAt = GeneratedColumn<DateTime>(
+      'evaluated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [knowledgePointId, score, evidenceCount, cause, source, evaluatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_mastery';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<KnowledgeMasteryRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+          _scoreMeta, score.isAcceptableOrUnknown(data['score']!, _scoreMeta));
+    }
+    if (data.containsKey('evidence_count')) {
+      context.handle(
+          _evidenceCountMeta,
+          evidenceCount.isAcceptableOrUnknown(
+              data['evidence_count']!, _evidenceCountMeta));
+    }
+    if (data.containsKey('cause')) {
+      context.handle(
+          _causeMeta, cause.isAcceptableOrUnknown(data['cause']!, _causeMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('evaluated_at')) {
+      context.handle(
+          _evaluatedAtMeta,
+          evaluatedAt.isAcceptableOrUnknown(
+              data['evaluated_at']!, _evaluatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_evaluatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {knowledgePointId};
+  @override
+  KnowledgeMasteryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgeMasteryRow(
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      score: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}score'])!,
+      evidenceCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}evidence_count'])!,
+      cause: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cause'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      evaluatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}evaluated_at'])!,
+    );
+  }
+
+  @override
+  $KnowledgeMasteryTable createAlias(String alias) {
+    return $KnowledgeMasteryTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgeMasteryRow extends DataClass
+    implements Insertable<KnowledgeMasteryRow> {
+  final String knowledgePointId;
+  final double score;
+  final int evidenceCount;
+  final String cause;
+  final String source;
+  final DateTime evaluatedAt;
+  const KnowledgeMasteryRow(
+      {required this.knowledgePointId,
+      required this.score,
+      required this.evidenceCount,
+      required this.cause,
+      required this.source,
+      required this.evaluatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    map['score'] = Variable<double>(score);
+    map['evidence_count'] = Variable<int>(evidenceCount);
+    map['cause'] = Variable<String>(cause);
+    map['source'] = Variable<String>(source);
+    map['evaluated_at'] = Variable<DateTime>(evaluatedAt);
+    return map;
+  }
+
+  KnowledgeMasteryCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgeMasteryCompanion(
+      knowledgePointId: Value(knowledgePointId),
+      score: Value(score),
+      evidenceCount: Value(evidenceCount),
+      cause: Value(cause),
+      source: Value(source),
+      evaluatedAt: Value(evaluatedAt),
+    );
+  }
+
+  factory KnowledgeMasteryRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgeMasteryRow(
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      score: serializer.fromJson<double>(json['score']),
+      evidenceCount: serializer.fromJson<int>(json['evidenceCount']),
+      cause: serializer.fromJson<String>(json['cause']),
+      source: serializer.fromJson<String>(json['source']),
+      evaluatedAt: serializer.fromJson<DateTime>(json['evaluatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'score': serializer.toJson<double>(score),
+      'evidenceCount': serializer.toJson<int>(evidenceCount),
+      'cause': serializer.toJson<String>(cause),
+      'source': serializer.toJson<String>(source),
+      'evaluatedAt': serializer.toJson<DateTime>(evaluatedAt),
+    };
+  }
+
+  KnowledgeMasteryRow copyWith(
+          {String? knowledgePointId,
+          double? score,
+          int? evidenceCount,
+          String? cause,
+          String? source,
+          DateTime? evaluatedAt}) =>
+      KnowledgeMasteryRow(
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        score: score ?? this.score,
+        evidenceCount: evidenceCount ?? this.evidenceCount,
+        cause: cause ?? this.cause,
+        source: source ?? this.source,
+        evaluatedAt: evaluatedAt ?? this.evaluatedAt,
+      );
+  KnowledgeMasteryRow copyWithCompanion(KnowledgeMasteryCompanion data) {
+    return KnowledgeMasteryRow(
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      score: data.score.present ? data.score.value : this.score,
+      evidenceCount: data.evidenceCount.present
+          ? data.evidenceCount.value
+          : this.evidenceCount,
+      cause: data.cause.present ? data.cause.value : this.cause,
+      source: data.source.present ? data.source.value : this.source,
+      evaluatedAt:
+          data.evaluatedAt.present ? data.evaluatedAt.value : this.evaluatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgeMasteryRow(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('score: $score, ')
+          ..write('evidenceCount: $evidenceCount, ')
+          ..write('cause: $cause, ')
+          ..write('source: $source, ')
+          ..write('evaluatedAt: $evaluatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      knowledgePointId, score, evidenceCount, cause, source, evaluatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgeMasteryRow &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.score == this.score &&
+          other.evidenceCount == this.evidenceCount &&
+          other.cause == this.cause &&
+          other.source == this.source &&
+          other.evaluatedAt == this.evaluatedAt);
+}
+
+class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
+  final Value<String> knowledgePointId;
+  final Value<double> score;
+  final Value<int> evidenceCount;
+  final Value<String> cause;
+  final Value<String> source;
+  final Value<DateTime> evaluatedAt;
+  final Value<int> rowid;
+  const KnowledgeMasteryCompanion({
+    this.knowledgePointId = const Value.absent(),
+    this.score = const Value.absent(),
+    this.evidenceCount = const Value.absent(),
+    this.cause = const Value.absent(),
+    this.source = const Value.absent(),
+    this.evaluatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgeMasteryCompanion.insert({
+    required String knowledgePointId,
+    this.score = const Value.absent(),
+    this.evidenceCount = const Value.absent(),
+    this.cause = const Value.absent(),
+    this.source = const Value.absent(),
+    required DateTime evaluatedAt,
+    this.rowid = const Value.absent(),
+  })  : knowledgePointId = Value(knowledgePointId),
+        evaluatedAt = Value(evaluatedAt);
+  static Insertable<KnowledgeMasteryRow> custom({
+    Expression<String>? knowledgePointId,
+    Expression<double>? score,
+    Expression<int>? evidenceCount,
+    Expression<String>? cause,
+    Expression<String>? source,
+    Expression<DateTime>? evaluatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (score != null) 'score': score,
+      if (evidenceCount != null) 'evidence_count': evidenceCount,
+      if (cause != null) 'cause': cause,
+      if (source != null) 'source': source,
+      if (evaluatedAt != null) 'evaluated_at': evaluatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgeMasteryCompanion copyWith(
+      {Value<String>? knowledgePointId,
+      Value<double>? score,
+      Value<int>? evidenceCount,
+      Value<String>? cause,
+      Value<String>? source,
+      Value<DateTime>? evaluatedAt,
+      Value<int>? rowid}) {
+    return KnowledgeMasteryCompanion(
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      score: score ?? this.score,
+      evidenceCount: evidenceCount ?? this.evidenceCount,
+      cause: cause ?? this.cause,
+      source: source ?? this.source,
+      evaluatedAt: evaluatedAt ?? this.evaluatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<double>(score.value);
+    }
+    if (evidenceCount.present) {
+      map['evidence_count'] = Variable<int>(evidenceCount.value);
+    }
+    if (cause.present) {
+      map['cause'] = Variable<String>(cause.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (evaluatedAt.present) {
+      map['evaluated_at'] = Variable<DateTime>(evaluatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgeMasteryCompanion(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('score: $score, ')
+          ..write('evidenceCount: $evidenceCount, ')
+          ..write('cause: $cause, ')
+          ..write('source: $source, ')
+          ..write('evaluatedAt: $evaluatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KnowledgePointSchedulesTable extends KnowledgePointSchedules
+    with TableInfo<$KnowledgePointSchedulesTable, KnowledgePointScheduleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgePointSchedulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nextReviewAtMeta =
+      const VerificationMeta('nextReviewAt');
+  @override
+  late final GeneratedColumn<DateTime> nextReviewAt = GeneratedColumn<DateTime>(
+      'next_review_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _lastReviewedAtMeta =
+      const VerificationMeta('lastReviewedAt');
+  @override
+  late final GeneratedColumn<DateTime> lastReviewedAt =
+      GeneratedColumn<DateTime>('last_reviewed_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _intervalDaysMeta =
+      const VerificationMeta('intervalDays');
+  @override
+  late final GeneratedColumn<int> intervalDays = GeneratedColumn<int>(
+      'interval_days', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _reviewCountMeta =
+      const VerificationMeta('reviewCount');
+  @override
+  late final GeneratedColumn<int> reviewCount = GeneratedColumn<int>(
+      'review_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        knowledgePointId,
+        nextReviewAt,
+        lastReviewedAt,
+        intervalDays,
+        reviewCount,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_point_schedules';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<KnowledgePointScheduleRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('next_review_at')) {
+      context.handle(
+          _nextReviewAtMeta,
+          nextReviewAt.isAcceptableOrUnknown(
+              data['next_review_at']!, _nextReviewAtMeta));
+    }
+    if (data.containsKey('last_reviewed_at')) {
+      context.handle(
+          _lastReviewedAtMeta,
+          lastReviewedAt.isAcceptableOrUnknown(
+              data['last_reviewed_at']!, _lastReviewedAtMeta));
+    }
+    if (data.containsKey('interval_days')) {
+      context.handle(
+          _intervalDaysMeta,
+          intervalDays.isAcceptableOrUnknown(
+              data['interval_days']!, _intervalDaysMeta));
+    }
+    if (data.containsKey('review_count')) {
+      context.handle(
+          _reviewCountMeta,
+          reviewCount.isAcceptableOrUnknown(
+              data['review_count']!, _reviewCountMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {knowledgePointId};
+  @override
+  KnowledgePointScheduleRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgePointScheduleRow(
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      nextReviewAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}next_review_at']),
+      lastReviewedAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_reviewed_at']),
+      intervalDays: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}interval_days'])!,
+      reviewCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}review_count'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $KnowledgePointSchedulesTable createAlias(String alias) {
+    return $KnowledgePointSchedulesTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgePointScheduleRow extends DataClass
+    implements Insertable<KnowledgePointScheduleRow> {
+  final String knowledgePointId;
+  final DateTime? nextReviewAt;
+  final DateTime? lastReviewedAt;
+  final int intervalDays;
+  final int reviewCount;
+  final DateTime updatedAt;
+  const KnowledgePointScheduleRow(
+      {required this.knowledgePointId,
+      this.nextReviewAt,
+      this.lastReviewedAt,
+      required this.intervalDays,
+      required this.reviewCount,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    if (!nullToAbsent || nextReviewAt != null) {
+      map['next_review_at'] = Variable<DateTime>(nextReviewAt);
+    }
+    if (!nullToAbsent || lastReviewedAt != null) {
+      map['last_reviewed_at'] = Variable<DateTime>(lastReviewedAt);
+    }
+    map['interval_days'] = Variable<int>(intervalDays);
+    map['review_count'] = Variable<int>(reviewCount);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  KnowledgePointSchedulesCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgePointSchedulesCompanion(
+      knowledgePointId: Value(knowledgePointId),
+      nextReviewAt: nextReviewAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextReviewAt),
+      lastReviewedAt: lastReviewedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastReviewedAt),
+      intervalDays: Value(intervalDays),
+      reviewCount: Value(reviewCount),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory KnowledgePointScheduleRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgePointScheduleRow(
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      nextReviewAt: serializer.fromJson<DateTime?>(json['nextReviewAt']),
+      lastReviewedAt: serializer.fromJson<DateTime?>(json['lastReviewedAt']),
+      intervalDays: serializer.fromJson<int>(json['intervalDays']),
+      reviewCount: serializer.fromJson<int>(json['reviewCount']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'nextReviewAt': serializer.toJson<DateTime?>(nextReviewAt),
+      'lastReviewedAt': serializer.toJson<DateTime?>(lastReviewedAt),
+      'intervalDays': serializer.toJson<int>(intervalDays),
+      'reviewCount': serializer.toJson<int>(reviewCount),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  KnowledgePointScheduleRow copyWith(
+          {String? knowledgePointId,
+          Value<DateTime?> nextReviewAt = const Value.absent(),
+          Value<DateTime?> lastReviewedAt = const Value.absent(),
+          int? intervalDays,
+          int? reviewCount,
+          DateTime? updatedAt}) =>
+      KnowledgePointScheduleRow(
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        nextReviewAt:
+            nextReviewAt.present ? nextReviewAt.value : this.nextReviewAt,
+        lastReviewedAt:
+            lastReviewedAt.present ? lastReviewedAt.value : this.lastReviewedAt,
+        intervalDays: intervalDays ?? this.intervalDays,
+        reviewCount: reviewCount ?? this.reviewCount,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  KnowledgePointScheduleRow copyWithCompanion(
+      KnowledgePointSchedulesCompanion data) {
+    return KnowledgePointScheduleRow(
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      nextReviewAt: data.nextReviewAt.present
+          ? data.nextReviewAt.value
+          : this.nextReviewAt,
+      lastReviewedAt: data.lastReviewedAt.present
+          ? data.lastReviewedAt.value
+          : this.lastReviewedAt,
+      intervalDays: data.intervalDays.present
+          ? data.intervalDays.value
+          : this.intervalDays,
+      reviewCount:
+          data.reviewCount.present ? data.reviewCount.value : this.reviewCount,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointScheduleRow(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('nextReviewAt: $nextReviewAt, ')
+          ..write('lastReviewedAt: $lastReviewedAt, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('reviewCount: $reviewCount, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(knowledgePointId, nextReviewAt,
+      lastReviewedAt, intervalDays, reviewCount, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgePointScheduleRow &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.nextReviewAt == this.nextReviewAt &&
+          other.lastReviewedAt == this.lastReviewedAt &&
+          other.intervalDays == this.intervalDays &&
+          other.reviewCount == this.reviewCount &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KnowledgePointSchedulesCompanion
+    extends UpdateCompanion<KnowledgePointScheduleRow> {
+  final Value<String> knowledgePointId;
+  final Value<DateTime?> nextReviewAt;
+  final Value<DateTime?> lastReviewedAt;
+  final Value<int> intervalDays;
+  final Value<int> reviewCount;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const KnowledgePointSchedulesCompanion({
+    this.knowledgePointId = const Value.absent(),
+    this.nextReviewAt = const Value.absent(),
+    this.lastReviewedAt = const Value.absent(),
+    this.intervalDays = const Value.absent(),
+    this.reviewCount = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgePointSchedulesCompanion.insert({
+    required String knowledgePointId,
+    this.nextReviewAt = const Value.absent(),
+    this.lastReviewedAt = const Value.absent(),
+    this.intervalDays = const Value.absent(),
+    this.reviewCount = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : knowledgePointId = Value(knowledgePointId),
+        updatedAt = Value(updatedAt);
+  static Insertable<KnowledgePointScheduleRow> custom({
+    Expression<String>? knowledgePointId,
+    Expression<DateTime>? nextReviewAt,
+    Expression<DateTime>? lastReviewedAt,
+    Expression<int>? intervalDays,
+    Expression<int>? reviewCount,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (nextReviewAt != null) 'next_review_at': nextReviewAt,
+      if (lastReviewedAt != null) 'last_reviewed_at': lastReviewedAt,
+      if (intervalDays != null) 'interval_days': intervalDays,
+      if (reviewCount != null) 'review_count': reviewCount,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgePointSchedulesCompanion copyWith(
+      {Value<String>? knowledgePointId,
+      Value<DateTime?>? nextReviewAt,
+      Value<DateTime?>? lastReviewedAt,
+      Value<int>? intervalDays,
+      Value<int>? reviewCount,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return KnowledgePointSchedulesCompanion(
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      nextReviewAt: nextReviewAt ?? this.nextReviewAt,
+      lastReviewedAt: lastReviewedAt ?? this.lastReviewedAt,
+      intervalDays: intervalDays ?? this.intervalDays,
+      reviewCount: reviewCount ?? this.reviewCount,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (nextReviewAt.present) {
+      map['next_review_at'] = Variable<DateTime>(nextReviewAt.value);
+    }
+    if (lastReviewedAt.present) {
+      map['last_reviewed_at'] = Variable<DateTime>(lastReviewedAt.value);
+    }
+    if (intervalDays.present) {
+      map['interval_days'] = Variable<int>(intervalDays.value);
+    }
+    if (reviewCount.present) {
+      map['review_count'] = Variable<int>(reviewCount.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointSchedulesCompanion(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('nextReviewAt: $nextReviewAt, ')
+          ..write('lastReviewedAt: $lastReviewedAt, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('reviewCount: $reviewCount, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PapersTable extends Papers with TableInfo<$PapersTable, PaperRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PapersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+      'title', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('ai'));
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('ready'));
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _blueprintJsonMeta =
+      const VerificationMeta('blueprintJson');
+  @override
+  late final GeneratedColumn<String> blueprintJson = GeneratedColumn<String>(
+      'blueprint_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('{}'));
+  static const VerificationMeta _totalScoreMeta =
+      const VerificationMeta('totalScore');
+  @override
+  late final GeneratedColumn<double> totalScore = GeneratedColumn<double>(
+      'total_score', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _durationMinMeta =
+      const VerificationMeta('durationMin');
+  @override
+  late final GeneratedColumn<int> durationMin = GeneratedColumn<int>(
+      'duration_min', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        title,
+        source,
+        status,
+        note,
+        subjectId,
+        blueprintJson,
+        totalScore,
+        durationMin,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'papers';
+  @override
+  VerificationContext validateIntegrity(Insertable<PaperRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    }
+    if (data.containsKey('blueprint_json')) {
+      context.handle(
+          _blueprintJsonMeta,
+          blueprintJson.isAcceptableOrUnknown(
+              data['blueprint_json']!, _blueprintJsonMeta));
+    }
+    if (data.containsKey('total_score')) {
+      context.handle(
+          _totalScoreMeta,
+          totalScore.isAcceptableOrUnknown(
+              data['total_score']!, _totalScoreMeta));
+    }
+    if (data.containsKey('duration_min')) {
+      context.handle(
+          _durationMinMeta,
+          durationMin.isAcceptableOrUnknown(
+              data['duration_min']!, _durationMinMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaperRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaperRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      title: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      blueprintJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}blueprint_json'])!,
+      totalScore: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}total_score']),
+      durationMin: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}duration_min']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $PapersTable createAlias(String alias) {
+    return $PapersTable(attachedDatabase, alias);
+  }
+}
+
+class PaperRow extends DataClass implements Insertable<PaperRow> {
+  final String id;
+  final String title;
+  final String source;
+  final String status;
+  final String note;
+
+  /// 7.7：组卷科目与蓝图快照，卷面生成后不随蓝图设置变化。
+  final String subjectId;
+  final String blueprintJson;
+  final double? totalScore;
+  final int? durationMin;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const PaperRow(
+      {required this.id,
+      required this.title,
+      required this.source,
+      required this.status,
+      required this.note,
+      required this.subjectId,
+      required this.blueprintJson,
+      this.totalScore,
+      this.durationMin,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['source'] = Variable<String>(source);
+    map['status'] = Variable<String>(status);
+    map['note'] = Variable<String>(note);
+    map['subject_id'] = Variable<String>(subjectId);
+    map['blueprint_json'] = Variable<String>(blueprintJson);
+    if (!nullToAbsent || totalScore != null) {
+      map['total_score'] = Variable<double>(totalScore);
+    }
+    if (!nullToAbsent || durationMin != null) {
+      map['duration_min'] = Variable<int>(durationMin);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PapersCompanion toCompanion(bool nullToAbsent) {
+    return PapersCompanion(
+      id: Value(id),
+      title: Value(title),
+      source: Value(source),
+      status: Value(status),
+      note: Value(note),
+      subjectId: Value(subjectId),
+      blueprintJson: Value(blueprintJson),
+      totalScore: totalScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalScore),
+      durationMin: durationMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMin),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PaperRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaperRow(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      source: serializer.fromJson<String>(json['source']),
+      status: serializer.fromJson<String>(json['status']),
+      note: serializer.fromJson<String>(json['note']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      blueprintJson: serializer.fromJson<String>(json['blueprintJson']),
+      totalScore: serializer.fromJson<double?>(json['totalScore']),
+      durationMin: serializer.fromJson<int?>(json['durationMin']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'source': serializer.toJson<String>(source),
+      'status': serializer.toJson<String>(status),
+      'note': serializer.toJson<String>(note),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'blueprintJson': serializer.toJson<String>(blueprintJson),
+      'totalScore': serializer.toJson<double?>(totalScore),
+      'durationMin': serializer.toJson<int?>(durationMin),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PaperRow copyWith(
+          {String? id,
+          String? title,
+          String? source,
+          String? status,
+          String? note,
+          String? subjectId,
+          String? blueprintJson,
+          Value<double?> totalScore = const Value.absent(),
+          Value<int?> durationMin = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      PaperRow(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        source: source ?? this.source,
+        status: status ?? this.status,
+        note: note ?? this.note,
+        subjectId: subjectId ?? this.subjectId,
+        blueprintJson: blueprintJson ?? this.blueprintJson,
+        totalScore: totalScore.present ? totalScore.value : this.totalScore,
+        durationMin: durationMin.present ? durationMin.value : this.durationMin,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  PaperRow copyWithCompanion(PapersCompanion data) {
+    return PaperRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      source: data.source.present ? data.source.value : this.source,
+      status: data.status.present ? data.status.value : this.status,
+      note: data.note.present ? data.note.value : this.note,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      blueprintJson: data.blueprintJson.present
+          ? data.blueprintJson.value
+          : this.blueprintJson,
+      totalScore:
+          data.totalScore.present ? data.totalScore.value : this.totalScore,
+      durationMin:
+          data.durationMin.present ? data.durationMin.value : this.durationMin,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('note: $note, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('blueprintJson: $blueprintJson, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('durationMin: $durationMin, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, title, source, status, note, subjectId,
+      blueprintJson, totalScore, durationMin, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaperRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.source == this.source &&
+          other.status == this.status &&
+          other.note == this.note &&
+          other.subjectId == this.subjectId &&
+          other.blueprintJson == this.blueprintJson &&
+          other.totalScore == this.totalScore &&
+          other.durationMin == this.durationMin &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PapersCompanion extends UpdateCompanion<PaperRow> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> source;
+  final Value<String> status;
+  final Value<String> note;
+  final Value<String> subjectId;
+  final Value<String> blueprintJson;
+  final Value<double?> totalScore;
+  final Value<int?> durationMin;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PapersCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    this.note = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.blueprintJson = const Value.absent(),
+    this.totalScore = const Value.absent(),
+    this.durationMin = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PapersCompanion.insert({
+    required String id,
+    required String title,
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    this.note = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.blueprintJson = const Value.absent(),
+    this.totalScore = const Value.absent(),
+    this.durationMin = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        title = Value(title),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<PaperRow> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? source,
+    Expression<String>? status,
+    Expression<String>? note,
+    Expression<String>? subjectId,
+    Expression<String>? blueprintJson,
+    Expression<double>? totalScore,
+    Expression<int>? durationMin,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (source != null) 'source': source,
+      if (status != null) 'status': status,
+      if (note != null) 'note': note,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (blueprintJson != null) 'blueprint_json': blueprintJson,
+      if (totalScore != null) 'total_score': totalScore,
+      if (durationMin != null) 'duration_min': durationMin,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PapersCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? title,
+      Value<String>? source,
+      Value<String>? status,
+      Value<String>? note,
+      Value<String>? subjectId,
+      Value<String>? blueprintJson,
+      Value<double?>? totalScore,
+      Value<int?>? durationMin,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return PapersCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      source: source ?? this.source,
+      status: status ?? this.status,
+      note: note ?? this.note,
+      subjectId: subjectId ?? this.subjectId,
+      blueprintJson: blueprintJson ?? this.blueprintJson,
+      totalScore: totalScore ?? this.totalScore,
+      durationMin: durationMin ?? this.durationMin,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (blueprintJson.present) {
+      map['blueprint_json'] = Variable<String>(blueprintJson.value);
+    }
+    if (totalScore.present) {
+      map['total_score'] = Variable<double>(totalScore.value);
+    }
+    if (durationMin.present) {
+      map['duration_min'] = Variable<int>(durationMin.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PapersCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('note: $note, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('blueprintJson: $blueprintJson, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('durationMin: $durationMin, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaperItemsTable extends PaperItems
+    with TableInfo<$PaperItemsTable, PaperItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaperItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _paperIdMeta =
+      const VerificationMeta('paperId');
+  @override
+  late final GeneratedColumn<String> paperId = GeneratedColumn<String>(
+      'paper_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _seedQuestionIdMeta =
+      const VerificationMeta('seedQuestionId');
+  @override
+  late final GeneratedColumn<String> seedQuestionId = GeneratedColumn<String>(
+      'seed_question_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('original'));
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _sectionMeta =
+      const VerificationMeta('section');
+  @override
+  late final GeneratedColumn<String> section = GeneratedColumn<String>(
+      'section', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _questionSnapshotJsonMeta =
+      const VerificationMeta('questionSnapshotJson');
+  @override
+  late final GeneratedColumn<String> questionSnapshotJson =
+      GeneratedColumn<String>('question_snapshot_json', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultValue: const Constant('{}'));
+  static const VerificationMeta _answerSnapshotMeta =
+      const VerificationMeta('answerSnapshot');
+  @override
+  late final GeneratedColumn<String> answerSnapshot = GeneratedColumn<String>(
+      'answer_snapshot', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  @override
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+      'unit_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _pointsMeta = const VerificationMeta('points');
+  @override
+  late final GeneratedColumn<double> points = GeneratedColumn<double>(
+      'points', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        paperId,
+        questionId,
+        seedQuestionId,
+        source,
+        sortOrder,
+        section,
+        questionSnapshotJson,
+        answerSnapshot,
+        knowledgePointId,
+        unitId,
+        points
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'paper_items';
+  @override
+  VerificationContext validateIntegrity(Insertable<PaperItemRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('paper_id')) {
+      context.handle(_paperIdMeta,
+          paperId.isAcceptableOrUnknown(data['paper_id']!, _paperIdMeta));
+    } else if (isInserting) {
+      context.missing(_paperIdMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    }
+    if (data.containsKey('seed_question_id')) {
+      context.handle(
+          _seedQuestionIdMeta,
+          seedQuestionId.isAcceptableOrUnknown(
+              data['seed_question_id']!, _seedQuestionIdMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    if (data.containsKey('section')) {
+      context.handle(_sectionMeta,
+          section.isAcceptableOrUnknown(data['section']!, _sectionMeta));
+    }
+    if (data.containsKey('question_snapshot_json')) {
+      context.handle(
+          _questionSnapshotJsonMeta,
+          questionSnapshotJson.isAcceptableOrUnknown(
+              data['question_snapshot_json']!, _questionSnapshotJsonMeta));
+    }
+    if (data.containsKey('answer_snapshot')) {
+      context.handle(
+          _answerSnapshotMeta,
+          answerSnapshot.isAcceptableOrUnknown(
+              data['answer_snapshot']!, _answerSnapshotMeta));
+    }
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    }
+    if (data.containsKey('unit_id')) {
+      context.handle(_unitIdMeta,
+          unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta));
+    }
+    if (data.containsKey('points')) {
+      context.handle(_pointsMeta,
+          points.isAcceptableOrUnknown(data['points']!, _pointsMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaperItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaperItemRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      paperId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paper_id'])!,
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id']),
+      seedQuestionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}seed_question_id']),
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      section: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}section'])!,
+      questionSnapshotJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}question_snapshot_json'])!,
+      answerSnapshot: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}answer_snapshot'])!,
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id']),
+      unitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit_id']),
+      points: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}points']),
+    );
+  }
+
+  @override
+  $PaperItemsTable createAlias(String alias) {
+    return $PaperItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PaperItemRow extends DataClass implements Insertable<PaperItemRow> {
+  final String id;
+  final String paperId;
+  final String? questionId;
+  final String? seedQuestionId;
+
+  /// 7.7：original / variant / seed / diagnostic。
+  final String source;
+  final int sortOrder;
+  final String section;
+
+  /// 7.7：题目与答案快照，原题或种子数据后续更新/删除不影响已生成的卷。
+  final String questionSnapshotJson;
+  final String answerSnapshot;
+  final String? knowledgePointId;
+  final String? unitId;
+  final double? points;
+  const PaperItemRow(
+      {required this.id,
+      required this.paperId,
+      this.questionId,
+      this.seedQuestionId,
+      required this.source,
+      required this.sortOrder,
+      required this.section,
+      required this.questionSnapshotJson,
+      required this.answerSnapshot,
+      this.knowledgePointId,
+      this.unitId,
+      this.points});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['paper_id'] = Variable<String>(paperId);
+    if (!nullToAbsent || questionId != null) {
+      map['question_id'] = Variable<String>(questionId);
+    }
+    if (!nullToAbsent || seedQuestionId != null) {
+      map['seed_question_id'] = Variable<String>(seedQuestionId);
+    }
+    map['source'] = Variable<String>(source);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['section'] = Variable<String>(section);
+    map['question_snapshot_json'] = Variable<String>(questionSnapshotJson);
+    map['answer_snapshot'] = Variable<String>(answerSnapshot);
+    if (!nullToAbsent || knowledgePointId != null) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    }
+    if (!nullToAbsent || unitId != null) {
+      map['unit_id'] = Variable<String>(unitId);
+    }
+    if (!nullToAbsent || points != null) {
+      map['points'] = Variable<double>(points);
+    }
+    return map;
+  }
+
+  PaperItemsCompanion toCompanion(bool nullToAbsent) {
+    return PaperItemsCompanion(
+      id: Value(id),
+      paperId: Value(paperId),
+      questionId: questionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionId),
+      seedQuestionId: seedQuestionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seedQuestionId),
+      source: Value(source),
+      sortOrder: Value(sortOrder),
+      section: Value(section),
+      questionSnapshotJson: Value(questionSnapshotJson),
+      answerSnapshot: Value(answerSnapshot),
+      knowledgePointId: knowledgePointId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(knowledgePointId),
+      unitId:
+          unitId == null && nullToAbsent ? const Value.absent() : Value(unitId),
+      points:
+          points == null && nullToAbsent ? const Value.absent() : Value(points),
+    );
+  }
+
+  factory PaperItemRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaperItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      paperId: serializer.fromJson<String>(json['paperId']),
+      questionId: serializer.fromJson<String?>(json['questionId']),
+      seedQuestionId: serializer.fromJson<String?>(json['seedQuestionId']),
+      source: serializer.fromJson<String>(json['source']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      section: serializer.fromJson<String>(json['section']),
+      questionSnapshotJson:
+          serializer.fromJson<String>(json['questionSnapshotJson']),
+      answerSnapshot: serializer.fromJson<String>(json['answerSnapshot']),
+      knowledgePointId: serializer.fromJson<String?>(json['knowledgePointId']),
+      unitId: serializer.fromJson<String?>(json['unitId']),
+      points: serializer.fromJson<double?>(json['points']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'paperId': serializer.toJson<String>(paperId),
+      'questionId': serializer.toJson<String?>(questionId),
+      'seedQuestionId': serializer.toJson<String?>(seedQuestionId),
+      'source': serializer.toJson<String>(source),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'section': serializer.toJson<String>(section),
+      'questionSnapshotJson': serializer.toJson<String>(questionSnapshotJson),
+      'answerSnapshot': serializer.toJson<String>(answerSnapshot),
+      'knowledgePointId': serializer.toJson<String?>(knowledgePointId),
+      'unitId': serializer.toJson<String?>(unitId),
+      'points': serializer.toJson<double?>(points),
+    };
+  }
+
+  PaperItemRow copyWith(
+          {String? id,
+          String? paperId,
+          Value<String?> questionId = const Value.absent(),
+          Value<String?> seedQuestionId = const Value.absent(),
+          String? source,
+          int? sortOrder,
+          String? section,
+          String? questionSnapshotJson,
+          String? answerSnapshot,
+          Value<String?> knowledgePointId = const Value.absent(),
+          Value<String?> unitId = const Value.absent(),
+          Value<double?> points = const Value.absent()}) =>
+      PaperItemRow(
+        id: id ?? this.id,
+        paperId: paperId ?? this.paperId,
+        questionId: questionId.present ? questionId.value : this.questionId,
+        seedQuestionId:
+            seedQuestionId.present ? seedQuestionId.value : this.seedQuestionId,
+        source: source ?? this.source,
+        sortOrder: sortOrder ?? this.sortOrder,
+        section: section ?? this.section,
+        questionSnapshotJson: questionSnapshotJson ?? this.questionSnapshotJson,
+        answerSnapshot: answerSnapshot ?? this.answerSnapshot,
+        knowledgePointId: knowledgePointId.present
+            ? knowledgePointId.value
+            : this.knowledgePointId,
+        unitId: unitId.present ? unitId.value : this.unitId,
+        points: points.present ? points.value : this.points,
+      );
+  PaperItemRow copyWithCompanion(PaperItemsCompanion data) {
+    return PaperItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      paperId: data.paperId.present ? data.paperId.value : this.paperId,
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      seedQuestionId: data.seedQuestionId.present
+          ? data.seedQuestionId.value
+          : this.seedQuestionId,
+      source: data.source.present ? data.source.value : this.source,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      section: data.section.present ? data.section.value : this.section,
+      questionSnapshotJson: data.questionSnapshotJson.present
+          ? data.questionSnapshotJson.value
+          : this.questionSnapshotJson,
+      answerSnapshot: data.answerSnapshot.present
+          ? data.answerSnapshot.value
+          : this.answerSnapshot,
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      points: data.points.present ? data.points.value : this.points,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperItemRow(')
+          ..write('id: $id, ')
+          ..write('paperId: $paperId, ')
+          ..write('questionId: $questionId, ')
+          ..write('seedQuestionId: $seedQuestionId, ')
+          ..write('source: $source, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('section: $section, ')
+          ..write('questionSnapshotJson: $questionSnapshotJson, ')
+          ..write('answerSnapshot: $answerSnapshot, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('unitId: $unitId, ')
+          ..write('points: $points')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      paperId,
+      questionId,
+      seedQuestionId,
+      source,
+      sortOrder,
+      section,
+      questionSnapshotJson,
+      answerSnapshot,
+      knowledgePointId,
+      unitId,
+      points);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaperItemRow &&
+          other.id == this.id &&
+          other.paperId == this.paperId &&
+          other.questionId == this.questionId &&
+          other.seedQuestionId == this.seedQuestionId &&
+          other.source == this.source &&
+          other.sortOrder == this.sortOrder &&
+          other.section == this.section &&
+          other.questionSnapshotJson == this.questionSnapshotJson &&
+          other.answerSnapshot == this.answerSnapshot &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.unitId == this.unitId &&
+          other.points == this.points);
+}
+
+class PaperItemsCompanion extends UpdateCompanion<PaperItemRow> {
+  final Value<String> id;
+  final Value<String> paperId;
+  final Value<String?> questionId;
+  final Value<String?> seedQuestionId;
+  final Value<String> source;
+  final Value<int> sortOrder;
+  final Value<String> section;
+  final Value<String> questionSnapshotJson;
+  final Value<String> answerSnapshot;
+  final Value<String?> knowledgePointId;
+  final Value<String?> unitId;
+  final Value<double?> points;
+  final Value<int> rowid;
+  const PaperItemsCompanion({
+    this.id = const Value.absent(),
+    this.paperId = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.seedQuestionId = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.section = const Value.absent(),
+    this.questionSnapshotJson = const Value.absent(),
+    this.answerSnapshot = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.points = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaperItemsCompanion.insert({
+    required String id,
+    required String paperId,
+    this.questionId = const Value.absent(),
+    this.seedQuestionId = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.section = const Value.absent(),
+    this.questionSnapshotJson = const Value.absent(),
+    this.answerSnapshot = const Value.absent(),
+    this.knowledgePointId = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.points = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        paperId = Value(paperId);
+  static Insertable<PaperItemRow> custom({
+    Expression<String>? id,
+    Expression<String>? paperId,
+    Expression<String>? questionId,
+    Expression<String>? seedQuestionId,
+    Expression<String>? source,
+    Expression<int>? sortOrder,
+    Expression<String>? section,
+    Expression<String>? questionSnapshotJson,
+    Expression<String>? answerSnapshot,
+    Expression<String>? knowledgePointId,
+    Expression<String>? unitId,
+    Expression<double>? points,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (paperId != null) 'paper_id': paperId,
+      if (questionId != null) 'question_id': questionId,
+      if (seedQuestionId != null) 'seed_question_id': seedQuestionId,
+      if (source != null) 'source': source,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (section != null) 'section': section,
+      if (questionSnapshotJson != null)
+        'question_snapshot_json': questionSnapshotJson,
+      if (answerSnapshot != null) 'answer_snapshot': answerSnapshot,
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (unitId != null) 'unit_id': unitId,
+      if (points != null) 'points': points,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaperItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? paperId,
+      Value<String?>? questionId,
+      Value<String?>? seedQuestionId,
+      Value<String>? source,
+      Value<int>? sortOrder,
+      Value<String>? section,
+      Value<String>? questionSnapshotJson,
+      Value<String>? answerSnapshot,
+      Value<String?>? knowledgePointId,
+      Value<String?>? unitId,
+      Value<double?>? points,
+      Value<int>? rowid}) {
+    return PaperItemsCompanion(
+      id: id ?? this.id,
+      paperId: paperId ?? this.paperId,
+      questionId: questionId ?? this.questionId,
+      seedQuestionId: seedQuestionId ?? this.seedQuestionId,
+      source: source ?? this.source,
+      sortOrder: sortOrder ?? this.sortOrder,
+      section: section ?? this.section,
+      questionSnapshotJson: questionSnapshotJson ?? this.questionSnapshotJson,
+      answerSnapshot: answerSnapshot ?? this.answerSnapshot,
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      unitId: unitId ?? this.unitId,
+      points: points ?? this.points,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (paperId.present) {
+      map['paper_id'] = Variable<String>(paperId.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (seedQuestionId.present) {
+      map['seed_question_id'] = Variable<String>(seedQuestionId.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (section.present) {
+      map['section'] = Variable<String>(section.value);
+    }
+    if (questionSnapshotJson.present) {
+      map['question_snapshot_json'] =
+          Variable<String>(questionSnapshotJson.value);
+    }
+    if (answerSnapshot.present) {
+      map['answer_snapshot'] = Variable<String>(answerSnapshot.value);
+    }
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (points.present) {
+      map['points'] = Variable<double>(points.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('paperId: $paperId, ')
+          ..write('questionId: $questionId, ')
+          ..write('seedQuestionId: $seedQuestionId, ')
+          ..write('source: $source, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('section: $section, ')
+          ..write('questionSnapshotJson: $questionSnapshotJson, ')
+          ..write('answerSnapshot: $answerSnapshot, ')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('unitId: $unitId, ')
+          ..write('points: $points, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaperAttemptsTable extends PaperAttempts
+    with TableInfo<$PaperAttemptsTable, PaperAttemptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaperAttemptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _paperIdMeta =
+      const VerificationMeta('paperId');
+  @override
+  late final GeneratedColumn<String> paperId = GeneratedColumn<String>(
+      'paper_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _startedAtMeta =
+      const VerificationMeta('startedAt');
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+      'started_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _submittedAtMeta =
+      const VerificationMeta('submittedAt');
+  @override
+  late final GeneratedColumn<DateTime> submittedAt = GeneratedColumn<DateTime>(
+      'submitted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _totalScoreMeta =
+      const VerificationMeta('totalScore');
+  @override
+  late final GeneratedColumn<double> totalScore = GeneratedColumn<double>(
+      'total_score', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _correctCountMeta =
+      const VerificationMeta('correctCount');
+  @override
+  late final GeneratedColumn<int> correctCount = GeneratedColumn<int>(
+      'correct_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _totalCountMeta =
+      const VerificationMeta('totalCount');
+  @override
+  late final GeneratedColumn<int> totalCount = GeneratedColumn<int>(
+      'total_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _durationSecondsMeta =
+      const VerificationMeta('durationSeconds');
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+      'duration_seconds', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('in_progress'));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        paperId,
+        startedAt,
+        submittedAt,
+        totalScore,
+        correctCount,
+        totalCount,
+        durationSeconds,
+        status
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'paper_attempts';
+  @override
+  VerificationContext validateIntegrity(Insertable<PaperAttemptRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('paper_id')) {
+      context.handle(_paperIdMeta,
+          paperId.isAcceptableOrUnknown(data['paper_id']!, _paperIdMeta));
+    } else if (isInserting) {
+      context.missing(_paperIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(_startedAtMeta,
+          startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta));
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('submitted_at')) {
+      context.handle(
+          _submittedAtMeta,
+          submittedAt.isAcceptableOrUnknown(
+              data['submitted_at']!, _submittedAtMeta));
+    }
+    if (data.containsKey('total_score')) {
+      context.handle(
+          _totalScoreMeta,
+          totalScore.isAcceptableOrUnknown(
+              data['total_score']!, _totalScoreMeta));
+    }
+    if (data.containsKey('correct_count')) {
+      context.handle(
+          _correctCountMeta,
+          correctCount.isAcceptableOrUnknown(
+              data['correct_count']!, _correctCountMeta));
+    }
+    if (data.containsKey('total_count')) {
+      context.handle(
+          _totalCountMeta,
+          totalCount.isAcceptableOrUnknown(
+              data['total_count']!, _totalCountMeta));
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+          _durationSecondsMeta,
+          durationSeconds.isAcceptableOrUnknown(
+              data['duration_seconds']!, _durationSecondsMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaperAttemptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaperAttemptRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      paperId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paper_id'])!,
+      startedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}started_at'])!,
+      submittedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}submitted_at']),
+      totalScore: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}total_score']),
+      correctCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}correct_count'])!,
+      totalCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}total_count'])!,
+      durationSeconds: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}duration_seconds']),
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+    );
+  }
+
+  @override
+  $PaperAttemptsTable createAlias(String alias) {
+    return $PaperAttemptsTable(attachedDatabase, alias);
+  }
+}
+
+class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
+  final String id;
+  final String paperId;
+  final DateTime startedAt;
+  final DateTime? submittedAt;
+  final double? totalScore;
+  final int correctCount;
+  final int totalCount;
+  final int? durationSeconds;
+  final String status;
+  const PaperAttemptRow(
+      {required this.id,
+      required this.paperId,
+      required this.startedAt,
+      this.submittedAt,
+      this.totalScore,
+      required this.correctCount,
+      required this.totalCount,
+      this.durationSeconds,
+      required this.status});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['paper_id'] = Variable<String>(paperId);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || submittedAt != null) {
+      map['submitted_at'] = Variable<DateTime>(submittedAt);
+    }
+    if (!nullToAbsent || totalScore != null) {
+      map['total_score'] = Variable<double>(totalScore);
+    }
+    map['correct_count'] = Variable<int>(correctCount);
+    map['total_count'] = Variable<int>(totalCount);
+    if (!nullToAbsent || durationSeconds != null) {
+      map['duration_seconds'] = Variable<int>(durationSeconds);
+    }
+    map['status'] = Variable<String>(status);
+    return map;
+  }
+
+  PaperAttemptsCompanion toCompanion(bool nullToAbsent) {
+    return PaperAttemptsCompanion(
+      id: Value(id),
+      paperId: Value(paperId),
+      startedAt: Value(startedAt),
+      submittedAt: submittedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(submittedAt),
+      totalScore: totalScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalScore),
+      correctCount: Value(correctCount),
+      totalCount: Value(totalCount),
+      durationSeconds: durationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationSeconds),
+      status: Value(status),
+    );
+  }
+
+  factory PaperAttemptRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaperAttemptRow(
+      id: serializer.fromJson<String>(json['id']),
+      paperId: serializer.fromJson<String>(json['paperId']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      submittedAt: serializer.fromJson<DateTime?>(json['submittedAt']),
+      totalScore: serializer.fromJson<double?>(json['totalScore']),
+      correctCount: serializer.fromJson<int>(json['correctCount']),
+      totalCount: serializer.fromJson<int>(json['totalCount']),
+      durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
+      status: serializer.fromJson<String>(json['status']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'paperId': serializer.toJson<String>(paperId),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'submittedAt': serializer.toJson<DateTime?>(submittedAt),
+      'totalScore': serializer.toJson<double?>(totalScore),
+      'correctCount': serializer.toJson<int>(correctCount),
+      'totalCount': serializer.toJson<int>(totalCount),
+      'durationSeconds': serializer.toJson<int?>(durationSeconds),
+      'status': serializer.toJson<String>(status),
+    };
+  }
+
+  PaperAttemptRow copyWith(
+          {String? id,
+          String? paperId,
+          DateTime? startedAt,
+          Value<DateTime?> submittedAt = const Value.absent(),
+          Value<double?> totalScore = const Value.absent(),
+          int? correctCount,
+          int? totalCount,
+          Value<int?> durationSeconds = const Value.absent(),
+          String? status}) =>
+      PaperAttemptRow(
+        id: id ?? this.id,
+        paperId: paperId ?? this.paperId,
+        startedAt: startedAt ?? this.startedAt,
+        submittedAt: submittedAt.present ? submittedAt.value : this.submittedAt,
+        totalScore: totalScore.present ? totalScore.value : this.totalScore,
+        correctCount: correctCount ?? this.correctCount,
+        totalCount: totalCount ?? this.totalCount,
+        durationSeconds: durationSeconds.present
+            ? durationSeconds.value
+            : this.durationSeconds,
+        status: status ?? this.status,
+      );
+  PaperAttemptRow copyWithCompanion(PaperAttemptsCompanion data) {
+    return PaperAttemptRow(
+      id: data.id.present ? data.id.value : this.id,
+      paperId: data.paperId.present ? data.paperId.value : this.paperId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      submittedAt:
+          data.submittedAt.present ? data.submittedAt.value : this.submittedAt,
+      totalScore:
+          data.totalScore.present ? data.totalScore.value : this.totalScore,
+      correctCount: data.correctCount.present
+          ? data.correctCount.value
+          : this.correctCount,
+      totalCount:
+          data.totalCount.present ? data.totalCount.value : this.totalCount,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperAttemptRow(')
+          ..write('id: $id, ')
+          ..write('paperId: $paperId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('submittedAt: $submittedAt, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('correctCount: $correctCount, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, paperId, startedAt, submittedAt,
+      totalScore, correctCount, totalCount, durationSeconds, status);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaperAttemptRow &&
+          other.id == this.id &&
+          other.paperId == this.paperId &&
+          other.startedAt == this.startedAt &&
+          other.submittedAt == this.submittedAt &&
+          other.totalScore == this.totalScore &&
+          other.correctCount == this.correctCount &&
+          other.totalCount == this.totalCount &&
+          other.durationSeconds == this.durationSeconds &&
+          other.status == this.status);
+}
+
+class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
+  final Value<String> id;
+  final Value<String> paperId;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> submittedAt;
+  final Value<double?> totalScore;
+  final Value<int> correctCount;
+  final Value<int> totalCount;
+  final Value<int?> durationSeconds;
+  final Value<String> status;
+  final Value<int> rowid;
+  const PaperAttemptsCompanion({
+    this.id = const Value.absent(),
+    this.paperId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.submittedAt = const Value.absent(),
+    this.totalScore = const Value.absent(),
+    this.correctCount = const Value.absent(),
+    this.totalCount = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaperAttemptsCompanion.insert({
+    required String id,
+    required String paperId,
+    required DateTime startedAt,
+    this.submittedAt = const Value.absent(),
+    this.totalScore = const Value.absent(),
+    this.correctCount = const Value.absent(),
+    this.totalCount = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        paperId = Value(paperId),
+        startedAt = Value(startedAt);
+  static Insertable<PaperAttemptRow> custom({
+    Expression<String>? id,
+    Expression<String>? paperId,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? submittedAt,
+    Expression<double>? totalScore,
+    Expression<int>? correctCount,
+    Expression<int>? totalCount,
+    Expression<int>? durationSeconds,
+    Expression<String>? status,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (paperId != null) 'paper_id': paperId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (submittedAt != null) 'submitted_at': submittedAt,
+      if (totalScore != null) 'total_score': totalScore,
+      if (correctCount != null) 'correct_count': correctCount,
+      if (totalCount != null) 'total_count': totalCount,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (status != null) 'status': status,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaperAttemptsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? paperId,
+      Value<DateTime>? startedAt,
+      Value<DateTime?>? submittedAt,
+      Value<double?>? totalScore,
+      Value<int>? correctCount,
+      Value<int>? totalCount,
+      Value<int?>? durationSeconds,
+      Value<String>? status,
+      Value<int>? rowid}) {
+    return PaperAttemptsCompanion(
+      id: id ?? this.id,
+      paperId: paperId ?? this.paperId,
+      startedAt: startedAt ?? this.startedAt,
+      submittedAt: submittedAt ?? this.submittedAt,
+      totalScore: totalScore ?? this.totalScore,
+      correctCount: correctCount ?? this.correctCount,
+      totalCount: totalCount ?? this.totalCount,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      status: status ?? this.status,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (paperId.present) {
+      map['paper_id'] = Variable<String>(paperId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (submittedAt.present) {
+      map['submitted_at'] = Variable<DateTime>(submittedAt.value);
+    }
+    if (totalScore.present) {
+      map['total_score'] = Variable<double>(totalScore.value);
+    }
+    if (correctCount.present) {
+      map['correct_count'] = Variable<int>(correctCount.value);
+    }
+    if (totalCount.present) {
+      map['total_count'] = Variable<int>(totalCount.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperAttemptsCompanion(')
+          ..write('id: $id, ')
+          ..write('paperId: $paperId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('submittedAt: $submittedAt, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('correctCount: $correctCount, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaperAttemptItemsTable extends PaperAttemptItems
+    with TableInfo<$PaperAttemptItemsTable, PaperAttemptItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaperAttemptItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _paperAttemptIdMeta =
+      const VerificationMeta('paperAttemptId');
+  @override
+  late final GeneratedColumn<String> paperAttemptId = GeneratedColumn<String>(
+      'paper_attempt_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _paperItemIdMeta =
+      const VerificationMeta('paperItemId');
+  @override
+  late final GeneratedColumn<String> paperItemId = GeneratedColumn<String>(
+      'paper_item_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _userAnswerMeta =
+      const VerificationMeta('userAnswer');
+  @override
+  late final GeneratedColumn<String> userAnswer = GeneratedColumn<String>(
+      'user_answer', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isCorrectMeta =
+      const VerificationMeta('isCorrect');
+  @override
+  late final GeneratedColumn<bool> isCorrect = GeneratedColumn<bool>(
+      'is_correct', aliasedName, true,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_correct" IN (0, 1))'));
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<double> score = GeneratedColumn<double>(
+      'score', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _errorTypeMeta =
+      const VerificationMeta('errorType');
+  @override
+  late final GeneratedColumn<String> errorType = GeneratedColumn<String>(
+      'error_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _attemptIdMeta =
+      const VerificationMeta('attemptId');
+  @override
+  late final GeneratedColumn<String> attemptId = GeneratedColumn<String>(
+      'attempt_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        paperAttemptId,
+        paperItemId,
+        userAnswer,
+        isCorrect,
+        score,
+        errorType,
+        attemptId
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'paper_attempt_items';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<PaperAttemptItemRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('paper_attempt_id')) {
+      context.handle(
+          _paperAttemptIdMeta,
+          paperAttemptId.isAcceptableOrUnknown(
+              data['paper_attempt_id']!, _paperAttemptIdMeta));
+    } else if (isInserting) {
+      context.missing(_paperAttemptIdMeta);
+    }
+    if (data.containsKey('paper_item_id')) {
+      context.handle(
+          _paperItemIdMeta,
+          paperItemId.isAcceptableOrUnknown(
+              data['paper_item_id']!, _paperItemIdMeta));
+    } else if (isInserting) {
+      context.missing(_paperItemIdMeta);
+    }
+    if (data.containsKey('user_answer')) {
+      context.handle(
+          _userAnswerMeta,
+          userAnswer.isAcceptableOrUnknown(
+              data['user_answer']!, _userAnswerMeta));
+    }
+    if (data.containsKey('is_correct')) {
+      context.handle(_isCorrectMeta,
+          isCorrect.isAcceptableOrUnknown(data['is_correct']!, _isCorrectMeta));
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+          _scoreMeta, score.isAcceptableOrUnknown(data['score']!, _scoreMeta));
+    }
+    if (data.containsKey('error_type')) {
+      context.handle(_errorTypeMeta,
+          errorType.isAcceptableOrUnknown(data['error_type']!, _errorTypeMeta));
+    }
+    if (data.containsKey('attempt_id')) {
+      context.handle(_attemptIdMeta,
+          attemptId.isAcceptableOrUnknown(data['attempt_id']!, _attemptIdMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaperAttemptItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaperAttemptItemRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      paperAttemptId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}paper_attempt_id'])!,
+      paperItemId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paper_item_id'])!,
+      userAnswer: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_answer']),
+      isCorrect: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_correct']),
+      score: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}score']),
+      errorType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error_type']),
+      attemptId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}attempt_id']),
+    );
+  }
+
+  @override
+  $PaperAttemptItemsTable createAlias(String alias) {
+    return $PaperAttemptItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PaperAttemptItemRow extends DataClass
+    implements Insertable<PaperAttemptItemRow> {
+  final String id;
+  final String paperAttemptId;
+  final String paperItemId;
+  final String? userAnswer;
+  final bool? isCorrect;
+  final double? score;
+  final String? errorType;
+  final String? attemptId;
+  const PaperAttemptItemRow(
+      {required this.id,
+      required this.paperAttemptId,
+      required this.paperItemId,
+      this.userAnswer,
+      this.isCorrect,
+      this.score,
+      this.errorType,
+      this.attemptId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['paper_attempt_id'] = Variable<String>(paperAttemptId);
+    map['paper_item_id'] = Variable<String>(paperItemId);
+    if (!nullToAbsent || userAnswer != null) {
+      map['user_answer'] = Variable<String>(userAnswer);
+    }
+    if (!nullToAbsent || isCorrect != null) {
+      map['is_correct'] = Variable<bool>(isCorrect);
+    }
+    if (!nullToAbsent || score != null) {
+      map['score'] = Variable<double>(score);
+    }
+    if (!nullToAbsent || errorType != null) {
+      map['error_type'] = Variable<String>(errorType);
+    }
+    if (!nullToAbsent || attemptId != null) {
+      map['attempt_id'] = Variable<String>(attemptId);
+    }
+    return map;
+  }
+
+  PaperAttemptItemsCompanion toCompanion(bool nullToAbsent) {
+    return PaperAttemptItemsCompanion(
+      id: Value(id),
+      paperAttemptId: Value(paperAttemptId),
+      paperItemId: Value(paperItemId),
+      userAnswer: userAnswer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userAnswer),
+      isCorrect: isCorrect == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isCorrect),
+      score:
+          score == null && nullToAbsent ? const Value.absent() : Value(score),
+      errorType: errorType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorType),
+      attemptId: attemptId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attemptId),
+    );
+  }
+
+  factory PaperAttemptItemRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaperAttemptItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      paperAttemptId: serializer.fromJson<String>(json['paperAttemptId']),
+      paperItemId: serializer.fromJson<String>(json['paperItemId']),
+      userAnswer: serializer.fromJson<String?>(json['userAnswer']),
+      isCorrect: serializer.fromJson<bool?>(json['isCorrect']),
+      score: serializer.fromJson<double?>(json['score']),
+      errorType: serializer.fromJson<String?>(json['errorType']),
+      attemptId: serializer.fromJson<String?>(json['attemptId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'paperAttemptId': serializer.toJson<String>(paperAttemptId),
+      'paperItemId': serializer.toJson<String>(paperItemId),
+      'userAnswer': serializer.toJson<String?>(userAnswer),
+      'isCorrect': serializer.toJson<bool?>(isCorrect),
+      'score': serializer.toJson<double?>(score),
+      'errorType': serializer.toJson<String?>(errorType),
+      'attemptId': serializer.toJson<String?>(attemptId),
+    };
+  }
+
+  PaperAttemptItemRow copyWith(
+          {String? id,
+          String? paperAttemptId,
+          String? paperItemId,
+          Value<String?> userAnswer = const Value.absent(),
+          Value<bool?> isCorrect = const Value.absent(),
+          Value<double?> score = const Value.absent(),
+          Value<String?> errorType = const Value.absent(),
+          Value<String?> attemptId = const Value.absent()}) =>
+      PaperAttemptItemRow(
+        id: id ?? this.id,
+        paperAttemptId: paperAttemptId ?? this.paperAttemptId,
+        paperItemId: paperItemId ?? this.paperItemId,
+        userAnswer: userAnswer.present ? userAnswer.value : this.userAnswer,
+        isCorrect: isCorrect.present ? isCorrect.value : this.isCorrect,
+        score: score.present ? score.value : this.score,
+        errorType: errorType.present ? errorType.value : this.errorType,
+        attemptId: attemptId.present ? attemptId.value : this.attemptId,
+      );
+  PaperAttemptItemRow copyWithCompanion(PaperAttemptItemsCompanion data) {
+    return PaperAttemptItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      paperAttemptId: data.paperAttemptId.present
+          ? data.paperAttemptId.value
+          : this.paperAttemptId,
+      paperItemId:
+          data.paperItemId.present ? data.paperItemId.value : this.paperItemId,
+      userAnswer:
+          data.userAnswer.present ? data.userAnswer.value : this.userAnswer,
+      isCorrect: data.isCorrect.present ? data.isCorrect.value : this.isCorrect,
+      score: data.score.present ? data.score.value : this.score,
+      errorType: data.errorType.present ? data.errorType.value : this.errorType,
+      attemptId: data.attemptId.present ? data.attemptId.value : this.attemptId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperAttemptItemRow(')
+          ..write('id: $id, ')
+          ..write('paperAttemptId: $paperAttemptId, ')
+          ..write('paperItemId: $paperItemId, ')
+          ..write('userAnswer: $userAnswer, ')
+          ..write('isCorrect: $isCorrect, ')
+          ..write('score: $score, ')
+          ..write('errorType: $errorType, ')
+          ..write('attemptId: $attemptId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, paperAttemptId, paperItemId, userAnswer,
+      isCorrect, score, errorType, attemptId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaperAttemptItemRow &&
+          other.id == this.id &&
+          other.paperAttemptId == this.paperAttemptId &&
+          other.paperItemId == this.paperItemId &&
+          other.userAnswer == this.userAnswer &&
+          other.isCorrect == this.isCorrect &&
+          other.score == this.score &&
+          other.errorType == this.errorType &&
+          other.attemptId == this.attemptId);
+}
+
+class PaperAttemptItemsCompanion extends UpdateCompanion<PaperAttemptItemRow> {
+  final Value<String> id;
+  final Value<String> paperAttemptId;
+  final Value<String> paperItemId;
+  final Value<String?> userAnswer;
+  final Value<bool?> isCorrect;
+  final Value<double?> score;
+  final Value<String?> errorType;
+  final Value<String?> attemptId;
+  final Value<int> rowid;
+  const PaperAttemptItemsCompanion({
+    this.id = const Value.absent(),
+    this.paperAttemptId = const Value.absent(),
+    this.paperItemId = const Value.absent(),
+    this.userAnswer = const Value.absent(),
+    this.isCorrect = const Value.absent(),
+    this.score = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.attemptId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaperAttemptItemsCompanion.insert({
+    required String id,
+    required String paperAttemptId,
+    required String paperItemId,
+    this.userAnswer = const Value.absent(),
+    this.isCorrect = const Value.absent(),
+    this.score = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.attemptId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        paperAttemptId = Value(paperAttemptId),
+        paperItemId = Value(paperItemId);
+  static Insertable<PaperAttemptItemRow> custom({
+    Expression<String>? id,
+    Expression<String>? paperAttemptId,
+    Expression<String>? paperItemId,
+    Expression<String>? userAnswer,
+    Expression<bool>? isCorrect,
+    Expression<double>? score,
+    Expression<String>? errorType,
+    Expression<String>? attemptId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (paperAttemptId != null) 'paper_attempt_id': paperAttemptId,
+      if (paperItemId != null) 'paper_item_id': paperItemId,
+      if (userAnswer != null) 'user_answer': userAnswer,
+      if (isCorrect != null) 'is_correct': isCorrect,
+      if (score != null) 'score': score,
+      if (errorType != null) 'error_type': errorType,
+      if (attemptId != null) 'attempt_id': attemptId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaperAttemptItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? paperAttemptId,
+      Value<String>? paperItemId,
+      Value<String?>? userAnswer,
+      Value<bool?>? isCorrect,
+      Value<double?>? score,
+      Value<String?>? errorType,
+      Value<String?>? attemptId,
+      Value<int>? rowid}) {
+    return PaperAttemptItemsCompanion(
+      id: id ?? this.id,
+      paperAttemptId: paperAttemptId ?? this.paperAttemptId,
+      paperItemId: paperItemId ?? this.paperItemId,
+      userAnswer: userAnswer ?? this.userAnswer,
+      isCorrect: isCorrect ?? this.isCorrect,
+      score: score ?? this.score,
+      errorType: errorType ?? this.errorType,
+      attemptId: attemptId ?? this.attemptId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (paperAttemptId.present) {
+      map['paper_attempt_id'] = Variable<String>(paperAttemptId.value);
+    }
+    if (paperItemId.present) {
+      map['paper_item_id'] = Variable<String>(paperItemId.value);
+    }
+    if (userAnswer.present) {
+      map['user_answer'] = Variable<String>(userAnswer.value);
+    }
+    if (isCorrect.present) {
+      map['is_correct'] = Variable<bool>(isCorrect.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<double>(score.value);
+    }
+    if (errorType.present) {
+      map['error_type'] = Variable<String>(errorType.value);
+    }
+    if (attemptId.present) {
+      map['attempt_id'] = Variable<String>(attemptId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaperAttemptItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('paperAttemptId: $paperAttemptId, ')
+          ..write('paperItemId: $paperItemId, ')
+          ..write('userAnswer: $userAnswer, ')
+          ..write('isCorrect: $isCorrect, ')
+          ..write('score: $score, ')
+          ..write('errorType: $errorType, ')
+          ..write('attemptId: $attemptId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4013,6 +18159,109 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AiConversationMessagesTable aiConversationMessages =
       $AiConversationMessagesTable(this);
   late final $AnalysisJobsTable analysisJobs = $AnalysisJobsTable(this);
+  late final $TaxonomyVersionsTable taxonomyVersions =
+      $TaxonomyVersionsTable(this);
+  late final $SubjectsTable subjects = $SubjectsTable(this);
+  late final $SubjectOverridesTable subjectOverrides =
+      $SubjectOverridesTable(this);
+  late final $CurriculumUnitsTable curriculumUnits =
+      $CurriculumUnitsTable(this);
+  late final $KnowledgePointsTable knowledgePoints =
+      $KnowledgePointsTable(this);
+  late final $KnowledgePointOverridesTable knowledgePointOverrides =
+      $KnowledgePointOverridesTable(this);
+  late final $KnowledgePrerequisitesTable knowledgePrerequisites =
+      $KnowledgePrerequisitesTable(this);
+  late final $SeedQuestionsTable seedQuestions = $SeedQuestionsTable(this);
+  late final $TaxonomyAliasesTable taxonomyAliases =
+      $TaxonomyAliasesTable(this);
+  late final $TagsTable tags = $TagsTable(this);
+  late final $QuestionTagsTable questionTags = $QuestionTagsTable(this);
+  late final $QuestionKnowledgePointsTable questionKnowledgePoints =
+      $QuestionKnowledgePointsTable(this);
+  late final $QuestionPartsTable questionParts = $QuestionPartsTable(this);
+  late final $QuestionPartKnowledgePointsTable questionPartKnowledgePoints =
+      $QuestionPartKnowledgePointsTable(this);
+  late final $StimulusMaterialsTable stimulusMaterials =
+      $StimulusMaterialsTable(this);
+  late final $MaterialPagesTable materialPages = $MaterialPagesTable(this);
+  late final $QuestionAttachmentsTable questionAttachments =
+      $QuestionAttachmentsTable(this);
+  late final $ImportTasksTable importTasks = $ImportTasksTable(this);
+  late final $AnalysesTable analyses = $AnalysesTable(this);
+  late final $AttemptsTable attempts = $AttemptsTable(this);
+  late final $AttemptKnowledgePointsTable attemptKnowledgePoints =
+      $AttemptKnowledgePointsTable(this);
+  late final $KnowledgeMasteryTable knowledgeMastery =
+      $KnowledgeMasteryTable(this);
+  late final $KnowledgePointSchedulesTable knowledgePointSchedules =
+      $KnowledgePointSchedulesTable(this);
+  late final $PapersTable papers = $PapersTable(this);
+  late final $PaperItemsTable paperItems = $PaperItemsTable(this);
+  late final $PaperAttemptsTable paperAttempts = $PaperAttemptsTable(this);
+  late final $PaperAttemptItemsTable paperAttemptItems =
+      $PaperAttemptItemsTable(this);
+  late final Index idxQuestionSubject = Index('idx_question_subject',
+      'CREATE INDEX idx_question_subject ON question_records (subject_id)');
+  late final Index idxQuestionMaterial = Index('idx_question_material',
+      'CREATE INDEX idx_question_material ON question_records (material_id)');
+  late final Index idxQuestionGrade = Index('idx_question_grade',
+      'CREATE INDEX idx_question_grade ON question_records (grade)');
+  late final Index idxQuestionSemester = Index('idx_question_semester',
+      'CREATE INDEX idx_question_semester ON question_records (semester)');
+  late final Index idxQuestionSchoolYear = Index('idx_question_school_year',
+      'CREATE INDEX idx_question_school_year ON question_records (school_year)');
+  late final Index idxQuestionCreatedAt = Index('idx_question_created_at',
+      'CREATE INDEX idx_question_created_at ON question_records (created_at)');
+  late final Index idxQuestionNormHash = Index('idx_question_norm_hash',
+      'CREATE INDEX idx_question_norm_hash ON question_records (normalized_hash)');
+  late final Index idxQuestionNormLen = Index('idx_question_norm_len',
+      'CREATE INDEX idx_question_norm_len ON question_records (normalized_length)');
+  late final Index idxUnitSubject = Index('idx_unit_subject',
+      'CREATE INDEX idx_unit_subject ON curriculum_units (subject_id)');
+  late final Index idxUnitGrade = Index('idx_unit_grade',
+      'CREATE INDEX idx_unit_grade ON curriculum_units (grade)');
+  late final Index idxUnitSubjectGrade = Index('idx_unit_subject_grade',
+      'CREATE INDEX idx_unit_subject_grade ON curriculum_units (subject_id, grade)');
+  late final Index idxKpSubject = Index('idx_kp_subject',
+      'CREATE INDEX idx_kp_subject ON knowledge_points (subject_id)');
+  late final Index idxKpUnit = Index(
+      'idx_kp_unit', 'CREATE INDEX idx_kp_unit ON knowledge_points (unit_id)');
+  late final Index idxKpGrade = Index(
+      'idx_kp_grade', 'CREATE INDEX idx_kp_grade ON knowledge_points (grade)');
+  late final Index idxKpSubjectGrade = Index('idx_kp_subject_grade',
+      'CREATE INDEX idx_kp_subject_grade ON knowledge_points (subject_id, grade)');
+  late final Index idxPrereqPrerequisite = Index('idx_prereq_prerequisite',
+      'CREATE INDEX idx_prereq_prerequisite ON knowledge_prerequisites (prerequisite_id)');
+  late final Index idxPrereqDependent = Index('idx_prereq_dependent',
+      'CREATE INDEX idx_prereq_dependent ON knowledge_prerequisites (knowledge_point_id)');
+  late final Index idxSeedQuestionTopic = Index('idx_seed_question_topic',
+      'CREATE INDEX idx_seed_question_topic ON seed_questions (topic_id)');
+  late final Index idxSeedQuestionDifficulty = Index(
+      'idx_seed_question_difficulty',
+      'CREATE INDEX idx_seed_question_difficulty ON seed_questions (difficulty)');
+  late final Index idxQuestionTagTag = Index('idx_question_tag_tag',
+      'CREATE INDEX idx_question_tag_tag ON question_tags (tag_id)');
+  late final Index idxQkpKnowledgePoint = Index('idx_qkp_knowledge_point',
+      'CREATE INDEX idx_qkp_knowledge_point ON question_knowledge_points (knowledge_point_id)');
+  late final Index idxQkpQuestion = Index('idx_qkp_question',
+      'CREATE INDEX idx_qkp_question ON question_knowledge_points (question_id)');
+  late final Index idxQpkpKnowledgePoint = Index('idx_qpkp_knowledge_point',
+      'CREATE INDEX idx_qpkp_knowledge_point ON question_part_knowledge_points (knowledge_point_id)');
+  late final Index idxMaterialFingerprint = Index('idx_material_fingerprint',
+      'CREATE INDEX idx_material_fingerprint ON stimulus_materials (fingerprint)');
+  late final Index idxMaterialPageMaterial = Index('idx_material_page_material',
+      'CREATE INDEX idx_material_page_material ON material_pages (material_id)');
+  late final Index idxAttemptQuestion = Index('idx_attempt_question',
+      'CREATE INDEX idx_attempt_question ON attempts (question_id)');
+  late final Index idxAttemptCreatedAt = Index('idx_attempt_created_at',
+      'CREATE INDEX idx_attempt_created_at ON attempts (created_at)');
+  late final Index idxAttemptContext = Index('idx_attempt_context',
+      'CREATE INDEX idx_attempt_context ON attempts (context)');
+  late final Index idxAttemptSeedQuestion = Index('idx_attempt_seed_question',
+      'CREATE INDEX idx_attempt_seed_question ON attempts (seed_question_id)');
+  late final Index idxAkpKnowledgePoint = Index('idx_akp_knowledge_point',
+      'CREATE INDEX idx_akp_knowledge_point ON attempt_knowledge_points (knowledge_point_id)');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4023,7 +18272,64 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         reviewLogs,
         settingsEntries,
         aiConversationMessages,
-        analysisJobs
+        analysisJobs,
+        taxonomyVersions,
+        subjects,
+        subjectOverrides,
+        curriculumUnits,
+        knowledgePoints,
+        knowledgePointOverrides,
+        knowledgePrerequisites,
+        seedQuestions,
+        taxonomyAliases,
+        tags,
+        questionTags,
+        questionKnowledgePoints,
+        questionParts,
+        questionPartKnowledgePoints,
+        stimulusMaterials,
+        materialPages,
+        questionAttachments,
+        importTasks,
+        analyses,
+        attempts,
+        attemptKnowledgePoints,
+        knowledgeMastery,
+        knowledgePointSchedules,
+        papers,
+        paperItems,
+        paperAttempts,
+        paperAttemptItems,
+        idxQuestionSubject,
+        idxQuestionMaterial,
+        idxQuestionGrade,
+        idxQuestionSemester,
+        idxQuestionSchoolYear,
+        idxQuestionCreatedAt,
+        idxQuestionNormHash,
+        idxQuestionNormLen,
+        idxUnitSubject,
+        idxUnitGrade,
+        idxUnitSubjectGrade,
+        idxKpSubject,
+        idxKpUnit,
+        idxKpGrade,
+        idxKpSubjectGrade,
+        idxPrereqPrerequisite,
+        idxPrereqDependent,
+        idxSeedQuestionTopic,
+        idxSeedQuestionDifficulty,
+        idxQuestionTagTag,
+        idxQkpKnowledgePoint,
+        idxQkpQuestion,
+        idxQpkpKnowledgePoint,
+        idxMaterialFingerprint,
+        idxMaterialPageMaterial,
+        idxAttemptQuestion,
+        idxAttemptCreatedAt,
+        idxAttemptContext,
+        idxAttemptSeedQuestion,
+        idxAkpKnowledgePoint
       ];
 }
 
@@ -4048,6 +18354,22 @@ typedef $$QuestionRecordsTableCreateCompanionBuilder = QuestionRecordsCompanion
   Value<String?> parentQuestionId,
   Value<String?> rootQuestionId,
   Value<int?> splitOrder,
+  Value<String?> subjectId,
+  Value<String?> materialId,
+  Value<String?> shortId,
+  Value<int?> seqNo,
+  Value<String?> questionType,
+  Value<String?> difficulty,
+  Value<String?> errorType,
+  Value<String> source,
+  Value<String> sourceType,
+  Value<String?> normalizedHash,
+  Value<int> normalizedLength,
+  Value<String?> stage,
+  Value<int?> grade,
+  Value<String?> semester,
+  Value<String?> schoolYear,
+  Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
 typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
@@ -4071,6 +18393,22 @@ typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
   Value<String?> parentQuestionId,
   Value<String?> rootQuestionId,
   Value<int?> splitOrder,
+  Value<String?> subjectId,
+  Value<String?> materialId,
+  Value<String?> shortId,
+  Value<int?> seqNo,
+  Value<String?> questionType,
+  Value<String?> difficulty,
+  Value<String?> errorType,
+  Value<String> source,
+  Value<String> sourceType,
+  Value<String?> normalizedHash,
+  Value<int> normalizedLength,
+  Value<String?> stage,
+  Value<int?> grade,
+  Value<String?> semester,
+  Value<String?> schoolYear,
+  Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
 
@@ -4082,8 +18420,8 @@ final class $$QuestionRecordsTableReferences extends BaseReferences<
   static MultiTypedResultKey<$GeneratedExercisesTable, List<GeneratedExercise>>
       _generatedExercisesRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.generatedExercises,
-              aliasName: $_aliasNameGenerator(
-                  db.questionRecords.id, db.generatedExercises.questionId));
+              aliasName:
+                  'question_records__id__generated_exercises__question_id');
 
   $$GeneratedExercisesTableProcessedTableManager get generatedExercisesRefs {
     final manager = $$GeneratedExercisesTableTableManager(
@@ -4099,8 +18437,7 @@ final class $$QuestionRecordsTableReferences extends BaseReferences<
   static MultiTypedResultKey<$ReviewLogsTable, List<ReviewLog>>
       _reviewLogsRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.reviewLogs,
-              aliasName: $_aliasNameGenerator(
-                  db.questionRecords.id, db.reviewLogs.questionId));
+              aliasName: 'question_records__id__review_logs__question_id');
 
   $$ReviewLogsTableProcessedTableManager get reviewLogsRefs {
     final manager = $$ReviewLogsTableTableManager($_db, $_db.reviewLogs)
@@ -4115,8 +18452,8 @@ final class $$QuestionRecordsTableReferences extends BaseReferences<
       List<AiConversationMessage>> _aiConversationMessagesRefsTable(
           _$AppDatabase db) =>
       MultiTypedResultKey.fromTable(db.aiConversationMessages,
-          aliasName: $_aliasNameGenerator(
-              db.questionRecords.id, db.aiConversationMessages.questionId));
+          aliasName:
+              'question_records__id__ai_conversation_messages__question_id');
 
   $$AiConversationMessagesTableProcessedTableManager
       get aiConversationMessagesRefs {
@@ -4201,6 +18538,56 @@ class $$QuestionRecordsTableFilterComposer
 
   ColumnFilters<int> get splitOrder => $composableBuilder(
       column: $table.splitOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get shortId => $composableBuilder(
+      column: $table.shortId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get seqNo => $composableBuilder(
+      column: $table.seqNo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionType => $composableBuilder(
+      column: $table.questionType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get difficulty => $composableBuilder(
+      column: $table.difficulty, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+      column: $table.sourceType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get normalizedHash => $composableBuilder(
+      column: $table.normalizedHash,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get normalizedLength => $composableBuilder(
+      column: $table.normalizedLength,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get stage => $composableBuilder(
+      column: $table.stage, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get schoolYear => $composableBuilder(
+      column: $table.schoolYear, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
 
   Expression<bool> generatedExercisesRefs(
       Expression<bool> Function($$GeneratedExercisesTableFilterComposer f) f) {
@@ -4343,6 +18730,57 @@ class $$QuestionRecordsTableOrderingComposer
 
   ColumnOrderings<int> get splitOrder => $composableBuilder(
       column: $table.splitOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get shortId => $composableBuilder(
+      column: $table.shortId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get seqNo => $composableBuilder(
+      column: $table.seqNo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionType => $composableBuilder(
+      column: $table.questionType,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get difficulty => $composableBuilder(
+      column: $table.difficulty, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+      column: $table.sourceType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get normalizedHash => $composableBuilder(
+      column: $table.normalizedHash,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get normalizedLength => $composableBuilder(
+      column: $table.normalizedLength,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get stage => $composableBuilder(
+      column: $table.stage, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get schoolYear => $composableBuilder(
+      column: $table.schoolYear, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$QuestionRecordsTableAnnotationComposer
@@ -4410,6 +18848,54 @@ class $$QuestionRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get splitOrder => $composableBuilder(
       column: $table.splitOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<String> get shortId =>
+      $composableBuilder(column: $table.shortId, builder: (column) => column);
+
+  GeneratedColumn<int> get seqNo =>
+      $composableBuilder(column: $table.seqNo, builder: (column) => column);
+
+  GeneratedColumn<String> get questionType => $composableBuilder(
+      column: $table.questionType, builder: (column) => column);
+
+  GeneratedColumn<String> get difficulty => $composableBuilder(
+      column: $table.difficulty, builder: (column) => column);
+
+  GeneratedColumn<String> get errorType =>
+      $composableBuilder(column: $table.errorType, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+      column: $table.sourceType, builder: (column) => column);
+
+  GeneratedColumn<String> get normalizedHash => $composableBuilder(
+      column: $table.normalizedHash, builder: (column) => column);
+
+  GeneratedColumn<int> get normalizedLength => $composableBuilder(
+      column: $table.normalizedLength, builder: (column) => column);
+
+  GeneratedColumn<String> get stage =>
+      $composableBuilder(column: $table.stage, builder: (column) => column);
+
+  GeneratedColumn<int> get grade =>
+      $composableBuilder(column: $table.grade, builder: (column) => column);
+
+  GeneratedColumn<String> get semester =>
+      $composableBuilder(column: $table.semester, builder: (column) => column);
+
+  GeneratedColumn<String> get schoolYear => $composableBuilder(
+      column: $table.schoolYear, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   Expression<T> generatedExercisesRefs<T extends Object>(
       Expression<T> Function($$GeneratedExercisesTableAnnotationComposer a) f) {
@@ -4524,6 +19010,22 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<String?> parentQuestionId = const Value.absent(),
             Value<String?> rootQuestionId = const Value.absent(),
             Value<int?> splitOrder = const Value.absent(),
+            Value<String?> subjectId = const Value.absent(),
+            Value<String?> materialId = const Value.absent(),
+            Value<String?> shortId = const Value.absent(),
+            Value<int?> seqNo = const Value.absent(),
+            Value<String?> questionType = const Value.absent(),
+            Value<String?> difficulty = const Value.absent(),
+            Value<String?> errorType = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> sourceType = const Value.absent(),
+            Value<String?> normalizedHash = const Value.absent(),
+            Value<int> normalizedLength = const Value.absent(),
+            Value<String?> stage = const Value.absent(),
+            Value<int?> grade = const Value.absent(),
+            Value<String?> semester = const Value.absent(),
+            Value<String?> schoolYear = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               QuestionRecordsCompanion(
@@ -4546,6 +19048,22 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             parentQuestionId: parentQuestionId,
             rootQuestionId: rootQuestionId,
             splitOrder: splitOrder,
+            subjectId: subjectId,
+            materialId: materialId,
+            shortId: shortId,
+            seqNo: seqNo,
+            questionType: questionType,
+            difficulty: difficulty,
+            errorType: errorType,
+            source: source,
+            sourceType: sourceType,
+            normalizedHash: normalizedHash,
+            normalizedLength: normalizedLength,
+            stage: stage,
+            grade: grade,
+            semester: semester,
+            schoolYear: schoolYear,
+            deletedAt: deletedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -4568,6 +19086,22 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<String?> parentQuestionId = const Value.absent(),
             Value<String?> rootQuestionId = const Value.absent(),
             Value<int?> splitOrder = const Value.absent(),
+            Value<String?> subjectId = const Value.absent(),
+            Value<String?> materialId = const Value.absent(),
+            Value<String?> shortId = const Value.absent(),
+            Value<int?> seqNo = const Value.absent(),
+            Value<String?> questionType = const Value.absent(),
+            Value<String?> difficulty = const Value.absent(),
+            Value<String?> errorType = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> sourceType = const Value.absent(),
+            Value<String?> normalizedHash = const Value.absent(),
+            Value<int> normalizedLength = const Value.absent(),
+            Value<String?> stage = const Value.absent(),
+            Value<int?> grade = const Value.absent(),
+            Value<String?> semester = const Value.absent(),
+            Value<String?> schoolYear = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               QuestionRecordsCompanion.insert(
@@ -4590,6 +19124,22 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             parentQuestionId: parentQuestionId,
             rootQuestionId: rootQuestionId,
             splitOrder: splitOrder,
+            subjectId: subjectId,
+            materialId: materialId,
+            shortId: shortId,
+            seqNo: seqNo,
+            questionType: questionType,
+            difficulty: difficulty,
+            errorType: errorType,
+            source: source,
+            sourceType: sourceType,
+            normalizedHash: normalizedHash,
+            normalizedLength: normalizedLength,
+            stage: stage,
+            grade: grade,
+            semester: semester,
+            schoolYear: schoolYear,
+            deletedAt: deletedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -4691,6 +19241,11 @@ typedef $$GeneratedExercisesTableCreateCompanionBuilder
   Value<String?> roundGroupId,
   Value<String?> sourceExerciseId,
   Value<String?> diagramDataJson,
+  Value<String?> knowledgePointId,
+  Value<String> source,
+  Value<String?> seedQuestionId,
+  Value<String?> analysisVersion,
+  Value<String?> qualityStatus,
   required DateTime createdAt,
   Value<int> rowid,
 });
@@ -4712,6 +19267,11 @@ typedef $$GeneratedExercisesTableUpdateCompanionBuilder
   Value<String?> roundGroupId,
   Value<String?> sourceExerciseId,
   Value<String?> diagramDataJson,
+  Value<String?> knowledgePointId,
+  Value<String> source,
+  Value<String?> seedQuestionId,
+  Value<String?> analysisVersion,
+  Value<String?> qualityStatus,
   Value<DateTime> createdAt,
   Value<int> rowid,
 });
@@ -4721,9 +19281,9 @@ final class $$GeneratedExercisesTableReferences extends BaseReferences<
   $$GeneratedExercisesTableReferences(
       super.$_db, super.$_table, super.$_typedResult);
 
-  static $QuestionRecordsTable _questionIdTable(_$AppDatabase db) =>
-      db.questionRecords.createAlias($_aliasNameGenerator(
-          db.generatedExercises.questionId, db.questionRecords.id));
+  static $QuestionRecordsTable _questionIdTable(_$AppDatabase db) => db
+      .questionRecords
+      .createAlias('generated_exercises__question_id__question_records__id');
 
   $$QuestionRecordsTableProcessedTableManager get questionId {
     final $_column = $_itemColumn<String>('question_id')!;
@@ -4794,6 +19354,24 @@ class $$GeneratedExercisesTableFilterComposer
   ColumnFilters<String> get diagramDataJson => $composableBuilder(
       column: $table.diagramDataJson,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get qualityStatus => $composableBuilder(
+      column: $table.qualityStatus, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -4877,6 +19455,25 @@ class $$GeneratedExercisesTableOrderingComposer
       column: $table.diagramDataJson,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get qualityStatus => $composableBuilder(
+      column: $table.qualityStatus,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -4955,6 +19552,21 @@ class $$GeneratedExercisesTableAnnotationComposer
   GeneratedColumn<String> get diagramDataJson => $composableBuilder(
       column: $table.diagramDataJson, builder: (column) => column);
 
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId, builder: (column) => column);
+
+  GeneratedColumn<String> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion, builder: (column) => column);
+
+  GeneratedColumn<String> get qualityStatus => $composableBuilder(
+      column: $table.qualityStatus, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -5020,6 +19632,11 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             Value<String?> roundGroupId = const Value.absent(),
             Value<String?> sourceExerciseId = const Value.absent(),
             Value<String?> diagramDataJson = const Value.absent(),
+            Value<String?> knowledgePointId = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String?> seedQuestionId = const Value.absent(),
+            Value<String?> analysisVersion = const Value.absent(),
+            Value<String?> qualityStatus = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5040,6 +19657,11 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             roundGroupId: roundGroupId,
             sourceExerciseId: sourceExerciseId,
             diagramDataJson: diagramDataJson,
+            knowledgePointId: knowledgePointId,
+            source: source,
+            seedQuestionId: seedQuestionId,
+            analysisVersion: analysisVersion,
+            qualityStatus: qualityStatus,
             createdAt: createdAt,
             rowid: rowid,
           ),
@@ -5060,6 +19682,11 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             Value<String?> roundGroupId = const Value.absent(),
             Value<String?> sourceExerciseId = const Value.absent(),
             Value<String?> diagramDataJson = const Value.absent(),
+            Value<String?> knowledgePointId = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String?> seedQuestionId = const Value.absent(),
+            Value<String?> analysisVersion = const Value.absent(),
+            Value<String?> qualityStatus = const Value.absent(),
             required DateTime createdAt,
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5080,6 +19707,11 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             roundGroupId: roundGroupId,
             sourceExerciseId: sourceExerciseId,
             diagramDataJson: diagramDataJson,
+            knowledgePointId: knowledgePointId,
+            source: source,
+            seedQuestionId: seedQuestionId,
+            analysisVersion: analysisVersion,
+            qualityStatus: qualityStatus,
             createdAt: createdAt,
             rowid: rowid,
           ),
@@ -5162,8 +19794,8 @@ final class $$ReviewLogsTableReferences
   $$ReviewLogsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $QuestionRecordsTable _questionIdTable(_$AppDatabase db) =>
-      db.questionRecords.createAlias($_aliasNameGenerator(
-          db.reviewLogs.questionId, db.questionRecords.id));
+      db.questionRecords
+          .createAlias('review_logs__question_id__question_records__id');
 
   $$QuestionRecordsTableProcessedTableManager get questionId {
     final $_column = $_itemColumn<String>('question_id')!;
@@ -5594,8 +20226,8 @@ final class $$AiConversationMessagesTableReferences extends BaseReferences<
       super.$_db, super.$_table, super.$_typedResult);
 
   static $QuestionRecordsTable _questionIdTable(_$AppDatabase db) =>
-      db.questionRecords.createAlias($_aliasNameGenerator(
-          db.aiConversationMessages.questionId, db.questionRecords.id));
+      db.questionRecords.createAlias(
+          'ai_conversation_messages__question_id__question_records__id');
 
   $$QuestionRecordsTableProcessedTableManager get questionId {
     final $_column = $_itemColumn<String>('question_id')!;
@@ -6396,6 +21028,6513 @@ typedef $$AnalysisJobsTableProcessedTableManager = ProcessedTableManager<
     ),
     AnalysisJob,
     PrefetchHooks Function()>;
+typedef $$TaxonomyVersionsTableCreateCompanionBuilder
+    = TaxonomyVersionsCompanion Function({
+  required String id,
+  Value<String> sourceCommit,
+  Value<String> license,
+  Value<String> bundleSha256,
+  required DateTime importedAt,
+  Value<int> rowid,
+});
+typedef $$TaxonomyVersionsTableUpdateCompanionBuilder
+    = TaxonomyVersionsCompanion Function({
+  Value<String> id,
+  Value<String> sourceCommit,
+  Value<String> license,
+  Value<String> bundleSha256,
+  Value<DateTime> importedAt,
+  Value<int> rowid,
+});
+
+class $$TaxonomyVersionsTableFilterComposer
+    extends Composer<_$AppDatabase, $TaxonomyVersionsTable> {
+  $$TaxonomyVersionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sourceCommit => $composableBuilder(
+      column: $table.sourceCommit, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get license => $composableBuilder(
+      column: $table.license, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get bundleSha256 => $composableBuilder(
+      column: $table.bundleSha256, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+      column: $table.importedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$TaxonomyVersionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TaxonomyVersionsTable> {
+  $$TaxonomyVersionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sourceCommit => $composableBuilder(
+      column: $table.sourceCommit,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get license => $composableBuilder(
+      column: $table.license, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get bundleSha256 => $composableBuilder(
+      column: $table.bundleSha256,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+      column: $table.importedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$TaxonomyVersionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TaxonomyVersionsTable> {
+  $$TaxonomyVersionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceCommit => $composableBuilder(
+      column: $table.sourceCommit, builder: (column) => column);
+
+  GeneratedColumn<String> get license =>
+      $composableBuilder(column: $table.license, builder: (column) => column);
+
+  GeneratedColumn<String> get bundleSha256 => $composableBuilder(
+      column: $table.bundleSha256, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+      column: $table.importedAt, builder: (column) => column);
+}
+
+class $$TaxonomyVersionsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $TaxonomyVersionsTable,
+    TaxonomyVersionRow,
+    $$TaxonomyVersionsTableFilterComposer,
+    $$TaxonomyVersionsTableOrderingComposer,
+    $$TaxonomyVersionsTableAnnotationComposer,
+    $$TaxonomyVersionsTableCreateCompanionBuilder,
+    $$TaxonomyVersionsTableUpdateCompanionBuilder,
+    (
+      TaxonomyVersionRow,
+      BaseReferences<_$AppDatabase, $TaxonomyVersionsTable, TaxonomyVersionRow>
+    ),
+    TaxonomyVersionRow,
+    PrefetchHooks Function()> {
+  $$TaxonomyVersionsTableTableManager(
+      _$AppDatabase db, $TaxonomyVersionsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaxonomyVersionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaxonomyVersionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaxonomyVersionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> sourceCommit = const Value.absent(),
+            Value<String> license = const Value.absent(),
+            Value<String> bundleSha256 = const Value.absent(),
+            Value<DateTime> importedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TaxonomyVersionsCompanion(
+            id: id,
+            sourceCommit: sourceCommit,
+            license: license,
+            bundleSha256: bundleSha256,
+            importedAt: importedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String> sourceCommit = const Value.absent(),
+            Value<String> license = const Value.absent(),
+            Value<String> bundleSha256 = const Value.absent(),
+            required DateTime importedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TaxonomyVersionsCompanion.insert(
+            id: id,
+            sourceCommit: sourceCommit,
+            license: license,
+            bundleSha256: bundleSha256,
+            importedAt: importedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$TaxonomyVersionsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $TaxonomyVersionsTable,
+    TaxonomyVersionRow,
+    $$TaxonomyVersionsTableFilterComposer,
+    $$TaxonomyVersionsTableOrderingComposer,
+    $$TaxonomyVersionsTableAnnotationComposer,
+    $$TaxonomyVersionsTableCreateCompanionBuilder,
+    $$TaxonomyVersionsTableUpdateCompanionBuilder,
+    (
+      TaxonomyVersionRow,
+      BaseReferences<_$AppDatabase, $TaxonomyVersionsTable, TaxonomyVersionRow>
+    ),
+    TaxonomyVersionRow,
+    PrefetchHooks Function()>;
+typedef $$SubjectsTableCreateCompanionBuilder = SubjectsCompanion Function({
+  required String id,
+  required String name,
+  Value<int> sortOrder,
+  Value<String> stageRange,
+  Value<String> colorHex,
+  Value<String> icon,
+  Value<bool> isSeed,
+  Value<bool> isActive,
+  Value<String> successorSubjectIds,
+  Value<int> rowid,
+});
+typedef $$SubjectsTableUpdateCompanionBuilder = SubjectsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int> sortOrder,
+  Value<String> stageRange,
+  Value<String> colorHex,
+  Value<String> icon,
+  Value<bool> isSeed,
+  Value<bool> isActive,
+  Value<String> successorSubjectIds,
+  Value<int> rowid,
+});
+
+class $$SubjectsTableFilterComposer
+    extends Composer<_$AppDatabase, $SubjectsTable> {
+  $$SubjectsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get stageRange => $composableBuilder(
+      column: $table.stageRange, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get colorHex => $composableBuilder(
+      column: $table.colorHex, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get icon => $composableBuilder(
+      column: $table.icon, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isSeed => $composableBuilder(
+      column: $table.isSeed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get successorSubjectIds => $composableBuilder(
+      column: $table.successorSubjectIds,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$SubjectsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubjectsTable> {
+  $$SubjectsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get stageRange => $composableBuilder(
+      column: $table.stageRange, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get colorHex => $composableBuilder(
+      column: $table.colorHex, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+      column: $table.icon, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isSeed => $composableBuilder(
+      column: $table.isSeed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get successorSubjectIds => $composableBuilder(
+      column: $table.successorSubjectIds,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$SubjectsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubjectsTable> {
+  $$SubjectsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get stageRange => $composableBuilder(
+      column: $table.stageRange, builder: (column) => column);
+
+  GeneratedColumn<String> get colorHex =>
+      $composableBuilder(column: $table.colorHex, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSeed =>
+      $composableBuilder(column: $table.isSeed, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<String> get successorSubjectIds => $composableBuilder(
+      column: $table.successorSubjectIds, builder: (column) => column);
+}
+
+class $$SubjectsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SubjectsTable,
+    SubjectRow,
+    $$SubjectsTableFilterComposer,
+    $$SubjectsTableOrderingComposer,
+    $$SubjectsTableAnnotationComposer,
+    $$SubjectsTableCreateCompanionBuilder,
+    $$SubjectsTableUpdateCompanionBuilder,
+    (SubjectRow, BaseReferences<_$AppDatabase, $SubjectsTable, SubjectRow>),
+    SubjectRow,
+    PrefetchHooks Function()> {
+  $$SubjectsTableTableManager(_$AppDatabase db, $SubjectsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubjectsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubjectsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubjectsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<String> stageRange = const Value.absent(),
+            Value<String> colorHex = const Value.absent(),
+            Value<String> icon = const Value.absent(),
+            Value<bool> isSeed = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<String> successorSubjectIds = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SubjectsCompanion(
+            id: id,
+            name: name,
+            sortOrder: sortOrder,
+            stageRange: stageRange,
+            colorHex: colorHex,
+            icon: icon,
+            isSeed: isSeed,
+            isActive: isActive,
+            successorSubjectIds: successorSubjectIds,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            Value<int> sortOrder = const Value.absent(),
+            Value<String> stageRange = const Value.absent(),
+            Value<String> colorHex = const Value.absent(),
+            Value<String> icon = const Value.absent(),
+            Value<bool> isSeed = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<String> successorSubjectIds = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SubjectsCompanion.insert(
+            id: id,
+            name: name,
+            sortOrder: sortOrder,
+            stageRange: stageRange,
+            colorHex: colorHex,
+            icon: icon,
+            isSeed: isSeed,
+            isActive: isActive,
+            successorSubjectIds: successorSubjectIds,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SubjectsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $SubjectsTable,
+    SubjectRow,
+    $$SubjectsTableFilterComposer,
+    $$SubjectsTableOrderingComposer,
+    $$SubjectsTableAnnotationComposer,
+    $$SubjectsTableCreateCompanionBuilder,
+    $$SubjectsTableUpdateCompanionBuilder,
+    (SubjectRow, BaseReferences<_$AppDatabase, $SubjectsTable, SubjectRow>),
+    SubjectRow,
+    PrefetchHooks Function()>;
+typedef $$SubjectOverridesTableCreateCompanionBuilder
+    = SubjectOverridesCompanion Function({
+  required String subjectId,
+  Value<String?> customName,
+  Value<String?> colorHex,
+  Value<String?> icon,
+  Value<int?> sortOrder,
+  Value<bool> hidden,
+  Value<bool> archived,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$SubjectOverridesTableUpdateCompanionBuilder
+    = SubjectOverridesCompanion Function({
+  Value<String> subjectId,
+  Value<String?> customName,
+  Value<String?> colorHex,
+  Value<String?> icon,
+  Value<int?> sortOrder,
+  Value<bool> hidden,
+  Value<bool> archived,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$SubjectOverridesTableFilterComposer
+    extends Composer<_$AppDatabase, $SubjectOverridesTable> {
+  $$SubjectOverridesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get customName => $composableBuilder(
+      column: $table.customName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get colorHex => $composableBuilder(
+      column: $table.colorHex, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get icon => $composableBuilder(
+      column: $table.icon, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get hidden => $composableBuilder(
+      column: $table.hidden, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+      column: $table.archived, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$SubjectOverridesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubjectOverridesTable> {
+  $$SubjectOverridesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get customName => $composableBuilder(
+      column: $table.customName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get colorHex => $composableBuilder(
+      column: $table.colorHex, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+      column: $table.icon, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get hidden => $composableBuilder(
+      column: $table.hidden, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+      column: $table.archived, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SubjectOverridesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubjectOverridesTable> {
+  $$SubjectOverridesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get customName => $composableBuilder(
+      column: $table.customName, builder: (column) => column);
+
+  GeneratedColumn<String> get colorHex =>
+      $composableBuilder(column: $table.colorHex, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get hidden =>
+      $composableBuilder(column: $table.hidden, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$SubjectOverridesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SubjectOverridesTable,
+    SubjectOverrideRow,
+    $$SubjectOverridesTableFilterComposer,
+    $$SubjectOverridesTableOrderingComposer,
+    $$SubjectOverridesTableAnnotationComposer,
+    $$SubjectOverridesTableCreateCompanionBuilder,
+    $$SubjectOverridesTableUpdateCompanionBuilder,
+    (
+      SubjectOverrideRow,
+      BaseReferences<_$AppDatabase, $SubjectOverridesTable, SubjectOverrideRow>
+    ),
+    SubjectOverrideRow,
+    PrefetchHooks Function()> {
+  $$SubjectOverridesTableTableManager(
+      _$AppDatabase db, $SubjectOverridesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubjectOverridesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubjectOverridesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubjectOverridesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> subjectId = const Value.absent(),
+            Value<String?> customName = const Value.absent(),
+            Value<String?> colorHex = const Value.absent(),
+            Value<String?> icon = const Value.absent(),
+            Value<int?> sortOrder = const Value.absent(),
+            Value<bool> hidden = const Value.absent(),
+            Value<bool> archived = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SubjectOverridesCompanion(
+            subjectId: subjectId,
+            customName: customName,
+            colorHex: colorHex,
+            icon: icon,
+            sortOrder: sortOrder,
+            hidden: hidden,
+            archived: archived,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String subjectId,
+            Value<String?> customName = const Value.absent(),
+            Value<String?> colorHex = const Value.absent(),
+            Value<String?> icon = const Value.absent(),
+            Value<int?> sortOrder = const Value.absent(),
+            Value<bool> hidden = const Value.absent(),
+            Value<bool> archived = const Value.absent(),
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SubjectOverridesCompanion.insert(
+            subjectId: subjectId,
+            customName: customName,
+            colorHex: colorHex,
+            icon: icon,
+            sortOrder: sortOrder,
+            hidden: hidden,
+            archived: archived,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SubjectOverridesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $SubjectOverridesTable,
+    SubjectOverrideRow,
+    $$SubjectOverridesTableFilterComposer,
+    $$SubjectOverridesTableOrderingComposer,
+    $$SubjectOverridesTableAnnotationComposer,
+    $$SubjectOverridesTableCreateCompanionBuilder,
+    $$SubjectOverridesTableUpdateCompanionBuilder,
+    (
+      SubjectOverrideRow,
+      BaseReferences<_$AppDatabase, $SubjectOverridesTable, SubjectOverrideRow>
+    ),
+    SubjectOverrideRow,
+    PrefetchHooks Function()>;
+typedef $$CurriculumUnitsTableCreateCompanionBuilder = CurriculumUnitsCompanion
+    Function({
+  required String id,
+  required String subjectId,
+  required int grade,
+  required String semester,
+  Value<String> volume,
+  required String name,
+  Value<String> textbookVersion,
+  Value<int> sortOrder,
+  Value<bool> isSeed,
+  Value<bool> isActive,
+  Value<int> rowid,
+});
+typedef $$CurriculumUnitsTableUpdateCompanionBuilder = CurriculumUnitsCompanion
+    Function({
+  Value<String> id,
+  Value<String> subjectId,
+  Value<int> grade,
+  Value<String> semester,
+  Value<String> volume,
+  Value<String> name,
+  Value<String> textbookVersion,
+  Value<int> sortOrder,
+  Value<bool> isSeed,
+  Value<bool> isActive,
+  Value<int> rowid,
+});
+
+class $$CurriculumUnitsTableFilterComposer
+    extends Composer<_$AppDatabase, $CurriculumUnitsTable> {
+  $$CurriculumUnitsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get volume => $composableBuilder(
+      column: $table.volume, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get textbookVersion => $composableBuilder(
+      column: $table.textbookVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isSeed => $composableBuilder(
+      column: $table.isSeed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnFilters(column));
+}
+
+class $$CurriculumUnitsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CurriculumUnitsTable> {
+  $$CurriculumUnitsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get volume => $composableBuilder(
+      column: $table.volume, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get textbookVersion => $composableBuilder(
+      column: $table.textbookVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isSeed => $composableBuilder(
+      column: $table.isSeed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CurriculumUnitsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CurriculumUnitsTable> {
+  $$CurriculumUnitsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<int> get grade =>
+      $composableBuilder(column: $table.grade, builder: (column) => column);
+
+  GeneratedColumn<String> get semester =>
+      $composableBuilder(column: $table.semester, builder: (column) => column);
+
+  GeneratedColumn<String> get volume =>
+      $composableBuilder(column: $table.volume, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get textbookVersion => $composableBuilder(
+      column: $table.textbookVersion, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSeed =>
+      $composableBuilder(column: $table.isSeed, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+}
+
+class $$CurriculumUnitsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $CurriculumUnitsTable,
+    CurriculumUnitRow,
+    $$CurriculumUnitsTableFilterComposer,
+    $$CurriculumUnitsTableOrderingComposer,
+    $$CurriculumUnitsTableAnnotationComposer,
+    $$CurriculumUnitsTableCreateCompanionBuilder,
+    $$CurriculumUnitsTableUpdateCompanionBuilder,
+    (
+      CurriculumUnitRow,
+      BaseReferences<_$AppDatabase, $CurriculumUnitsTable, CurriculumUnitRow>
+    ),
+    CurriculumUnitRow,
+    PrefetchHooks Function()> {
+  $$CurriculumUnitsTableTableManager(
+      _$AppDatabase db, $CurriculumUnitsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CurriculumUnitsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CurriculumUnitsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CurriculumUnitsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<int> grade = const Value.absent(),
+            Value<String> semester = const Value.absent(),
+            Value<String> volume = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<String> textbookVersion = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<bool> isSeed = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CurriculumUnitsCompanion(
+            id: id,
+            subjectId: subjectId,
+            grade: grade,
+            semester: semester,
+            volume: volume,
+            name: name,
+            textbookVersion: textbookVersion,
+            sortOrder: sortOrder,
+            isSeed: isSeed,
+            isActive: isActive,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String subjectId,
+            required int grade,
+            required String semester,
+            Value<String> volume = const Value.absent(),
+            required String name,
+            Value<String> textbookVersion = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<bool> isSeed = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CurriculumUnitsCompanion.insert(
+            id: id,
+            subjectId: subjectId,
+            grade: grade,
+            semester: semester,
+            volume: volume,
+            name: name,
+            textbookVersion: textbookVersion,
+            sortOrder: sortOrder,
+            isSeed: isSeed,
+            isActive: isActive,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$CurriculumUnitsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $CurriculumUnitsTable,
+    CurriculumUnitRow,
+    $$CurriculumUnitsTableFilterComposer,
+    $$CurriculumUnitsTableOrderingComposer,
+    $$CurriculumUnitsTableAnnotationComposer,
+    $$CurriculumUnitsTableCreateCompanionBuilder,
+    $$CurriculumUnitsTableUpdateCompanionBuilder,
+    (
+      CurriculumUnitRow,
+      BaseReferences<_$AppDatabase, $CurriculumUnitsTable, CurriculumUnitRow>
+    ),
+    CurriculumUnitRow,
+    PrefetchHooks Function()>;
+typedef $$KnowledgePointsTableCreateCompanionBuilder = KnowledgePointsCompanion
+    Function({
+  required String id,
+  required String subjectId,
+  Value<String?> unitId,
+  required String name,
+  Value<String> aliasesJson,
+  required int grade,
+  required String semester,
+  Value<String> domain,
+  Value<String> type,
+  Value<String> description,
+  Value<String> masteryCriteriaJson,
+  Value<String?> diagnosticQuestionJson,
+  Value<String> standardsJson,
+  Value<String> lesson,
+  Value<String> framesJson,
+  Value<String> source,
+  Value<String> taxonomyVersion,
+  Value<bool> isActive,
+  Value<bool> isSeed,
+  Value<int> sortOrder,
+  Value<int> rowid,
+});
+typedef $$KnowledgePointsTableUpdateCompanionBuilder = KnowledgePointsCompanion
+    Function({
+  Value<String> id,
+  Value<String> subjectId,
+  Value<String?> unitId,
+  Value<String> name,
+  Value<String> aliasesJson,
+  Value<int> grade,
+  Value<String> semester,
+  Value<String> domain,
+  Value<String> type,
+  Value<String> description,
+  Value<String> masteryCriteriaJson,
+  Value<String?> diagnosticQuestionJson,
+  Value<String> standardsJson,
+  Value<String> lesson,
+  Value<String> framesJson,
+  Value<String> source,
+  Value<String> taxonomyVersion,
+  Value<bool> isActive,
+  Value<bool> isSeed,
+  Value<int> sortOrder,
+  Value<int> rowid,
+});
+
+class $$KnowledgePointsTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgePointsTable> {
+  $$KnowledgePointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get unitId => $composableBuilder(
+      column: $table.unitId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get aliasesJson => $composableBuilder(
+      column: $table.aliasesJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get domain => $composableBuilder(
+      column: $table.domain, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get masteryCriteriaJson => $composableBuilder(
+      column: $table.masteryCriteriaJson,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get diagnosticQuestionJson => $composableBuilder(
+      column: $table.diagnosticQuestionJson,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get standardsJson => $composableBuilder(
+      column: $table.standardsJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lesson => $composableBuilder(
+      column: $table.lesson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get framesJson => $composableBuilder(
+      column: $table.framesJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isSeed => $composableBuilder(
+      column: $table.isSeed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+}
+
+class $$KnowledgePointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgePointsTable> {
+  $$KnowledgePointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get unitId => $composableBuilder(
+      column: $table.unitId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get aliasesJson => $composableBuilder(
+      column: $table.aliasesJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get domain => $composableBuilder(
+      column: $table.domain, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get masteryCriteriaJson => $composableBuilder(
+      column: $table.masteryCriteriaJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get diagnosticQuestionJson => $composableBuilder(
+      column: $table.diagnosticQuestionJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get standardsJson => $composableBuilder(
+      column: $table.standardsJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lesson => $composableBuilder(
+      column: $table.lesson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get framesJson => $composableBuilder(
+      column: $table.framesJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isSeed => $composableBuilder(
+      column: $table.isSeed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+}
+
+class $$KnowledgePointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgePointsTable> {
+  $$KnowledgePointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get unitId =>
+      $composableBuilder(column: $table.unitId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get aliasesJson => $composableBuilder(
+      column: $table.aliasesJson, builder: (column) => column);
+
+  GeneratedColumn<int> get grade =>
+      $composableBuilder(column: $table.grade, builder: (column) => column);
+
+  GeneratedColumn<String> get semester =>
+      $composableBuilder(column: $table.semester, builder: (column) => column);
+
+  GeneratedColumn<String> get domain =>
+      $composableBuilder(column: $table.domain, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => column);
+
+  GeneratedColumn<String> get masteryCriteriaJson => $composableBuilder(
+      column: $table.masteryCriteriaJson, builder: (column) => column);
+
+  GeneratedColumn<String> get diagnosticQuestionJson => $composableBuilder(
+      column: $table.diagnosticQuestionJson, builder: (column) => column);
+
+  GeneratedColumn<String> get standardsJson => $composableBuilder(
+      column: $table.standardsJson, builder: (column) => column);
+
+  GeneratedColumn<String> get lesson =>
+      $composableBuilder(column: $table.lesson, builder: (column) => column);
+
+  GeneratedColumn<String> get framesJson => $composableBuilder(
+      column: $table.framesJson, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSeed =>
+      $composableBuilder(column: $table.isSeed, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$KnowledgePointsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $KnowledgePointsTable,
+    KnowledgePointRow,
+    $$KnowledgePointsTableFilterComposer,
+    $$KnowledgePointsTableOrderingComposer,
+    $$KnowledgePointsTableAnnotationComposer,
+    $$KnowledgePointsTableCreateCompanionBuilder,
+    $$KnowledgePointsTableUpdateCompanionBuilder,
+    (
+      KnowledgePointRow,
+      BaseReferences<_$AppDatabase, $KnowledgePointsTable, KnowledgePointRow>
+    ),
+    KnowledgePointRow,
+    PrefetchHooks Function()> {
+  $$KnowledgePointsTableTableManager(
+      _$AppDatabase db, $KnowledgePointsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgePointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgePointsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KnowledgePointsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<String?> unitId = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<String> aliasesJson = const Value.absent(),
+            Value<int> grade = const Value.absent(),
+            Value<String> semester = const Value.absent(),
+            Value<String> domain = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<String> description = const Value.absent(),
+            Value<String> masteryCriteriaJson = const Value.absent(),
+            Value<String?> diagnosticQuestionJson = const Value.absent(),
+            Value<String> standardsJson = const Value.absent(),
+            Value<String> lesson = const Value.absent(),
+            Value<String> framesJson = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<bool> isSeed = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointsCompanion(
+            id: id,
+            subjectId: subjectId,
+            unitId: unitId,
+            name: name,
+            aliasesJson: aliasesJson,
+            grade: grade,
+            semester: semester,
+            domain: domain,
+            type: type,
+            description: description,
+            masteryCriteriaJson: masteryCriteriaJson,
+            diagnosticQuestionJson: diagnosticQuestionJson,
+            standardsJson: standardsJson,
+            lesson: lesson,
+            framesJson: framesJson,
+            source: source,
+            taxonomyVersion: taxonomyVersion,
+            isActive: isActive,
+            isSeed: isSeed,
+            sortOrder: sortOrder,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String subjectId,
+            Value<String?> unitId = const Value.absent(),
+            required String name,
+            Value<String> aliasesJson = const Value.absent(),
+            required int grade,
+            required String semester,
+            Value<String> domain = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<String> description = const Value.absent(),
+            Value<String> masteryCriteriaJson = const Value.absent(),
+            Value<String?> diagnosticQuestionJson = const Value.absent(),
+            Value<String> standardsJson = const Value.absent(),
+            Value<String> lesson = const Value.absent(),
+            Value<String> framesJson = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<bool> isSeed = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointsCompanion.insert(
+            id: id,
+            subjectId: subjectId,
+            unitId: unitId,
+            name: name,
+            aliasesJson: aliasesJson,
+            grade: grade,
+            semester: semester,
+            domain: domain,
+            type: type,
+            description: description,
+            masteryCriteriaJson: masteryCriteriaJson,
+            diagnosticQuestionJson: diagnosticQuestionJson,
+            standardsJson: standardsJson,
+            lesson: lesson,
+            framesJson: framesJson,
+            source: source,
+            taxonomyVersion: taxonomyVersion,
+            isActive: isActive,
+            isSeed: isSeed,
+            sortOrder: sortOrder,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$KnowledgePointsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $KnowledgePointsTable,
+    KnowledgePointRow,
+    $$KnowledgePointsTableFilterComposer,
+    $$KnowledgePointsTableOrderingComposer,
+    $$KnowledgePointsTableAnnotationComposer,
+    $$KnowledgePointsTableCreateCompanionBuilder,
+    $$KnowledgePointsTableUpdateCompanionBuilder,
+    (
+      KnowledgePointRow,
+      BaseReferences<_$AppDatabase, $KnowledgePointsTable, KnowledgePointRow>
+    ),
+    KnowledgePointRow,
+    PrefetchHooks Function()>;
+typedef $$KnowledgePointOverridesTableCreateCompanionBuilder
+    = KnowledgePointOverridesCompanion Function({
+  required String knowledgePointId,
+  Value<String?> customName,
+  Value<String?> note,
+  Value<int?> sortOrder,
+  Value<bool> hidden,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$KnowledgePointOverridesTableUpdateCompanionBuilder
+    = KnowledgePointOverridesCompanion Function({
+  Value<String> knowledgePointId,
+  Value<String?> customName,
+  Value<String?> note,
+  Value<int?> sortOrder,
+  Value<bool> hidden,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$KnowledgePointOverridesTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgePointOverridesTable> {
+  $$KnowledgePointOverridesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get customName => $composableBuilder(
+      column: $table.customName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get hidden => $composableBuilder(
+      column: $table.hidden, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$KnowledgePointOverridesTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgePointOverridesTable> {
+  $$KnowledgePointOverridesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get customName => $composableBuilder(
+      column: $table.customName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get hidden => $composableBuilder(
+      column: $table.hidden, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$KnowledgePointOverridesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgePointOverridesTable> {
+  $$KnowledgePointOverridesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get customName => $composableBuilder(
+      column: $table.customName, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get hidden =>
+      $composableBuilder(column: $table.hidden, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$KnowledgePointOverridesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $KnowledgePointOverridesTable,
+    KnowledgePointOverrideRow,
+    $$KnowledgePointOverridesTableFilterComposer,
+    $$KnowledgePointOverridesTableOrderingComposer,
+    $$KnowledgePointOverridesTableAnnotationComposer,
+    $$KnowledgePointOverridesTableCreateCompanionBuilder,
+    $$KnowledgePointOverridesTableUpdateCompanionBuilder,
+    (
+      KnowledgePointOverrideRow,
+      BaseReferences<_$AppDatabase, $KnowledgePointOverridesTable,
+          KnowledgePointOverrideRow>
+    ),
+    KnowledgePointOverrideRow,
+    PrefetchHooks Function()> {
+  $$KnowledgePointOverridesTableTableManager(
+      _$AppDatabase db, $KnowledgePointOverridesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgePointOverridesTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgePointOverridesTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KnowledgePointOverridesTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<String?> customName = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<int?> sortOrder = const Value.absent(),
+            Value<bool> hidden = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointOverridesCompanion(
+            knowledgePointId: knowledgePointId,
+            customName: customName,
+            note: note,
+            sortOrder: sortOrder,
+            hidden: hidden,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String knowledgePointId,
+            Value<String?> customName = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<int?> sortOrder = const Value.absent(),
+            Value<bool> hidden = const Value.absent(),
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointOverridesCompanion.insert(
+            knowledgePointId: knowledgePointId,
+            customName: customName,
+            note: note,
+            sortOrder: sortOrder,
+            hidden: hidden,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$KnowledgePointOverridesTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $KnowledgePointOverridesTable,
+        KnowledgePointOverrideRow,
+        $$KnowledgePointOverridesTableFilterComposer,
+        $$KnowledgePointOverridesTableOrderingComposer,
+        $$KnowledgePointOverridesTableAnnotationComposer,
+        $$KnowledgePointOverridesTableCreateCompanionBuilder,
+        $$KnowledgePointOverridesTableUpdateCompanionBuilder,
+        (
+          KnowledgePointOverrideRow,
+          BaseReferences<_$AppDatabase, $KnowledgePointOverridesTable,
+              KnowledgePointOverrideRow>
+        ),
+        KnowledgePointOverrideRow,
+        PrefetchHooks Function()>;
+typedef $$KnowledgePrerequisitesTableCreateCompanionBuilder
+    = KnowledgePrerequisitesCompanion Function({
+  required String knowledgePointId,
+  required String prerequisiteId,
+  Value<String> strength,
+  Value<String> reason,
+  Value<String> taxonomyVersion,
+  Value<int> depth,
+  Value<int> rowid,
+});
+typedef $$KnowledgePrerequisitesTableUpdateCompanionBuilder
+    = KnowledgePrerequisitesCompanion Function({
+  Value<String> knowledgePointId,
+  Value<String> prerequisiteId,
+  Value<String> strength,
+  Value<String> reason,
+  Value<String> taxonomyVersion,
+  Value<int> depth,
+  Value<int> rowid,
+});
+
+class $$KnowledgePrerequisitesTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgePrerequisitesTable> {
+  $$KnowledgePrerequisitesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get prerequisiteId => $composableBuilder(
+      column: $table.prerequisiteId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get strength => $composableBuilder(
+      column: $table.strength, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get reason => $composableBuilder(
+      column: $table.reason, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get depth => $composableBuilder(
+      column: $table.depth, builder: (column) => ColumnFilters(column));
+}
+
+class $$KnowledgePrerequisitesTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgePrerequisitesTable> {
+  $$KnowledgePrerequisitesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get prerequisiteId => $composableBuilder(
+      column: $table.prerequisiteId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get strength => $composableBuilder(
+      column: $table.strength, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+      column: $table.reason, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get depth => $composableBuilder(
+      column: $table.depth, builder: (column) => ColumnOrderings(column));
+}
+
+class $$KnowledgePrerequisitesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgePrerequisitesTable> {
+  $$KnowledgePrerequisitesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get prerequisiteId => $composableBuilder(
+      column: $table.prerequisiteId, builder: (column) => column);
+
+  GeneratedColumn<String> get strength =>
+      $composableBuilder(column: $table.strength, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion, builder: (column) => column);
+
+  GeneratedColumn<int> get depth =>
+      $composableBuilder(column: $table.depth, builder: (column) => column);
+}
+
+class $$KnowledgePrerequisitesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $KnowledgePrerequisitesTable,
+    KnowledgePrerequisiteRow,
+    $$KnowledgePrerequisitesTableFilterComposer,
+    $$KnowledgePrerequisitesTableOrderingComposer,
+    $$KnowledgePrerequisitesTableAnnotationComposer,
+    $$KnowledgePrerequisitesTableCreateCompanionBuilder,
+    $$KnowledgePrerequisitesTableUpdateCompanionBuilder,
+    (
+      KnowledgePrerequisiteRow,
+      BaseReferences<_$AppDatabase, $KnowledgePrerequisitesTable,
+          KnowledgePrerequisiteRow>
+    ),
+    KnowledgePrerequisiteRow,
+    PrefetchHooks Function()> {
+  $$KnowledgePrerequisitesTableTableManager(
+      _$AppDatabase db, $KnowledgePrerequisitesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgePrerequisitesTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgePrerequisitesTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KnowledgePrerequisitesTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<String> prerequisiteId = const Value.absent(),
+            Value<String> strength = const Value.absent(),
+            Value<String> reason = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<int> depth = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePrerequisitesCompanion(
+            knowledgePointId: knowledgePointId,
+            prerequisiteId: prerequisiteId,
+            strength: strength,
+            reason: reason,
+            taxonomyVersion: taxonomyVersion,
+            depth: depth,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String knowledgePointId,
+            required String prerequisiteId,
+            Value<String> strength = const Value.absent(),
+            Value<String> reason = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<int> depth = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePrerequisitesCompanion.insert(
+            knowledgePointId: knowledgePointId,
+            prerequisiteId: prerequisiteId,
+            strength: strength,
+            reason: reason,
+            taxonomyVersion: taxonomyVersion,
+            depth: depth,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$KnowledgePrerequisitesTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $KnowledgePrerequisitesTable,
+        KnowledgePrerequisiteRow,
+        $$KnowledgePrerequisitesTableFilterComposer,
+        $$KnowledgePrerequisitesTableOrderingComposer,
+        $$KnowledgePrerequisitesTableAnnotationComposer,
+        $$KnowledgePrerequisitesTableCreateCompanionBuilder,
+        $$KnowledgePrerequisitesTableUpdateCompanionBuilder,
+        (
+          KnowledgePrerequisiteRow,
+          BaseReferences<_$AppDatabase, $KnowledgePrerequisitesTable,
+              KnowledgePrerequisiteRow>
+        ),
+        KnowledgePrerequisiteRow,
+        PrefetchHooks Function()>;
+typedef $$SeedQuestionsTableCreateCompanionBuilder = SeedQuestionsCompanion
+    Function({
+  required String id,
+  required String topicId,
+  Value<String> difficulty,
+  Value<String> type,
+  required String prompt,
+  Value<String?> answer,
+  Value<String> explanation,
+  Value<String?> verify,
+  Value<String?> choicesJson,
+  Value<String?> acceptJson,
+  Value<double?> percent,
+  Value<bool> hideChoiceText,
+  Value<bool> fixedFromSource,
+  Value<bool> unordered,
+  Value<String> taxonomyVersion,
+  Value<bool> isActive,
+  Value<int> rowid,
+});
+typedef $$SeedQuestionsTableUpdateCompanionBuilder = SeedQuestionsCompanion
+    Function({
+  Value<String> id,
+  Value<String> topicId,
+  Value<String> difficulty,
+  Value<String> type,
+  Value<String> prompt,
+  Value<String?> answer,
+  Value<String> explanation,
+  Value<String?> verify,
+  Value<String?> choicesJson,
+  Value<String?> acceptJson,
+  Value<double?> percent,
+  Value<bool> hideChoiceText,
+  Value<bool> fixedFromSource,
+  Value<bool> unordered,
+  Value<String> taxonomyVersion,
+  Value<bool> isActive,
+  Value<int> rowid,
+});
+
+class $$SeedQuestionsTableFilterComposer
+    extends Composer<_$AppDatabase, $SeedQuestionsTable> {
+  $$SeedQuestionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get topicId => $composableBuilder(
+      column: $table.topicId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get difficulty => $composableBuilder(
+      column: $table.difficulty, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get prompt => $composableBuilder(
+      column: $table.prompt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get answer => $composableBuilder(
+      column: $table.answer, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get explanation => $composableBuilder(
+      column: $table.explanation, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get verify => $composableBuilder(
+      column: $table.verify, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get choicesJson => $composableBuilder(
+      column: $table.choicesJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get acceptJson => $composableBuilder(
+      column: $table.acceptJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get percent => $composableBuilder(
+      column: $table.percent, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get hideChoiceText => $composableBuilder(
+      column: $table.hideChoiceText,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get fixedFromSource => $composableBuilder(
+      column: $table.fixedFromSource,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get unordered => $composableBuilder(
+      column: $table.unordered, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnFilters(column));
+}
+
+class $$SeedQuestionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SeedQuestionsTable> {
+  $$SeedQuestionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get topicId => $composableBuilder(
+      column: $table.topicId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get difficulty => $composableBuilder(
+      column: $table.difficulty, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get prompt => $composableBuilder(
+      column: $table.prompt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get answer => $composableBuilder(
+      column: $table.answer, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get explanation => $composableBuilder(
+      column: $table.explanation, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get verify => $composableBuilder(
+      column: $table.verify, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get choicesJson => $composableBuilder(
+      column: $table.choicesJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get acceptJson => $composableBuilder(
+      column: $table.acceptJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get percent => $composableBuilder(
+      column: $table.percent, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get hideChoiceText => $composableBuilder(
+      column: $table.hideChoiceText,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get fixedFromSource => $composableBuilder(
+      column: $table.fixedFromSource,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get unordered => $composableBuilder(
+      column: $table.unordered, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SeedQuestionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SeedQuestionsTable> {
+  $$SeedQuestionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get topicId =>
+      $composableBuilder(column: $table.topicId, builder: (column) => column);
+
+  GeneratedColumn<String> get difficulty => $composableBuilder(
+      column: $table.difficulty, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get prompt =>
+      $composableBuilder(column: $table.prompt, builder: (column) => column);
+
+  GeneratedColumn<String> get answer =>
+      $composableBuilder(column: $table.answer, builder: (column) => column);
+
+  GeneratedColumn<String> get explanation => $composableBuilder(
+      column: $table.explanation, builder: (column) => column);
+
+  GeneratedColumn<String> get verify =>
+      $composableBuilder(column: $table.verify, builder: (column) => column);
+
+  GeneratedColumn<String> get choicesJson => $composableBuilder(
+      column: $table.choicesJson, builder: (column) => column);
+
+  GeneratedColumn<String> get acceptJson => $composableBuilder(
+      column: $table.acceptJson, builder: (column) => column);
+
+  GeneratedColumn<double> get percent =>
+      $composableBuilder(column: $table.percent, builder: (column) => column);
+
+  GeneratedColumn<bool> get hideChoiceText => $composableBuilder(
+      column: $table.hideChoiceText, builder: (column) => column);
+
+  GeneratedColumn<bool> get fixedFromSource => $composableBuilder(
+      column: $table.fixedFromSource, builder: (column) => column);
+
+  GeneratedColumn<bool> get unordered =>
+      $composableBuilder(column: $table.unordered, builder: (column) => column);
+
+  GeneratedColumn<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+}
+
+class $$SeedQuestionsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SeedQuestionsTable,
+    SeedQuestionRow,
+    $$SeedQuestionsTableFilterComposer,
+    $$SeedQuestionsTableOrderingComposer,
+    $$SeedQuestionsTableAnnotationComposer,
+    $$SeedQuestionsTableCreateCompanionBuilder,
+    $$SeedQuestionsTableUpdateCompanionBuilder,
+    (
+      SeedQuestionRow,
+      BaseReferences<_$AppDatabase, $SeedQuestionsTable, SeedQuestionRow>
+    ),
+    SeedQuestionRow,
+    PrefetchHooks Function()> {
+  $$SeedQuestionsTableTableManager(_$AppDatabase db, $SeedQuestionsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SeedQuestionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SeedQuestionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SeedQuestionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> topicId = const Value.absent(),
+            Value<String> difficulty = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<String> prompt = const Value.absent(),
+            Value<String?> answer = const Value.absent(),
+            Value<String> explanation = const Value.absent(),
+            Value<String?> verify = const Value.absent(),
+            Value<String?> choicesJson = const Value.absent(),
+            Value<String?> acceptJson = const Value.absent(),
+            Value<double?> percent = const Value.absent(),
+            Value<bool> hideChoiceText = const Value.absent(),
+            Value<bool> fixedFromSource = const Value.absent(),
+            Value<bool> unordered = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SeedQuestionsCompanion(
+            id: id,
+            topicId: topicId,
+            difficulty: difficulty,
+            type: type,
+            prompt: prompt,
+            answer: answer,
+            explanation: explanation,
+            verify: verify,
+            choicesJson: choicesJson,
+            acceptJson: acceptJson,
+            percent: percent,
+            hideChoiceText: hideChoiceText,
+            fixedFromSource: fixedFromSource,
+            unordered: unordered,
+            taxonomyVersion: taxonomyVersion,
+            isActive: isActive,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String topicId,
+            Value<String> difficulty = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            required String prompt,
+            Value<String?> answer = const Value.absent(),
+            Value<String> explanation = const Value.absent(),
+            Value<String?> verify = const Value.absent(),
+            Value<String?> choicesJson = const Value.absent(),
+            Value<String?> acceptJson = const Value.absent(),
+            Value<double?> percent = const Value.absent(),
+            Value<bool> hideChoiceText = const Value.absent(),
+            Value<bool> fixedFromSource = const Value.absent(),
+            Value<bool> unordered = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SeedQuestionsCompanion.insert(
+            id: id,
+            topicId: topicId,
+            difficulty: difficulty,
+            type: type,
+            prompt: prompt,
+            answer: answer,
+            explanation: explanation,
+            verify: verify,
+            choicesJson: choicesJson,
+            acceptJson: acceptJson,
+            percent: percent,
+            hideChoiceText: hideChoiceText,
+            fixedFromSource: fixedFromSource,
+            unordered: unordered,
+            taxonomyVersion: taxonomyVersion,
+            isActive: isActive,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SeedQuestionsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $SeedQuestionsTable,
+    SeedQuestionRow,
+    $$SeedQuestionsTableFilterComposer,
+    $$SeedQuestionsTableOrderingComposer,
+    $$SeedQuestionsTableAnnotationComposer,
+    $$SeedQuestionsTableCreateCompanionBuilder,
+    $$SeedQuestionsTableUpdateCompanionBuilder,
+    (
+      SeedQuestionRow,
+      BaseReferences<_$AppDatabase, $SeedQuestionsTable, SeedQuestionRow>
+    ),
+    SeedQuestionRow,
+    PrefetchHooks Function()>;
+typedef $$TaxonomyAliasesTableCreateCompanionBuilder = TaxonomyAliasesCompanion
+    Function({
+  required String oldId,
+  required String newId,
+  Value<String> aliasType,
+  Value<String> textbookVersion,
+  Value<String?> mappingJson,
+  Value<String> taxonomyVersion,
+  Value<int> rowid,
+});
+typedef $$TaxonomyAliasesTableUpdateCompanionBuilder = TaxonomyAliasesCompanion
+    Function({
+  Value<String> oldId,
+  Value<String> newId,
+  Value<String> aliasType,
+  Value<String> textbookVersion,
+  Value<String?> mappingJson,
+  Value<String> taxonomyVersion,
+  Value<int> rowid,
+});
+
+class $$TaxonomyAliasesTableFilterComposer
+    extends Composer<_$AppDatabase, $TaxonomyAliasesTable> {
+  $$TaxonomyAliasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get oldId => $composableBuilder(
+      column: $table.oldId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get newId => $composableBuilder(
+      column: $table.newId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get aliasType => $composableBuilder(
+      column: $table.aliasType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get textbookVersion => $composableBuilder(
+      column: $table.textbookVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get mappingJson => $composableBuilder(
+      column: $table.mappingJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$TaxonomyAliasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TaxonomyAliasesTable> {
+  $$TaxonomyAliasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get oldId => $composableBuilder(
+      column: $table.oldId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get newId => $composableBuilder(
+      column: $table.newId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get aliasType => $composableBuilder(
+      column: $table.aliasType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get textbookVersion => $composableBuilder(
+      column: $table.textbookVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get mappingJson => $composableBuilder(
+      column: $table.mappingJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$TaxonomyAliasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TaxonomyAliasesTable> {
+  $$TaxonomyAliasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get oldId =>
+      $composableBuilder(column: $table.oldId, builder: (column) => column);
+
+  GeneratedColumn<String> get newId =>
+      $composableBuilder(column: $table.newId, builder: (column) => column);
+
+  GeneratedColumn<String> get aliasType =>
+      $composableBuilder(column: $table.aliasType, builder: (column) => column);
+
+  GeneratedColumn<String> get textbookVersion => $composableBuilder(
+      column: $table.textbookVersion, builder: (column) => column);
+
+  GeneratedColumn<String> get mappingJson => $composableBuilder(
+      column: $table.mappingJson, builder: (column) => column);
+
+  GeneratedColumn<String> get taxonomyVersion => $composableBuilder(
+      column: $table.taxonomyVersion, builder: (column) => column);
+}
+
+class $$TaxonomyAliasesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $TaxonomyAliasesTable,
+    TaxonomyAliasRow,
+    $$TaxonomyAliasesTableFilterComposer,
+    $$TaxonomyAliasesTableOrderingComposer,
+    $$TaxonomyAliasesTableAnnotationComposer,
+    $$TaxonomyAliasesTableCreateCompanionBuilder,
+    $$TaxonomyAliasesTableUpdateCompanionBuilder,
+    (
+      TaxonomyAliasRow,
+      BaseReferences<_$AppDatabase, $TaxonomyAliasesTable, TaxonomyAliasRow>
+    ),
+    TaxonomyAliasRow,
+    PrefetchHooks Function()> {
+  $$TaxonomyAliasesTableTableManager(
+      _$AppDatabase db, $TaxonomyAliasesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaxonomyAliasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaxonomyAliasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaxonomyAliasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> oldId = const Value.absent(),
+            Value<String> newId = const Value.absent(),
+            Value<String> aliasType = const Value.absent(),
+            Value<String> textbookVersion = const Value.absent(),
+            Value<String?> mappingJson = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TaxonomyAliasesCompanion(
+            oldId: oldId,
+            newId: newId,
+            aliasType: aliasType,
+            textbookVersion: textbookVersion,
+            mappingJson: mappingJson,
+            taxonomyVersion: taxonomyVersion,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String oldId,
+            required String newId,
+            Value<String> aliasType = const Value.absent(),
+            Value<String> textbookVersion = const Value.absent(),
+            Value<String?> mappingJson = const Value.absent(),
+            Value<String> taxonomyVersion = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TaxonomyAliasesCompanion.insert(
+            oldId: oldId,
+            newId: newId,
+            aliasType: aliasType,
+            textbookVersion: textbookVersion,
+            mappingJson: mappingJson,
+            taxonomyVersion: taxonomyVersion,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$TaxonomyAliasesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $TaxonomyAliasesTable,
+    TaxonomyAliasRow,
+    $$TaxonomyAliasesTableFilterComposer,
+    $$TaxonomyAliasesTableOrderingComposer,
+    $$TaxonomyAliasesTableAnnotationComposer,
+    $$TaxonomyAliasesTableCreateCompanionBuilder,
+    $$TaxonomyAliasesTableUpdateCompanionBuilder,
+    (
+      TaxonomyAliasRow,
+      BaseReferences<_$AppDatabase, $TaxonomyAliasesTable, TaxonomyAliasRow>
+    ),
+    TaxonomyAliasRow,
+    PrefetchHooks Function()>;
+typedef $$TagsTableCreateCompanionBuilder = TagsCompanion Function({
+  required String id,
+  required String name,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$TagsTableUpdateCompanionBuilder = TagsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$TagsTableFilterComposer extends Composer<_$AppDatabase, $TagsTable> {
+  $$TagsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$TagsTableOrderingComposer extends Composer<_$AppDatabase, $TagsTable> {
+  $$TagsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$TagsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TagsTable> {
+  $$TagsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TagsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $TagsTable,
+    TagRow,
+    $$TagsTableFilterComposer,
+    $$TagsTableOrderingComposer,
+    $$TagsTableAnnotationComposer,
+    $$TagsTableCreateCompanionBuilder,
+    $$TagsTableUpdateCompanionBuilder,
+    (TagRow, BaseReferences<_$AppDatabase, $TagsTable, TagRow>),
+    TagRow,
+    PrefetchHooks Function()> {
+  $$TagsTableTableManager(_$AppDatabase db, $TagsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TagsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TagsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TagsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TagsCompanion(
+            id: id,
+            name: name,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TagsCompanion.insert(
+            id: id,
+            name: name,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$TagsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $TagsTable,
+    TagRow,
+    $$TagsTableFilterComposer,
+    $$TagsTableOrderingComposer,
+    $$TagsTableAnnotationComposer,
+    $$TagsTableCreateCompanionBuilder,
+    $$TagsTableUpdateCompanionBuilder,
+    (TagRow, BaseReferences<_$AppDatabase, $TagsTable, TagRow>),
+    TagRow,
+    PrefetchHooks Function()>;
+typedef $$QuestionTagsTableCreateCompanionBuilder = QuestionTagsCompanion
+    Function({
+  required String questionId,
+  required String tagId,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$QuestionTagsTableUpdateCompanionBuilder = QuestionTagsCompanion
+    Function({
+  Value<String> questionId,
+  Value<String> tagId,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$QuestionTagsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestionTagsTable> {
+  $$QuestionTagsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get tagId => $composableBuilder(
+      column: $table.tagId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$QuestionTagsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestionTagsTable> {
+  $$QuestionTagsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get tagId => $composableBuilder(
+      column: $table.tagId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$QuestionTagsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestionTagsTable> {
+  $$QuestionTagsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<String> get tagId =>
+      $composableBuilder(column: $table.tagId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$QuestionTagsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $QuestionTagsTable,
+    QuestionTagRow,
+    $$QuestionTagsTableFilterComposer,
+    $$QuestionTagsTableOrderingComposer,
+    $$QuestionTagsTableAnnotationComposer,
+    $$QuestionTagsTableCreateCompanionBuilder,
+    $$QuestionTagsTableUpdateCompanionBuilder,
+    (
+      QuestionTagRow,
+      BaseReferences<_$AppDatabase, $QuestionTagsTable, QuestionTagRow>
+    ),
+    QuestionTagRow,
+    PrefetchHooks Function()> {
+  $$QuestionTagsTableTableManager(_$AppDatabase db, $QuestionTagsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionTagsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionTagsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionTagsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> questionId = const Value.absent(),
+            Value<String> tagId = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionTagsCompanion(
+            questionId: questionId,
+            tagId: tagId,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String questionId,
+            required String tagId,
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionTagsCompanion.insert(
+            questionId: questionId,
+            tagId: tagId,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$QuestionTagsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $QuestionTagsTable,
+    QuestionTagRow,
+    $$QuestionTagsTableFilterComposer,
+    $$QuestionTagsTableOrderingComposer,
+    $$QuestionTagsTableAnnotationComposer,
+    $$QuestionTagsTableCreateCompanionBuilder,
+    $$QuestionTagsTableUpdateCompanionBuilder,
+    (
+      QuestionTagRow,
+      BaseReferences<_$AppDatabase, $QuestionTagsTable, QuestionTagRow>
+    ),
+    QuestionTagRow,
+    PrefetchHooks Function()>;
+typedef $$QuestionKnowledgePointsTableCreateCompanionBuilder
+    = QuestionKnowledgePointsCompanion Function({
+  required String questionId,
+  required String knowledgePointId,
+  Value<String> role,
+  Value<double> confidence,
+  Value<String> source,
+  Value<bool> locked,
+  Value<int> analysisVersion,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$QuestionKnowledgePointsTableUpdateCompanionBuilder
+    = QuestionKnowledgePointsCompanion Function({
+  Value<String> questionId,
+  Value<String> knowledgePointId,
+  Value<String> role,
+  Value<double> confidence,
+  Value<String> source,
+  Value<bool> locked,
+  Value<int> analysisVersion,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$QuestionKnowledgePointsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestionKnowledgePointsTable> {
+  $$QuestionKnowledgePointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get confidence => $composableBuilder(
+      column: $table.confidence, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get locked => $composableBuilder(
+      column: $table.locked, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$QuestionKnowledgePointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestionKnowledgePointsTable> {
+  $$QuestionKnowledgePointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get confidence => $composableBuilder(
+      column: $table.confidence, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get locked => $composableBuilder(
+      column: $table.locked, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$QuestionKnowledgePointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestionKnowledgePointsTable> {
+  $$QuestionKnowledgePointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<double> get confidence => $composableBuilder(
+      column: $table.confidence, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<bool> get locked =>
+      $composableBuilder(column: $table.locked, builder: (column) => column);
+
+  GeneratedColumn<int> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$QuestionKnowledgePointsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $QuestionKnowledgePointsTable,
+    QuestionKnowledgePointRow,
+    $$QuestionKnowledgePointsTableFilterComposer,
+    $$QuestionKnowledgePointsTableOrderingComposer,
+    $$QuestionKnowledgePointsTableAnnotationComposer,
+    $$QuestionKnowledgePointsTableCreateCompanionBuilder,
+    $$QuestionKnowledgePointsTableUpdateCompanionBuilder,
+    (
+      QuestionKnowledgePointRow,
+      BaseReferences<_$AppDatabase, $QuestionKnowledgePointsTable,
+          QuestionKnowledgePointRow>
+    ),
+    QuestionKnowledgePointRow,
+    PrefetchHooks Function()> {
+  $$QuestionKnowledgePointsTableTableManager(
+      _$AppDatabase db, $QuestionKnowledgePointsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionKnowledgePointsTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionKnowledgePointsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionKnowledgePointsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> questionId = const Value.absent(),
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<String> role = const Value.absent(),
+            Value<double> confidence = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<bool> locked = const Value.absent(),
+            Value<int> analysisVersion = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionKnowledgePointsCompanion(
+            questionId: questionId,
+            knowledgePointId: knowledgePointId,
+            role: role,
+            confidence: confidence,
+            source: source,
+            locked: locked,
+            analysisVersion: analysisVersion,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String questionId,
+            required String knowledgePointId,
+            Value<String> role = const Value.absent(),
+            Value<double> confidence = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<bool> locked = const Value.absent(),
+            Value<int> analysisVersion = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionKnowledgePointsCompanion.insert(
+            questionId: questionId,
+            knowledgePointId: knowledgePointId,
+            role: role,
+            confidence: confidence,
+            source: source,
+            locked: locked,
+            analysisVersion: analysisVersion,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$QuestionKnowledgePointsTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $QuestionKnowledgePointsTable,
+        QuestionKnowledgePointRow,
+        $$QuestionKnowledgePointsTableFilterComposer,
+        $$QuestionKnowledgePointsTableOrderingComposer,
+        $$QuestionKnowledgePointsTableAnnotationComposer,
+        $$QuestionKnowledgePointsTableCreateCompanionBuilder,
+        $$QuestionKnowledgePointsTableUpdateCompanionBuilder,
+        (
+          QuestionKnowledgePointRow,
+          BaseReferences<_$AppDatabase, $QuestionKnowledgePointsTable,
+              QuestionKnowledgePointRow>
+        ),
+        QuestionKnowledgePointRow,
+        PrefetchHooks Function()>;
+typedef $$QuestionPartsTableCreateCompanionBuilder = QuestionPartsCompanion
+    Function({
+  required String id,
+  required String questionId,
+  required int partNo,
+  Value<String> label,
+  required String stem,
+  Value<String> answer,
+  Value<double?> score,
+  Value<int> sortOrder,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$QuestionPartsTableUpdateCompanionBuilder = QuestionPartsCompanion
+    Function({
+  Value<String> id,
+  Value<String> questionId,
+  Value<int> partNo,
+  Value<String> label,
+  Value<String> stem,
+  Value<String> answer,
+  Value<double?> score,
+  Value<int> sortOrder,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$QuestionPartsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestionPartsTable> {
+  $$QuestionPartsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get partNo => $composableBuilder(
+      column: $table.partNo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get label => $composableBuilder(
+      column: $table.label, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get stem => $composableBuilder(
+      column: $table.stem, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get answer => $composableBuilder(
+      column: $table.answer, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$QuestionPartsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestionPartsTable> {
+  $$QuestionPartsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get partNo => $composableBuilder(
+      column: $table.partNo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get label => $composableBuilder(
+      column: $table.label, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get stem => $composableBuilder(
+      column: $table.stem, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get answer => $composableBuilder(
+      column: $table.answer, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$QuestionPartsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestionPartsTable> {
+  $$QuestionPartsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<int> get partNo =>
+      $composableBuilder(column: $table.partNo, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get stem =>
+      $composableBuilder(column: $table.stem, builder: (column) => column);
+
+  GeneratedColumn<String> get answer =>
+      $composableBuilder(column: $table.answer, builder: (column) => column);
+
+  GeneratedColumn<double> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$QuestionPartsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $QuestionPartsTable,
+    QuestionPartRow,
+    $$QuestionPartsTableFilterComposer,
+    $$QuestionPartsTableOrderingComposer,
+    $$QuestionPartsTableAnnotationComposer,
+    $$QuestionPartsTableCreateCompanionBuilder,
+    $$QuestionPartsTableUpdateCompanionBuilder,
+    (
+      QuestionPartRow,
+      BaseReferences<_$AppDatabase, $QuestionPartsTable, QuestionPartRow>
+    ),
+    QuestionPartRow,
+    PrefetchHooks Function()> {
+  $$QuestionPartsTableTableManager(_$AppDatabase db, $QuestionPartsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionPartsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionPartsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionPartsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> questionId = const Value.absent(),
+            Value<int> partNo = const Value.absent(),
+            Value<String> label = const Value.absent(),
+            Value<String> stem = const Value.absent(),
+            Value<String> answer = const Value.absent(),
+            Value<double?> score = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionPartsCompanion(
+            id: id,
+            questionId: questionId,
+            partNo: partNo,
+            label: label,
+            stem: stem,
+            answer: answer,
+            score: score,
+            sortOrder: sortOrder,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String questionId,
+            required int partNo,
+            Value<String> label = const Value.absent(),
+            required String stem,
+            Value<String> answer = const Value.absent(),
+            Value<double?> score = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionPartsCompanion.insert(
+            id: id,
+            questionId: questionId,
+            partNo: partNo,
+            label: label,
+            stem: stem,
+            answer: answer,
+            score: score,
+            sortOrder: sortOrder,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$QuestionPartsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $QuestionPartsTable,
+    QuestionPartRow,
+    $$QuestionPartsTableFilterComposer,
+    $$QuestionPartsTableOrderingComposer,
+    $$QuestionPartsTableAnnotationComposer,
+    $$QuestionPartsTableCreateCompanionBuilder,
+    $$QuestionPartsTableUpdateCompanionBuilder,
+    (
+      QuestionPartRow,
+      BaseReferences<_$AppDatabase, $QuestionPartsTable, QuestionPartRow>
+    ),
+    QuestionPartRow,
+    PrefetchHooks Function()>;
+typedef $$QuestionPartKnowledgePointsTableCreateCompanionBuilder
+    = QuestionPartKnowledgePointsCompanion Function({
+  required String questionPartId,
+  required String knowledgePointId,
+  Value<String> role,
+  Value<double> confidence,
+  Value<String> source,
+  Value<bool> locked,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$QuestionPartKnowledgePointsTableUpdateCompanionBuilder
+    = QuestionPartKnowledgePointsCompanion Function({
+  Value<String> questionPartId,
+  Value<String> knowledgePointId,
+  Value<String> role,
+  Value<double> confidence,
+  Value<String> source,
+  Value<bool> locked,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$QuestionPartKnowledgePointsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestionPartKnowledgePointsTable> {
+  $$QuestionPartKnowledgePointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get questionPartId => $composableBuilder(
+      column: $table.questionPartId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get confidence => $composableBuilder(
+      column: $table.confidence, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get locked => $composableBuilder(
+      column: $table.locked, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$QuestionPartKnowledgePointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestionPartKnowledgePointsTable> {
+  $$QuestionPartKnowledgePointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get questionPartId => $composableBuilder(
+      column: $table.questionPartId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get confidence => $composableBuilder(
+      column: $table.confidence, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get locked => $composableBuilder(
+      column: $table.locked, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$QuestionPartKnowledgePointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestionPartKnowledgePointsTable> {
+  $$QuestionPartKnowledgePointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get questionPartId => $composableBuilder(
+      column: $table.questionPartId, builder: (column) => column);
+
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<double> get confidence => $composableBuilder(
+      column: $table.confidence, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<bool> get locked =>
+      $composableBuilder(column: $table.locked, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$QuestionPartKnowledgePointsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $QuestionPartKnowledgePointsTable,
+    QuestionPartKnowledgePointRow,
+    $$QuestionPartKnowledgePointsTableFilterComposer,
+    $$QuestionPartKnowledgePointsTableOrderingComposer,
+    $$QuestionPartKnowledgePointsTableAnnotationComposer,
+    $$QuestionPartKnowledgePointsTableCreateCompanionBuilder,
+    $$QuestionPartKnowledgePointsTableUpdateCompanionBuilder,
+    (
+      QuestionPartKnowledgePointRow,
+      BaseReferences<_$AppDatabase, $QuestionPartKnowledgePointsTable,
+          QuestionPartKnowledgePointRow>
+    ),
+    QuestionPartKnowledgePointRow,
+    PrefetchHooks Function()> {
+  $$QuestionPartKnowledgePointsTableTableManager(
+      _$AppDatabase db, $QuestionPartKnowledgePointsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionPartKnowledgePointsTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionPartKnowledgePointsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionPartKnowledgePointsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> questionPartId = const Value.absent(),
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<String> role = const Value.absent(),
+            Value<double> confidence = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<bool> locked = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionPartKnowledgePointsCompanion(
+            questionPartId: questionPartId,
+            knowledgePointId: knowledgePointId,
+            role: role,
+            confidence: confidence,
+            source: source,
+            locked: locked,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String questionPartId,
+            required String knowledgePointId,
+            Value<String> role = const Value.absent(),
+            Value<double> confidence = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<bool> locked = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionPartKnowledgePointsCompanion.insert(
+            questionPartId: questionPartId,
+            knowledgePointId: knowledgePointId,
+            role: role,
+            confidence: confidence,
+            source: source,
+            locked: locked,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$QuestionPartKnowledgePointsTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $QuestionPartKnowledgePointsTable,
+        QuestionPartKnowledgePointRow,
+        $$QuestionPartKnowledgePointsTableFilterComposer,
+        $$QuestionPartKnowledgePointsTableOrderingComposer,
+        $$QuestionPartKnowledgePointsTableAnnotationComposer,
+        $$QuestionPartKnowledgePointsTableCreateCompanionBuilder,
+        $$QuestionPartKnowledgePointsTableUpdateCompanionBuilder,
+        (
+          QuestionPartKnowledgePointRow,
+          BaseReferences<_$AppDatabase, $QuestionPartKnowledgePointsTable,
+              QuestionPartKnowledgePointRow>
+        ),
+        QuestionPartKnowledgePointRow,
+        PrefetchHooks Function()>;
+typedef $$StimulusMaterialsTableCreateCompanionBuilder
+    = StimulusMaterialsCompanion Function({
+  required String id,
+  required String subjectId,
+  Value<String> materialType,
+  Value<String> title,
+  Value<String> language,
+  Value<String> ocrText,
+  Value<String> ocrStatus,
+  Value<String> source,
+  Value<String?> stage,
+  Value<int?> grade,
+  Value<String?> semester,
+  Value<String?> schoolYear,
+  required String fingerprint,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$StimulusMaterialsTableUpdateCompanionBuilder
+    = StimulusMaterialsCompanion Function({
+  Value<String> id,
+  Value<String> subjectId,
+  Value<String> materialType,
+  Value<String> title,
+  Value<String> language,
+  Value<String> ocrText,
+  Value<String> ocrStatus,
+  Value<String> source,
+  Value<String?> stage,
+  Value<int?> grade,
+  Value<String?> semester,
+  Value<String?> schoolYear,
+  Value<String> fingerprint,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$StimulusMaterialsTableFilterComposer
+    extends Composer<_$AppDatabase, $StimulusMaterialsTable> {
+  $$StimulusMaterialsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialType => $composableBuilder(
+      column: $table.materialType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get title => $composableBuilder(
+      column: $table.title, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get language => $composableBuilder(
+      column: $table.language, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get ocrText => $composableBuilder(
+      column: $table.ocrText, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get ocrStatus => $composableBuilder(
+      column: $table.ocrStatus, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get stage => $composableBuilder(
+      column: $table.stage, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get schoolYear => $composableBuilder(
+      column: $table.schoolYear, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+      column: $table.fingerprint, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$StimulusMaterialsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StimulusMaterialsTable> {
+  $$StimulusMaterialsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialType => $composableBuilder(
+      column: $table.materialType,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get title => $composableBuilder(
+      column: $table.title, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get language => $composableBuilder(
+      column: $table.language, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get ocrText => $composableBuilder(
+      column: $table.ocrText, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get ocrStatus => $composableBuilder(
+      column: $table.ocrStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get stage => $composableBuilder(
+      column: $table.stage, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get semester => $composableBuilder(
+      column: $table.semester, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get schoolYear => $composableBuilder(
+      column: $table.schoolYear, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+      column: $table.fingerprint, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$StimulusMaterialsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StimulusMaterialsTable> {
+  $$StimulusMaterialsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialType => $composableBuilder(
+      column: $table.materialType, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrText =>
+      $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrStatus =>
+      $composableBuilder(column: $table.ocrStatus, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get stage =>
+      $composableBuilder(column: $table.stage, builder: (column) => column);
+
+  GeneratedColumn<int> get grade =>
+      $composableBuilder(column: $table.grade, builder: (column) => column);
+
+  GeneratedColumn<String> get semester =>
+      $composableBuilder(column: $table.semester, builder: (column) => column);
+
+  GeneratedColumn<String> get schoolYear => $composableBuilder(
+      column: $table.schoolYear, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+      column: $table.fingerprint, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$StimulusMaterialsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $StimulusMaterialsTable,
+    StimulusMaterialRow,
+    $$StimulusMaterialsTableFilterComposer,
+    $$StimulusMaterialsTableOrderingComposer,
+    $$StimulusMaterialsTableAnnotationComposer,
+    $$StimulusMaterialsTableCreateCompanionBuilder,
+    $$StimulusMaterialsTableUpdateCompanionBuilder,
+    (
+      StimulusMaterialRow,
+      BaseReferences<_$AppDatabase, $StimulusMaterialsTable,
+          StimulusMaterialRow>
+    ),
+    StimulusMaterialRow,
+    PrefetchHooks Function()> {
+  $$StimulusMaterialsTableTableManager(
+      _$AppDatabase db, $StimulusMaterialsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StimulusMaterialsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StimulusMaterialsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StimulusMaterialsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<String> materialType = const Value.absent(),
+            Value<String> title = const Value.absent(),
+            Value<String> language = const Value.absent(),
+            Value<String> ocrText = const Value.absent(),
+            Value<String> ocrStatus = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String?> stage = const Value.absent(),
+            Value<int?> grade = const Value.absent(),
+            Value<String?> semester = const Value.absent(),
+            Value<String?> schoolYear = const Value.absent(),
+            Value<String> fingerprint = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StimulusMaterialsCompanion(
+            id: id,
+            subjectId: subjectId,
+            materialType: materialType,
+            title: title,
+            language: language,
+            ocrText: ocrText,
+            ocrStatus: ocrStatus,
+            source: source,
+            stage: stage,
+            grade: grade,
+            semester: semester,
+            schoolYear: schoolYear,
+            fingerprint: fingerprint,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String subjectId,
+            Value<String> materialType = const Value.absent(),
+            Value<String> title = const Value.absent(),
+            Value<String> language = const Value.absent(),
+            Value<String> ocrText = const Value.absent(),
+            Value<String> ocrStatus = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String?> stage = const Value.absent(),
+            Value<int?> grade = const Value.absent(),
+            Value<String?> semester = const Value.absent(),
+            Value<String?> schoolYear = const Value.absent(),
+            required String fingerprint,
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StimulusMaterialsCompanion.insert(
+            id: id,
+            subjectId: subjectId,
+            materialType: materialType,
+            title: title,
+            language: language,
+            ocrText: ocrText,
+            ocrStatus: ocrStatus,
+            source: source,
+            stage: stage,
+            grade: grade,
+            semester: semester,
+            schoolYear: schoolYear,
+            fingerprint: fingerprint,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$StimulusMaterialsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $StimulusMaterialsTable,
+    StimulusMaterialRow,
+    $$StimulusMaterialsTableFilterComposer,
+    $$StimulusMaterialsTableOrderingComposer,
+    $$StimulusMaterialsTableAnnotationComposer,
+    $$StimulusMaterialsTableCreateCompanionBuilder,
+    $$StimulusMaterialsTableUpdateCompanionBuilder,
+    (
+      StimulusMaterialRow,
+      BaseReferences<_$AppDatabase, $StimulusMaterialsTable,
+          StimulusMaterialRow>
+    ),
+    StimulusMaterialRow,
+    PrefetchHooks Function()>;
+typedef $$MaterialPagesTableCreateCompanionBuilder = MaterialPagesCompanion
+    Function({
+  required String id,
+  required String materialId,
+  required int pageOrder,
+  Value<String> imagePath,
+  Value<String> imageHash,
+  Value<int?> width,
+  Value<int?> height,
+  Value<String?> cropJson,
+  Value<String> ocrText,
+  Value<double?> ocrConfidence,
+  Value<String> recognitionStatus,
+  Value<int> rowid,
+});
+typedef $$MaterialPagesTableUpdateCompanionBuilder = MaterialPagesCompanion
+    Function({
+  Value<String> id,
+  Value<String> materialId,
+  Value<int> pageOrder,
+  Value<String> imagePath,
+  Value<String> imageHash,
+  Value<int?> width,
+  Value<int?> height,
+  Value<String?> cropJson,
+  Value<String> ocrText,
+  Value<double?> ocrConfidence,
+  Value<String> recognitionStatus,
+  Value<int> rowid,
+});
+
+class $$MaterialPagesTableFilterComposer
+    extends Composer<_$AppDatabase, $MaterialPagesTable> {
+  $$MaterialPagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get pageOrder => $composableBuilder(
+      column: $table.pageOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+      column: $table.imagePath, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get imageHash => $composableBuilder(
+      column: $table.imageHash, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get width => $composableBuilder(
+      column: $table.width, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get height => $composableBuilder(
+      column: $table.height, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cropJson => $composableBuilder(
+      column: $table.cropJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get ocrText => $composableBuilder(
+      column: $table.ocrText, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get ocrConfidence => $composableBuilder(
+      column: $table.ocrConfidence, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recognitionStatus => $composableBuilder(
+      column: $table.recognitionStatus,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$MaterialPagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MaterialPagesTable> {
+  $$MaterialPagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get pageOrder => $composableBuilder(
+      column: $table.pageOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+      column: $table.imagePath, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get imageHash => $composableBuilder(
+      column: $table.imageHash, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get width => $composableBuilder(
+      column: $table.width, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get height => $composableBuilder(
+      column: $table.height, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cropJson => $composableBuilder(
+      column: $table.cropJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get ocrText => $composableBuilder(
+      column: $table.ocrText, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get ocrConfidence => $composableBuilder(
+      column: $table.ocrConfidence,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recognitionStatus => $composableBuilder(
+      column: $table.recognitionStatus,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$MaterialPagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MaterialPagesTable> {
+  $$MaterialPagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<int> get pageOrder =>
+      $composableBuilder(column: $table.pageOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<String> get imageHash =>
+      $composableBuilder(column: $table.imageHash, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<String> get cropJson =>
+      $composableBuilder(column: $table.cropJson, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrText =>
+      $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumn<double> get ocrConfidence => $composableBuilder(
+      column: $table.ocrConfidence, builder: (column) => column);
+
+  GeneratedColumn<String> get recognitionStatus => $composableBuilder(
+      column: $table.recognitionStatus, builder: (column) => column);
+}
+
+class $$MaterialPagesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MaterialPagesTable,
+    MaterialPageRow,
+    $$MaterialPagesTableFilterComposer,
+    $$MaterialPagesTableOrderingComposer,
+    $$MaterialPagesTableAnnotationComposer,
+    $$MaterialPagesTableCreateCompanionBuilder,
+    $$MaterialPagesTableUpdateCompanionBuilder,
+    (
+      MaterialPageRow,
+      BaseReferences<_$AppDatabase, $MaterialPagesTable, MaterialPageRow>
+    ),
+    MaterialPageRow,
+    PrefetchHooks Function()> {
+  $$MaterialPagesTableTableManager(_$AppDatabase db, $MaterialPagesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MaterialPagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MaterialPagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MaterialPagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> materialId = const Value.absent(),
+            Value<int> pageOrder = const Value.absent(),
+            Value<String> imagePath = const Value.absent(),
+            Value<String> imageHash = const Value.absent(),
+            Value<int?> width = const Value.absent(),
+            Value<int?> height = const Value.absent(),
+            Value<String?> cropJson = const Value.absent(),
+            Value<String> ocrText = const Value.absent(),
+            Value<double?> ocrConfidence = const Value.absent(),
+            Value<String> recognitionStatus = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaterialPagesCompanion(
+            id: id,
+            materialId: materialId,
+            pageOrder: pageOrder,
+            imagePath: imagePath,
+            imageHash: imageHash,
+            width: width,
+            height: height,
+            cropJson: cropJson,
+            ocrText: ocrText,
+            ocrConfidence: ocrConfidence,
+            recognitionStatus: recognitionStatus,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String materialId,
+            required int pageOrder,
+            Value<String> imagePath = const Value.absent(),
+            Value<String> imageHash = const Value.absent(),
+            Value<int?> width = const Value.absent(),
+            Value<int?> height = const Value.absent(),
+            Value<String?> cropJson = const Value.absent(),
+            Value<String> ocrText = const Value.absent(),
+            Value<double?> ocrConfidence = const Value.absent(),
+            Value<String> recognitionStatus = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaterialPagesCompanion.insert(
+            id: id,
+            materialId: materialId,
+            pageOrder: pageOrder,
+            imagePath: imagePath,
+            imageHash: imageHash,
+            width: width,
+            height: height,
+            cropJson: cropJson,
+            ocrText: ocrText,
+            ocrConfidence: ocrConfidence,
+            recognitionStatus: recognitionStatus,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$MaterialPagesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MaterialPagesTable,
+    MaterialPageRow,
+    $$MaterialPagesTableFilterComposer,
+    $$MaterialPagesTableOrderingComposer,
+    $$MaterialPagesTableAnnotationComposer,
+    $$MaterialPagesTableCreateCompanionBuilder,
+    $$MaterialPagesTableUpdateCompanionBuilder,
+    (
+      MaterialPageRow,
+      BaseReferences<_$AppDatabase, $MaterialPagesTable, MaterialPageRow>
+    ),
+    MaterialPageRow,
+    PrefetchHooks Function()>;
+typedef $$QuestionAttachmentsTableCreateCompanionBuilder
+    = QuestionAttachmentsCompanion Function({
+  required String id,
+  required String questionId,
+  Value<String?> materialId,
+  Value<String?> pageId,
+  Value<String> role,
+  Value<int> sortOrder,
+  Value<String> imagePath,
+  Value<String> imageHash,
+  Value<int?> width,
+  Value<int?> height,
+  Value<String?> cropJson,
+  Value<int> rowid,
+});
+typedef $$QuestionAttachmentsTableUpdateCompanionBuilder
+    = QuestionAttachmentsCompanion Function({
+  Value<String> id,
+  Value<String> questionId,
+  Value<String?> materialId,
+  Value<String?> pageId,
+  Value<String> role,
+  Value<int> sortOrder,
+  Value<String> imagePath,
+  Value<String> imageHash,
+  Value<int?> width,
+  Value<int?> height,
+  Value<String?> cropJson,
+  Value<int> rowid,
+});
+
+class $$QuestionAttachmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestionAttachmentsTable> {
+  $$QuestionAttachmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get pageId => $composableBuilder(
+      column: $table.pageId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+      column: $table.imagePath, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get imageHash => $composableBuilder(
+      column: $table.imageHash, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get width => $composableBuilder(
+      column: $table.width, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get height => $composableBuilder(
+      column: $table.height, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cropJson => $composableBuilder(
+      column: $table.cropJson, builder: (column) => ColumnFilters(column));
+}
+
+class $$QuestionAttachmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestionAttachmentsTable> {
+  $$QuestionAttachmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get pageId => $composableBuilder(
+      column: $table.pageId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+      column: $table.imagePath, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get imageHash => $composableBuilder(
+      column: $table.imageHash, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get width => $composableBuilder(
+      column: $table.width, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get height => $composableBuilder(
+      column: $table.height, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cropJson => $composableBuilder(
+      column: $table.cropJson, builder: (column) => ColumnOrderings(column));
+}
+
+class $$QuestionAttachmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestionAttachmentsTable> {
+  $$QuestionAttachmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<String> get pageId =>
+      $composableBuilder(column: $table.pageId, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<String> get imageHash =>
+      $composableBuilder(column: $table.imageHash, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<String> get cropJson =>
+      $composableBuilder(column: $table.cropJson, builder: (column) => column);
+}
+
+class $$QuestionAttachmentsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $QuestionAttachmentsTable,
+    QuestionAttachmentRow,
+    $$QuestionAttachmentsTableFilterComposer,
+    $$QuestionAttachmentsTableOrderingComposer,
+    $$QuestionAttachmentsTableAnnotationComposer,
+    $$QuestionAttachmentsTableCreateCompanionBuilder,
+    $$QuestionAttachmentsTableUpdateCompanionBuilder,
+    (
+      QuestionAttachmentRow,
+      BaseReferences<_$AppDatabase, $QuestionAttachmentsTable,
+          QuestionAttachmentRow>
+    ),
+    QuestionAttachmentRow,
+    PrefetchHooks Function()> {
+  $$QuestionAttachmentsTableTableManager(
+      _$AppDatabase db, $QuestionAttachmentsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionAttachmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionAttachmentsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionAttachmentsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> questionId = const Value.absent(),
+            Value<String?> materialId = const Value.absent(),
+            Value<String?> pageId = const Value.absent(),
+            Value<String> role = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<String> imagePath = const Value.absent(),
+            Value<String> imageHash = const Value.absent(),
+            Value<int?> width = const Value.absent(),
+            Value<int?> height = const Value.absent(),
+            Value<String?> cropJson = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionAttachmentsCompanion(
+            id: id,
+            questionId: questionId,
+            materialId: materialId,
+            pageId: pageId,
+            role: role,
+            sortOrder: sortOrder,
+            imagePath: imagePath,
+            imageHash: imageHash,
+            width: width,
+            height: height,
+            cropJson: cropJson,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String questionId,
+            Value<String?> materialId = const Value.absent(),
+            Value<String?> pageId = const Value.absent(),
+            Value<String> role = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<String> imagePath = const Value.absent(),
+            Value<String> imageHash = const Value.absent(),
+            Value<int?> width = const Value.absent(),
+            Value<int?> height = const Value.absent(),
+            Value<String?> cropJson = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              QuestionAttachmentsCompanion.insert(
+            id: id,
+            questionId: questionId,
+            materialId: materialId,
+            pageId: pageId,
+            role: role,
+            sortOrder: sortOrder,
+            imagePath: imagePath,
+            imageHash: imageHash,
+            width: width,
+            height: height,
+            cropJson: cropJson,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$QuestionAttachmentsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $QuestionAttachmentsTable,
+    QuestionAttachmentRow,
+    $$QuestionAttachmentsTableFilterComposer,
+    $$QuestionAttachmentsTableOrderingComposer,
+    $$QuestionAttachmentsTableAnnotationComposer,
+    $$QuestionAttachmentsTableCreateCompanionBuilder,
+    $$QuestionAttachmentsTableUpdateCompanionBuilder,
+    (
+      QuestionAttachmentRow,
+      BaseReferences<_$AppDatabase, $QuestionAttachmentsTable,
+          QuestionAttachmentRow>
+    ),
+    QuestionAttachmentRow,
+    PrefetchHooks Function()>;
+typedef $$ImportTasksTableCreateCompanionBuilder = ImportTasksCompanion
+    Function({
+  required String id,
+  required String clientRequestId,
+  Value<String> mode,
+  Value<String> status,
+  Value<String> inputJson,
+  Value<String?> draftJson,
+  Value<String?> errorCode,
+  Value<int> attempts,
+  Value<DateTime?> heartbeatAt,
+  Value<DateTime?> readAt,
+  Value<DateTime?> finishedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$ImportTasksTableUpdateCompanionBuilder = ImportTasksCompanion
+    Function({
+  Value<String> id,
+  Value<String> clientRequestId,
+  Value<String> mode,
+  Value<String> status,
+  Value<String> inputJson,
+  Value<String?> draftJson,
+  Value<String?> errorCode,
+  Value<int> attempts,
+  Value<DateTime?> heartbeatAt,
+  Value<DateTime?> readAt,
+  Value<DateTime?> finishedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$ImportTasksTableFilterComposer
+    extends Composer<_$AppDatabase, $ImportTasksTable> {
+  $$ImportTasksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get clientRequestId => $composableBuilder(
+      column: $table.clientRequestId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get mode => $composableBuilder(
+      column: $table.mode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get inputJson => $composableBuilder(
+      column: $table.inputJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get draftJson => $composableBuilder(
+      column: $table.draftJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get errorCode => $composableBuilder(
+      column: $table.errorCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+      column: $table.attempts, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get heartbeatAt => $composableBuilder(
+      column: $table.heartbeatAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get readAt => $composableBuilder(
+      column: $table.readAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get finishedAt => $composableBuilder(
+      column: $table.finishedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$ImportTasksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ImportTasksTable> {
+  $$ImportTasksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get clientRequestId => $composableBuilder(
+      column: $table.clientRequestId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+      column: $table.mode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get inputJson => $composableBuilder(
+      column: $table.inputJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get draftJson => $composableBuilder(
+      column: $table.draftJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get errorCode => $composableBuilder(
+      column: $table.errorCode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+      column: $table.attempts, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get heartbeatAt => $composableBuilder(
+      column: $table.heartbeatAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get readAt => $composableBuilder(
+      column: $table.readAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get finishedAt => $composableBuilder(
+      column: $table.finishedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ImportTasksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ImportTasksTable> {
+  $$ImportTasksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get clientRequestId => $composableBuilder(
+      column: $table.clientRequestId, builder: (column) => column);
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get inputJson =>
+      $composableBuilder(column: $table.inputJson, builder: (column) => column);
+
+  GeneratedColumn<String> get draftJson =>
+      $composableBuilder(column: $table.draftJson, builder: (column) => column);
+
+  GeneratedColumn<String> get errorCode =>
+      $composableBuilder(column: $table.errorCode, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get heartbeatAt => $composableBuilder(
+      column: $table.heartbeatAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get readAt =>
+      $composableBuilder(column: $table.readAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
+      column: $table.finishedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ImportTasksTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $ImportTasksTable,
+    ImportTaskRow,
+    $$ImportTasksTableFilterComposer,
+    $$ImportTasksTableOrderingComposer,
+    $$ImportTasksTableAnnotationComposer,
+    $$ImportTasksTableCreateCompanionBuilder,
+    $$ImportTasksTableUpdateCompanionBuilder,
+    (
+      ImportTaskRow,
+      BaseReferences<_$AppDatabase, $ImportTasksTable, ImportTaskRow>
+    ),
+    ImportTaskRow,
+    PrefetchHooks Function()> {
+  $$ImportTasksTableTableManager(_$AppDatabase db, $ImportTasksTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImportTasksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportTasksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportTasksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> clientRequestId = const Value.absent(),
+            Value<String> mode = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> inputJson = const Value.absent(),
+            Value<String?> draftJson = const Value.absent(),
+            Value<String?> errorCode = const Value.absent(),
+            Value<int> attempts = const Value.absent(),
+            Value<DateTime?> heartbeatAt = const Value.absent(),
+            Value<DateTime?> readAt = const Value.absent(),
+            Value<DateTime?> finishedAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ImportTasksCompanion(
+            id: id,
+            clientRequestId: clientRequestId,
+            mode: mode,
+            status: status,
+            inputJson: inputJson,
+            draftJson: draftJson,
+            errorCode: errorCode,
+            attempts: attempts,
+            heartbeatAt: heartbeatAt,
+            readAt: readAt,
+            finishedAt: finishedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String clientRequestId,
+            Value<String> mode = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> inputJson = const Value.absent(),
+            Value<String?> draftJson = const Value.absent(),
+            Value<String?> errorCode = const Value.absent(),
+            Value<int> attempts = const Value.absent(),
+            Value<DateTime?> heartbeatAt = const Value.absent(),
+            Value<DateTime?> readAt = const Value.absent(),
+            Value<DateTime?> finishedAt = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ImportTasksCompanion.insert(
+            id: id,
+            clientRequestId: clientRequestId,
+            mode: mode,
+            status: status,
+            inputJson: inputJson,
+            draftJson: draftJson,
+            errorCode: errorCode,
+            attempts: attempts,
+            heartbeatAt: heartbeatAt,
+            readAt: readAt,
+            finishedAt: finishedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ImportTasksTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $ImportTasksTable,
+    ImportTaskRow,
+    $$ImportTasksTableFilterComposer,
+    $$ImportTasksTableOrderingComposer,
+    $$ImportTasksTableAnnotationComposer,
+    $$ImportTasksTableCreateCompanionBuilder,
+    $$ImportTasksTableUpdateCompanionBuilder,
+    (
+      ImportTaskRow,
+      BaseReferences<_$AppDatabase, $ImportTasksTable, ImportTaskRow>
+    ),
+    ImportTaskRow,
+    PrefetchHooks Function()>;
+typedef $$AnalysesTableCreateCompanionBuilder = AnalysesCompanion Function({
+  required String id,
+  required String questionId,
+  Value<int> version,
+  Value<String> model,
+  Value<String> promptVersion,
+  Value<String> resultJson,
+  Value<String> source,
+  Value<String> status,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$AnalysesTableUpdateCompanionBuilder = AnalysesCompanion Function({
+  Value<String> id,
+  Value<String> questionId,
+  Value<int> version,
+  Value<String> model,
+  Value<String> promptVersion,
+  Value<String> resultJson,
+  Value<String> source,
+  Value<String> status,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$AnalysesTableFilterComposer
+    extends Composer<_$AppDatabase, $AnalysesTable> {
+  $$AnalysesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get model => $composableBuilder(
+      column: $table.model, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get promptVersion => $composableBuilder(
+      column: $table.promptVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get resultJson => $composableBuilder(
+      column: $table.resultJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$AnalysesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AnalysesTable> {
+  $$AnalysesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get model => $composableBuilder(
+      column: $table.model, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get promptVersion => $composableBuilder(
+      column: $table.promptVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get resultJson => $composableBuilder(
+      column: $table.resultJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$AnalysesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AnalysesTable> {
+  $$AnalysesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get promptVersion => $composableBuilder(
+      column: $table.promptVersion, builder: (column) => column);
+
+  GeneratedColumn<String> get resultJson => $composableBuilder(
+      column: $table.resultJson, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AnalysesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AnalysesTable,
+    AnalysisRow,
+    $$AnalysesTableFilterComposer,
+    $$AnalysesTableOrderingComposer,
+    $$AnalysesTableAnnotationComposer,
+    $$AnalysesTableCreateCompanionBuilder,
+    $$AnalysesTableUpdateCompanionBuilder,
+    (AnalysisRow, BaseReferences<_$AppDatabase, $AnalysesTable, AnalysisRow>),
+    AnalysisRow,
+    PrefetchHooks Function()> {
+  $$AnalysesTableTableManager(_$AppDatabase db, $AnalysesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnalysesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnalysesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AnalysesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> questionId = const Value.absent(),
+            Value<int> version = const Value.absent(),
+            Value<String> model = const Value.absent(),
+            Value<String> promptVersion = const Value.absent(),
+            Value<String> resultJson = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AnalysesCompanion(
+            id: id,
+            questionId: questionId,
+            version: version,
+            model: model,
+            promptVersion: promptVersion,
+            resultJson: resultJson,
+            source: source,
+            status: status,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String questionId,
+            Value<int> version = const Value.absent(),
+            Value<String> model = const Value.absent(),
+            Value<String> promptVersion = const Value.absent(),
+            Value<String> resultJson = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AnalysesCompanion.insert(
+            id: id,
+            questionId: questionId,
+            version: version,
+            model: model,
+            promptVersion: promptVersion,
+            resultJson: resultJson,
+            source: source,
+            status: status,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$AnalysesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AnalysesTable,
+    AnalysisRow,
+    $$AnalysesTableFilterComposer,
+    $$AnalysesTableOrderingComposer,
+    $$AnalysesTableAnnotationComposer,
+    $$AnalysesTableCreateCompanionBuilder,
+    $$AnalysesTableUpdateCompanionBuilder,
+    (AnalysisRow, BaseReferences<_$AppDatabase, $AnalysesTable, AnalysisRow>),
+    AnalysisRow,
+    PrefetchHooks Function()>;
+typedef $$AttemptsTableCreateCompanionBuilder = AttemptsCompanion Function({
+  required String id,
+  Value<String?> questionId,
+  Value<String?> questionPartId,
+  Value<String?> materialId,
+  Value<String?> exerciseId,
+  Value<String?> seedQuestionId,
+  Value<String?> paperItemId,
+  Value<String> context,
+  Value<String?> userAnswer,
+  Value<String> result,
+  Value<double?> score,
+  Value<bool?> isCorrect,
+  Value<int?> responseTimeMs,
+  Value<bool> hintUsed,
+  Value<String?> errorType,
+  Value<int?> analysisVersion,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$AttemptsTableUpdateCompanionBuilder = AttemptsCompanion Function({
+  Value<String> id,
+  Value<String?> questionId,
+  Value<String?> questionPartId,
+  Value<String?> materialId,
+  Value<String?> exerciseId,
+  Value<String?> seedQuestionId,
+  Value<String?> paperItemId,
+  Value<String> context,
+  Value<String?> userAnswer,
+  Value<String> result,
+  Value<double?> score,
+  Value<bool?> isCorrect,
+  Value<int?> responseTimeMs,
+  Value<bool> hintUsed,
+  Value<String?> errorType,
+  Value<int?> analysisVersion,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$AttemptsTableFilterComposer
+    extends Composer<_$AppDatabase, $AttemptsTable> {
+  $$AttemptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionPartId => $composableBuilder(
+      column: $table.questionPartId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get exerciseId => $composableBuilder(
+      column: $table.exerciseId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paperItemId => $composableBuilder(
+      column: $table.paperItemId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get context => $composableBuilder(
+      column: $table.context, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get userAnswer => $composableBuilder(
+      column: $table.userAnswer, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get result => $composableBuilder(
+      column: $table.result, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isCorrect => $composableBuilder(
+      column: $table.isCorrect, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get responseTimeMs => $composableBuilder(
+      column: $table.responseTimeMs,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get hintUsed => $composableBuilder(
+      column: $table.hintUsed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$AttemptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttemptsTable> {
+  $$AttemptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionPartId => $composableBuilder(
+      column: $table.questionPartId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get exerciseId => $composableBuilder(
+      column: $table.exerciseId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paperItemId => $composableBuilder(
+      column: $table.paperItemId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get context => $composableBuilder(
+      column: $table.context, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get userAnswer => $composableBuilder(
+      column: $table.userAnswer, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get result => $composableBuilder(
+      column: $table.result, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isCorrect => $composableBuilder(
+      column: $table.isCorrect, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get responseTimeMs => $composableBuilder(
+      column: $table.responseTimeMs,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get hintUsed => $composableBuilder(
+      column: $table.hintUsed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$AttemptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttemptsTable> {
+  $$AttemptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<String> get questionPartId => $composableBuilder(
+      column: $table.questionPartId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<String> get exerciseId => $composableBuilder(
+      column: $table.exerciseId, builder: (column) => column);
+
+  GeneratedColumn<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId, builder: (column) => column);
+
+  GeneratedColumn<String> get paperItemId => $composableBuilder(
+      column: $table.paperItemId, builder: (column) => column);
+
+  GeneratedColumn<String> get context =>
+      $composableBuilder(column: $table.context, builder: (column) => column);
+
+  GeneratedColumn<String> get userAnswer => $composableBuilder(
+      column: $table.userAnswer, builder: (column) => column);
+
+  GeneratedColumn<String> get result =>
+      $composableBuilder(column: $table.result, builder: (column) => column);
+
+  GeneratedColumn<double> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<bool> get isCorrect =>
+      $composableBuilder(column: $table.isCorrect, builder: (column) => column);
+
+  GeneratedColumn<int> get responseTimeMs => $composableBuilder(
+      column: $table.responseTimeMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get hintUsed =>
+      $composableBuilder(column: $table.hintUsed, builder: (column) => column);
+
+  GeneratedColumn<String> get errorType =>
+      $composableBuilder(column: $table.errorType, builder: (column) => column);
+
+  GeneratedColumn<int> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AttemptsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AttemptsTable,
+    AttemptRow,
+    $$AttemptsTableFilterComposer,
+    $$AttemptsTableOrderingComposer,
+    $$AttemptsTableAnnotationComposer,
+    $$AttemptsTableCreateCompanionBuilder,
+    $$AttemptsTableUpdateCompanionBuilder,
+    (AttemptRow, BaseReferences<_$AppDatabase, $AttemptsTable, AttemptRow>),
+    AttemptRow,
+    PrefetchHooks Function()> {
+  $$AttemptsTableTableManager(_$AppDatabase db, $AttemptsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttemptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AttemptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AttemptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> questionId = const Value.absent(),
+            Value<String?> questionPartId = const Value.absent(),
+            Value<String?> materialId = const Value.absent(),
+            Value<String?> exerciseId = const Value.absent(),
+            Value<String?> seedQuestionId = const Value.absent(),
+            Value<String?> paperItemId = const Value.absent(),
+            Value<String> context = const Value.absent(),
+            Value<String?> userAnswer = const Value.absent(),
+            Value<String> result = const Value.absent(),
+            Value<double?> score = const Value.absent(),
+            Value<bool?> isCorrect = const Value.absent(),
+            Value<int?> responseTimeMs = const Value.absent(),
+            Value<bool> hintUsed = const Value.absent(),
+            Value<String?> errorType = const Value.absent(),
+            Value<int?> analysisVersion = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AttemptsCompanion(
+            id: id,
+            questionId: questionId,
+            questionPartId: questionPartId,
+            materialId: materialId,
+            exerciseId: exerciseId,
+            seedQuestionId: seedQuestionId,
+            paperItemId: paperItemId,
+            context: context,
+            userAnswer: userAnswer,
+            result: result,
+            score: score,
+            isCorrect: isCorrect,
+            responseTimeMs: responseTimeMs,
+            hintUsed: hintUsed,
+            errorType: errorType,
+            analysisVersion: analysisVersion,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> questionId = const Value.absent(),
+            Value<String?> questionPartId = const Value.absent(),
+            Value<String?> materialId = const Value.absent(),
+            Value<String?> exerciseId = const Value.absent(),
+            Value<String?> seedQuestionId = const Value.absent(),
+            Value<String?> paperItemId = const Value.absent(),
+            Value<String> context = const Value.absent(),
+            Value<String?> userAnswer = const Value.absent(),
+            Value<String> result = const Value.absent(),
+            Value<double?> score = const Value.absent(),
+            Value<bool?> isCorrect = const Value.absent(),
+            Value<int?> responseTimeMs = const Value.absent(),
+            Value<bool> hintUsed = const Value.absent(),
+            Value<String?> errorType = const Value.absent(),
+            Value<int?> analysisVersion = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AttemptsCompanion.insert(
+            id: id,
+            questionId: questionId,
+            questionPartId: questionPartId,
+            materialId: materialId,
+            exerciseId: exerciseId,
+            seedQuestionId: seedQuestionId,
+            paperItemId: paperItemId,
+            context: context,
+            userAnswer: userAnswer,
+            result: result,
+            score: score,
+            isCorrect: isCorrect,
+            responseTimeMs: responseTimeMs,
+            hintUsed: hintUsed,
+            errorType: errorType,
+            analysisVersion: analysisVersion,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$AttemptsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AttemptsTable,
+    AttemptRow,
+    $$AttemptsTableFilterComposer,
+    $$AttemptsTableOrderingComposer,
+    $$AttemptsTableAnnotationComposer,
+    $$AttemptsTableCreateCompanionBuilder,
+    $$AttemptsTableUpdateCompanionBuilder,
+    (AttemptRow, BaseReferences<_$AppDatabase, $AttemptsTable, AttemptRow>),
+    AttemptRow,
+    PrefetchHooks Function()>;
+typedef $$AttemptKnowledgePointsTableCreateCompanionBuilder
+    = AttemptKnowledgePointsCompanion Function({
+  required String attemptId,
+  required String knowledgePointId,
+  Value<double> weight,
+  Value<String> role,
+  Value<int> rowid,
+});
+typedef $$AttemptKnowledgePointsTableUpdateCompanionBuilder
+    = AttemptKnowledgePointsCompanion Function({
+  Value<String> attemptId,
+  Value<String> knowledgePointId,
+  Value<double> weight,
+  Value<String> role,
+  Value<int> rowid,
+});
+
+class $$AttemptKnowledgePointsTableFilterComposer
+    extends Composer<_$AppDatabase, $AttemptKnowledgePointsTable> {
+  $$AttemptKnowledgePointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get attemptId => $composableBuilder(
+      column: $table.attemptId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get weight => $composableBuilder(
+      column: $table.weight, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnFilters(column));
+}
+
+class $$AttemptKnowledgePointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttemptKnowledgePointsTable> {
+  $$AttemptKnowledgePointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get attemptId => $composableBuilder(
+      column: $table.attemptId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get weight => $composableBuilder(
+      column: $table.weight, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get role => $composableBuilder(
+      column: $table.role, builder: (column) => ColumnOrderings(column));
+}
+
+class $$AttemptKnowledgePointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttemptKnowledgePointsTable> {
+  $$AttemptKnowledgePointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get attemptId =>
+      $composableBuilder(column: $table.attemptId, builder: (column) => column);
+
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<double> get weight =>
+      $composableBuilder(column: $table.weight, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+}
+
+class $$AttemptKnowledgePointsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AttemptKnowledgePointsTable,
+    AttemptKnowledgePointRow,
+    $$AttemptKnowledgePointsTableFilterComposer,
+    $$AttemptKnowledgePointsTableOrderingComposer,
+    $$AttemptKnowledgePointsTableAnnotationComposer,
+    $$AttemptKnowledgePointsTableCreateCompanionBuilder,
+    $$AttemptKnowledgePointsTableUpdateCompanionBuilder,
+    (
+      AttemptKnowledgePointRow,
+      BaseReferences<_$AppDatabase, $AttemptKnowledgePointsTable,
+          AttemptKnowledgePointRow>
+    ),
+    AttemptKnowledgePointRow,
+    PrefetchHooks Function()> {
+  $$AttemptKnowledgePointsTableTableManager(
+      _$AppDatabase db, $AttemptKnowledgePointsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttemptKnowledgePointsTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AttemptKnowledgePointsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AttemptKnowledgePointsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> attemptId = const Value.absent(),
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<double> weight = const Value.absent(),
+            Value<String> role = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AttemptKnowledgePointsCompanion(
+            attemptId: attemptId,
+            knowledgePointId: knowledgePointId,
+            weight: weight,
+            role: role,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String attemptId,
+            required String knowledgePointId,
+            Value<double> weight = const Value.absent(),
+            Value<String> role = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AttemptKnowledgePointsCompanion.insert(
+            attemptId: attemptId,
+            knowledgePointId: knowledgePointId,
+            weight: weight,
+            role: role,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$AttemptKnowledgePointsTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $AttemptKnowledgePointsTable,
+        AttemptKnowledgePointRow,
+        $$AttemptKnowledgePointsTableFilterComposer,
+        $$AttemptKnowledgePointsTableOrderingComposer,
+        $$AttemptKnowledgePointsTableAnnotationComposer,
+        $$AttemptKnowledgePointsTableCreateCompanionBuilder,
+        $$AttemptKnowledgePointsTableUpdateCompanionBuilder,
+        (
+          AttemptKnowledgePointRow,
+          BaseReferences<_$AppDatabase, $AttemptKnowledgePointsTable,
+              AttemptKnowledgePointRow>
+        ),
+        AttemptKnowledgePointRow,
+        PrefetchHooks Function()>;
+typedef $$KnowledgeMasteryTableCreateCompanionBuilder
+    = KnowledgeMasteryCompanion Function({
+  required String knowledgePointId,
+  Value<double> score,
+  Value<int> evidenceCount,
+  Value<String> cause,
+  Value<String> source,
+  required DateTime evaluatedAt,
+  Value<int> rowid,
+});
+typedef $$KnowledgeMasteryTableUpdateCompanionBuilder
+    = KnowledgeMasteryCompanion Function({
+  Value<String> knowledgePointId,
+  Value<double> score,
+  Value<int> evidenceCount,
+  Value<String> cause,
+  Value<String> source,
+  Value<DateTime> evaluatedAt,
+  Value<int> rowid,
+});
+
+class $$KnowledgeMasteryTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgeMasteryTable> {
+  $$KnowledgeMasteryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get evidenceCount => $composableBuilder(
+      column: $table.evidenceCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cause => $composableBuilder(
+      column: $table.cause, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get evaluatedAt => $composableBuilder(
+      column: $table.evaluatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$KnowledgeMasteryTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgeMasteryTable> {
+  $$KnowledgeMasteryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get evidenceCount => $composableBuilder(
+      column: $table.evidenceCount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cause => $composableBuilder(
+      column: $table.cause, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get evaluatedAt => $composableBuilder(
+      column: $table.evaluatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$KnowledgeMasteryTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgeMasteryTable> {
+  $$KnowledgeMasteryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<double> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<int> get evidenceCount => $composableBuilder(
+      column: $table.evidenceCount, builder: (column) => column);
+
+  GeneratedColumn<String> get cause =>
+      $composableBuilder(column: $table.cause, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get evaluatedAt => $composableBuilder(
+      column: $table.evaluatedAt, builder: (column) => column);
+}
+
+class $$KnowledgeMasteryTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $KnowledgeMasteryTable,
+    KnowledgeMasteryRow,
+    $$KnowledgeMasteryTableFilterComposer,
+    $$KnowledgeMasteryTableOrderingComposer,
+    $$KnowledgeMasteryTableAnnotationComposer,
+    $$KnowledgeMasteryTableCreateCompanionBuilder,
+    $$KnowledgeMasteryTableUpdateCompanionBuilder,
+    (
+      KnowledgeMasteryRow,
+      BaseReferences<_$AppDatabase, $KnowledgeMasteryTable, KnowledgeMasteryRow>
+    ),
+    KnowledgeMasteryRow,
+    PrefetchHooks Function()> {
+  $$KnowledgeMasteryTableTableManager(
+      _$AppDatabase db, $KnowledgeMasteryTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgeMasteryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgeMasteryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KnowledgeMasteryTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<double> score = const Value.absent(),
+            Value<int> evidenceCount = const Value.absent(),
+            Value<String> cause = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<DateTime> evaluatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgeMasteryCompanion(
+            knowledgePointId: knowledgePointId,
+            score: score,
+            evidenceCount: evidenceCount,
+            cause: cause,
+            source: source,
+            evaluatedAt: evaluatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String knowledgePointId,
+            Value<double> score = const Value.absent(),
+            Value<int> evidenceCount = const Value.absent(),
+            Value<String> cause = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            required DateTime evaluatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgeMasteryCompanion.insert(
+            knowledgePointId: knowledgePointId,
+            score: score,
+            evidenceCount: evidenceCount,
+            cause: cause,
+            source: source,
+            evaluatedAt: evaluatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$KnowledgeMasteryTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $KnowledgeMasteryTable,
+    KnowledgeMasteryRow,
+    $$KnowledgeMasteryTableFilterComposer,
+    $$KnowledgeMasteryTableOrderingComposer,
+    $$KnowledgeMasteryTableAnnotationComposer,
+    $$KnowledgeMasteryTableCreateCompanionBuilder,
+    $$KnowledgeMasteryTableUpdateCompanionBuilder,
+    (
+      KnowledgeMasteryRow,
+      BaseReferences<_$AppDatabase, $KnowledgeMasteryTable, KnowledgeMasteryRow>
+    ),
+    KnowledgeMasteryRow,
+    PrefetchHooks Function()>;
+typedef $$KnowledgePointSchedulesTableCreateCompanionBuilder
+    = KnowledgePointSchedulesCompanion Function({
+  required String knowledgePointId,
+  Value<DateTime?> nextReviewAt,
+  Value<DateTime?> lastReviewedAt,
+  Value<int> intervalDays,
+  Value<int> reviewCount,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$KnowledgePointSchedulesTableUpdateCompanionBuilder
+    = KnowledgePointSchedulesCompanion Function({
+  Value<String> knowledgePointId,
+  Value<DateTime?> nextReviewAt,
+  Value<DateTime?> lastReviewedAt,
+  Value<int> intervalDays,
+  Value<int> reviewCount,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$KnowledgePointSchedulesTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgePointSchedulesTable> {
+  $$KnowledgePointSchedulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get nextReviewAt => $composableBuilder(
+      column: $table.nextReviewAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastReviewedAt => $composableBuilder(
+      column: $table.lastReviewedAt,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get intervalDays => $composableBuilder(
+      column: $table.intervalDays, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get reviewCount => $composableBuilder(
+      column: $table.reviewCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$KnowledgePointSchedulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgePointSchedulesTable> {
+  $$KnowledgePointSchedulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get nextReviewAt => $composableBuilder(
+      column: $table.nextReviewAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastReviewedAt => $composableBuilder(
+      column: $table.lastReviewedAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get intervalDays => $composableBuilder(
+      column: $table.intervalDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get reviewCount => $composableBuilder(
+      column: $table.reviewCount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$KnowledgePointSchedulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgePointSchedulesTable> {
+  $$KnowledgePointSchedulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get nextReviewAt => $composableBuilder(
+      column: $table.nextReviewAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastReviewedAt => $composableBuilder(
+      column: $table.lastReviewedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get intervalDays => $composableBuilder(
+      column: $table.intervalDays, builder: (column) => column);
+
+  GeneratedColumn<int> get reviewCount => $composableBuilder(
+      column: $table.reviewCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$KnowledgePointSchedulesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $KnowledgePointSchedulesTable,
+    KnowledgePointScheduleRow,
+    $$KnowledgePointSchedulesTableFilterComposer,
+    $$KnowledgePointSchedulesTableOrderingComposer,
+    $$KnowledgePointSchedulesTableAnnotationComposer,
+    $$KnowledgePointSchedulesTableCreateCompanionBuilder,
+    $$KnowledgePointSchedulesTableUpdateCompanionBuilder,
+    (
+      KnowledgePointScheduleRow,
+      BaseReferences<_$AppDatabase, $KnowledgePointSchedulesTable,
+          KnowledgePointScheduleRow>
+    ),
+    KnowledgePointScheduleRow,
+    PrefetchHooks Function()> {
+  $$KnowledgePointSchedulesTableTableManager(
+      _$AppDatabase db, $KnowledgePointSchedulesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgePointSchedulesTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgePointSchedulesTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KnowledgePointSchedulesTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<DateTime?> nextReviewAt = const Value.absent(),
+            Value<DateTime?> lastReviewedAt = const Value.absent(),
+            Value<int> intervalDays = const Value.absent(),
+            Value<int> reviewCount = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointSchedulesCompanion(
+            knowledgePointId: knowledgePointId,
+            nextReviewAt: nextReviewAt,
+            lastReviewedAt: lastReviewedAt,
+            intervalDays: intervalDays,
+            reviewCount: reviewCount,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String knowledgePointId,
+            Value<DateTime?> nextReviewAt = const Value.absent(),
+            Value<DateTime?> lastReviewedAt = const Value.absent(),
+            Value<int> intervalDays = const Value.absent(),
+            Value<int> reviewCount = const Value.absent(),
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointSchedulesCompanion.insert(
+            knowledgePointId: knowledgePointId,
+            nextReviewAt: nextReviewAt,
+            lastReviewedAt: lastReviewedAt,
+            intervalDays: intervalDays,
+            reviewCount: reviewCount,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$KnowledgePointSchedulesTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $KnowledgePointSchedulesTable,
+        KnowledgePointScheduleRow,
+        $$KnowledgePointSchedulesTableFilterComposer,
+        $$KnowledgePointSchedulesTableOrderingComposer,
+        $$KnowledgePointSchedulesTableAnnotationComposer,
+        $$KnowledgePointSchedulesTableCreateCompanionBuilder,
+        $$KnowledgePointSchedulesTableUpdateCompanionBuilder,
+        (
+          KnowledgePointScheduleRow,
+          BaseReferences<_$AppDatabase, $KnowledgePointSchedulesTable,
+              KnowledgePointScheduleRow>
+        ),
+        KnowledgePointScheduleRow,
+        PrefetchHooks Function()>;
+typedef $$PapersTableCreateCompanionBuilder = PapersCompanion Function({
+  required String id,
+  required String title,
+  Value<String> source,
+  Value<String> status,
+  Value<String> note,
+  Value<String> subjectId,
+  Value<String> blueprintJson,
+  Value<double?> totalScore,
+  Value<int?> durationMin,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$PapersTableUpdateCompanionBuilder = PapersCompanion Function({
+  Value<String> id,
+  Value<String> title,
+  Value<String> source,
+  Value<String> status,
+  Value<String> note,
+  Value<String> subjectId,
+  Value<String> blueprintJson,
+  Value<double?> totalScore,
+  Value<int?> durationMin,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$PapersTableFilterComposer
+    extends Composer<_$AppDatabase, $PapersTable> {
+  $$PapersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get title => $composableBuilder(
+      column: $table.title, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get blueprintJson => $composableBuilder(
+      column: $table.blueprintJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get totalScore => $composableBuilder(
+      column: $table.totalScore, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get durationMin => $composableBuilder(
+      column: $table.durationMin, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$PapersTableOrderingComposer
+    extends Composer<_$AppDatabase, $PapersTable> {
+  $$PapersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get title => $composableBuilder(
+      column: $table.title, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get blueprintJson => $composableBuilder(
+      column: $table.blueprintJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get totalScore => $composableBuilder(
+      column: $table.totalScore, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get durationMin => $composableBuilder(
+      column: $table.durationMin, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PapersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PapersTable> {
+  $$PapersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get blueprintJson => $composableBuilder(
+      column: $table.blueprintJson, builder: (column) => column);
+
+  GeneratedColumn<double> get totalScore => $composableBuilder(
+      column: $table.totalScore, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMin => $composableBuilder(
+      column: $table.durationMin, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PapersTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PapersTable,
+    PaperRow,
+    $$PapersTableFilterComposer,
+    $$PapersTableOrderingComposer,
+    $$PapersTableAnnotationComposer,
+    $$PapersTableCreateCompanionBuilder,
+    $$PapersTableUpdateCompanionBuilder,
+    (PaperRow, BaseReferences<_$AppDatabase, $PapersTable, PaperRow>),
+    PaperRow,
+    PrefetchHooks Function()> {
+  $$PapersTableTableManager(_$AppDatabase db, $PapersTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PapersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PapersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PapersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> title = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> note = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<String> blueprintJson = const Value.absent(),
+            Value<double?> totalScore = const Value.absent(),
+            Value<int?> durationMin = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PapersCompanion(
+            id: id,
+            title: title,
+            source: source,
+            status: status,
+            note: note,
+            subjectId: subjectId,
+            blueprintJson: blueprintJson,
+            totalScore: totalScore,
+            durationMin: durationMin,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String title,
+            Value<String> source = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> note = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<String> blueprintJson = const Value.absent(),
+            Value<double?> totalScore = const Value.absent(),
+            Value<int?> durationMin = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PapersCompanion.insert(
+            id: id,
+            title: title,
+            source: source,
+            status: status,
+            note: note,
+            subjectId: subjectId,
+            blueprintJson: blueprintJson,
+            totalScore: totalScore,
+            durationMin: durationMin,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$PapersTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PapersTable,
+    PaperRow,
+    $$PapersTableFilterComposer,
+    $$PapersTableOrderingComposer,
+    $$PapersTableAnnotationComposer,
+    $$PapersTableCreateCompanionBuilder,
+    $$PapersTableUpdateCompanionBuilder,
+    (PaperRow, BaseReferences<_$AppDatabase, $PapersTable, PaperRow>),
+    PaperRow,
+    PrefetchHooks Function()>;
+typedef $$PaperItemsTableCreateCompanionBuilder = PaperItemsCompanion Function({
+  required String id,
+  required String paperId,
+  Value<String?> questionId,
+  Value<String?> seedQuestionId,
+  Value<String> source,
+  Value<int> sortOrder,
+  Value<String> section,
+  Value<String> questionSnapshotJson,
+  Value<String> answerSnapshot,
+  Value<String?> knowledgePointId,
+  Value<String?> unitId,
+  Value<double?> points,
+  Value<int> rowid,
+});
+typedef $$PaperItemsTableUpdateCompanionBuilder = PaperItemsCompanion Function({
+  Value<String> id,
+  Value<String> paperId,
+  Value<String?> questionId,
+  Value<String?> seedQuestionId,
+  Value<String> source,
+  Value<int> sortOrder,
+  Value<String> section,
+  Value<String> questionSnapshotJson,
+  Value<String> answerSnapshot,
+  Value<String?> knowledgePointId,
+  Value<String?> unitId,
+  Value<double?> points,
+  Value<int> rowid,
+});
+
+class $$PaperItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PaperItemsTable> {
+  $$PaperItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paperId => $composableBuilder(
+      column: $table.paperId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get section => $composableBuilder(
+      column: $table.section, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionSnapshotJson => $composableBuilder(
+      column: $table.questionSnapshotJson,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get answerSnapshot => $composableBuilder(
+      column: $table.answerSnapshot,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get unitId => $composableBuilder(
+      column: $table.unitId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get points => $composableBuilder(
+      column: $table.points, builder: (column) => ColumnFilters(column));
+}
+
+class $$PaperItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaperItemsTable> {
+  $$PaperItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paperId => $composableBuilder(
+      column: $table.paperId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get section => $composableBuilder(
+      column: $table.section, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionSnapshotJson => $composableBuilder(
+      column: $table.questionSnapshotJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get answerSnapshot => $composableBuilder(
+      column: $table.answerSnapshot,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get unitId => $composableBuilder(
+      column: $table.unitId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get points => $composableBuilder(
+      column: $table.points, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PaperItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaperItemsTable> {
+  $$PaperItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get paperId =>
+      $composableBuilder(column: $table.paperId, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<String> get seedQuestionId => $composableBuilder(
+      column: $table.seedQuestionId, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get section =>
+      $composableBuilder(column: $table.section, builder: (column) => column);
+
+  GeneratedColumn<String> get questionSnapshotJson => $composableBuilder(
+      column: $table.questionSnapshotJson, builder: (column) => column);
+
+  GeneratedColumn<String> get answerSnapshot => $composableBuilder(
+      column: $table.answerSnapshot, builder: (column) => column);
+
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get unitId =>
+      $composableBuilder(column: $table.unitId, builder: (column) => column);
+
+  GeneratedColumn<double> get points =>
+      $composableBuilder(column: $table.points, builder: (column) => column);
+}
+
+class $$PaperItemsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PaperItemsTable,
+    PaperItemRow,
+    $$PaperItemsTableFilterComposer,
+    $$PaperItemsTableOrderingComposer,
+    $$PaperItemsTableAnnotationComposer,
+    $$PaperItemsTableCreateCompanionBuilder,
+    $$PaperItemsTableUpdateCompanionBuilder,
+    (
+      PaperItemRow,
+      BaseReferences<_$AppDatabase, $PaperItemsTable, PaperItemRow>
+    ),
+    PaperItemRow,
+    PrefetchHooks Function()> {
+  $$PaperItemsTableTableManager(_$AppDatabase db, $PaperItemsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaperItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaperItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaperItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> paperId = const Value.absent(),
+            Value<String?> questionId = const Value.absent(),
+            Value<String?> seedQuestionId = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<String> section = const Value.absent(),
+            Value<String> questionSnapshotJson = const Value.absent(),
+            Value<String> answerSnapshot = const Value.absent(),
+            Value<String?> knowledgePointId = const Value.absent(),
+            Value<String?> unitId = const Value.absent(),
+            Value<double?> points = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PaperItemsCompanion(
+            id: id,
+            paperId: paperId,
+            questionId: questionId,
+            seedQuestionId: seedQuestionId,
+            source: source,
+            sortOrder: sortOrder,
+            section: section,
+            questionSnapshotJson: questionSnapshotJson,
+            answerSnapshot: answerSnapshot,
+            knowledgePointId: knowledgePointId,
+            unitId: unitId,
+            points: points,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String paperId,
+            Value<String?> questionId = const Value.absent(),
+            Value<String?> seedQuestionId = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<String> section = const Value.absent(),
+            Value<String> questionSnapshotJson = const Value.absent(),
+            Value<String> answerSnapshot = const Value.absent(),
+            Value<String?> knowledgePointId = const Value.absent(),
+            Value<String?> unitId = const Value.absent(),
+            Value<double?> points = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PaperItemsCompanion.insert(
+            id: id,
+            paperId: paperId,
+            questionId: questionId,
+            seedQuestionId: seedQuestionId,
+            source: source,
+            sortOrder: sortOrder,
+            section: section,
+            questionSnapshotJson: questionSnapshotJson,
+            answerSnapshot: answerSnapshot,
+            knowledgePointId: knowledgePointId,
+            unitId: unitId,
+            points: points,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$PaperItemsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PaperItemsTable,
+    PaperItemRow,
+    $$PaperItemsTableFilterComposer,
+    $$PaperItemsTableOrderingComposer,
+    $$PaperItemsTableAnnotationComposer,
+    $$PaperItemsTableCreateCompanionBuilder,
+    $$PaperItemsTableUpdateCompanionBuilder,
+    (
+      PaperItemRow,
+      BaseReferences<_$AppDatabase, $PaperItemsTable, PaperItemRow>
+    ),
+    PaperItemRow,
+    PrefetchHooks Function()>;
+typedef $$PaperAttemptsTableCreateCompanionBuilder = PaperAttemptsCompanion
+    Function({
+  required String id,
+  required String paperId,
+  required DateTime startedAt,
+  Value<DateTime?> submittedAt,
+  Value<double?> totalScore,
+  Value<int> correctCount,
+  Value<int> totalCount,
+  Value<int?> durationSeconds,
+  Value<String> status,
+  Value<int> rowid,
+});
+typedef $$PaperAttemptsTableUpdateCompanionBuilder = PaperAttemptsCompanion
+    Function({
+  Value<String> id,
+  Value<String> paperId,
+  Value<DateTime> startedAt,
+  Value<DateTime?> submittedAt,
+  Value<double?> totalScore,
+  Value<int> correctCount,
+  Value<int> totalCount,
+  Value<int?> durationSeconds,
+  Value<String> status,
+  Value<int> rowid,
+});
+
+class $$PaperAttemptsTableFilterComposer
+    extends Composer<_$AppDatabase, $PaperAttemptsTable> {
+  $$PaperAttemptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paperId => $composableBuilder(
+      column: $table.paperId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+      column: $table.startedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get submittedAt => $composableBuilder(
+      column: $table.submittedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get totalScore => $composableBuilder(
+      column: $table.totalScore, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get correctCount => $composableBuilder(
+      column: $table.correctCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get totalCount => $composableBuilder(
+      column: $table.totalCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+      column: $table.durationSeconds,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+}
+
+class $$PaperAttemptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaperAttemptsTable> {
+  $$PaperAttemptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paperId => $composableBuilder(
+      column: $table.paperId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+      column: $table.startedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get submittedAt => $composableBuilder(
+      column: $table.submittedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get totalScore => $composableBuilder(
+      column: $table.totalScore, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get correctCount => $composableBuilder(
+      column: $table.correctCount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get totalCount => $composableBuilder(
+      column: $table.totalCount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+      column: $table.durationSeconds,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PaperAttemptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaperAttemptsTable> {
+  $$PaperAttemptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get paperId =>
+      $composableBuilder(column: $table.paperId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get submittedAt => $composableBuilder(
+      column: $table.submittedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get totalScore => $composableBuilder(
+      column: $table.totalScore, builder: (column) => column);
+
+  GeneratedColumn<int> get correctCount => $composableBuilder(
+      column: $table.correctCount, builder: (column) => column);
+
+  GeneratedColumn<int> get totalCount => $composableBuilder(
+      column: $table.totalCount, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+      column: $table.durationSeconds, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+}
+
+class $$PaperAttemptsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PaperAttemptsTable,
+    PaperAttemptRow,
+    $$PaperAttemptsTableFilterComposer,
+    $$PaperAttemptsTableOrderingComposer,
+    $$PaperAttemptsTableAnnotationComposer,
+    $$PaperAttemptsTableCreateCompanionBuilder,
+    $$PaperAttemptsTableUpdateCompanionBuilder,
+    (
+      PaperAttemptRow,
+      BaseReferences<_$AppDatabase, $PaperAttemptsTable, PaperAttemptRow>
+    ),
+    PaperAttemptRow,
+    PrefetchHooks Function()> {
+  $$PaperAttemptsTableTableManager(_$AppDatabase db, $PaperAttemptsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaperAttemptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaperAttemptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaperAttemptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> paperId = const Value.absent(),
+            Value<DateTime> startedAt = const Value.absent(),
+            Value<DateTime?> submittedAt = const Value.absent(),
+            Value<double?> totalScore = const Value.absent(),
+            Value<int> correctCount = const Value.absent(),
+            Value<int> totalCount = const Value.absent(),
+            Value<int?> durationSeconds = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PaperAttemptsCompanion(
+            id: id,
+            paperId: paperId,
+            startedAt: startedAt,
+            submittedAt: submittedAt,
+            totalScore: totalScore,
+            correctCount: correctCount,
+            totalCount: totalCount,
+            durationSeconds: durationSeconds,
+            status: status,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String paperId,
+            required DateTime startedAt,
+            Value<DateTime?> submittedAt = const Value.absent(),
+            Value<double?> totalScore = const Value.absent(),
+            Value<int> correctCount = const Value.absent(),
+            Value<int> totalCount = const Value.absent(),
+            Value<int?> durationSeconds = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PaperAttemptsCompanion.insert(
+            id: id,
+            paperId: paperId,
+            startedAt: startedAt,
+            submittedAt: submittedAt,
+            totalScore: totalScore,
+            correctCount: correctCount,
+            totalCount: totalCount,
+            durationSeconds: durationSeconds,
+            status: status,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$PaperAttemptsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PaperAttemptsTable,
+    PaperAttemptRow,
+    $$PaperAttemptsTableFilterComposer,
+    $$PaperAttemptsTableOrderingComposer,
+    $$PaperAttemptsTableAnnotationComposer,
+    $$PaperAttemptsTableCreateCompanionBuilder,
+    $$PaperAttemptsTableUpdateCompanionBuilder,
+    (
+      PaperAttemptRow,
+      BaseReferences<_$AppDatabase, $PaperAttemptsTable, PaperAttemptRow>
+    ),
+    PaperAttemptRow,
+    PrefetchHooks Function()>;
+typedef $$PaperAttemptItemsTableCreateCompanionBuilder
+    = PaperAttemptItemsCompanion Function({
+  required String id,
+  required String paperAttemptId,
+  required String paperItemId,
+  Value<String?> userAnswer,
+  Value<bool?> isCorrect,
+  Value<double?> score,
+  Value<String?> errorType,
+  Value<String?> attemptId,
+  Value<int> rowid,
+});
+typedef $$PaperAttemptItemsTableUpdateCompanionBuilder
+    = PaperAttemptItemsCompanion Function({
+  Value<String> id,
+  Value<String> paperAttemptId,
+  Value<String> paperItemId,
+  Value<String?> userAnswer,
+  Value<bool?> isCorrect,
+  Value<double?> score,
+  Value<String?> errorType,
+  Value<String?> attemptId,
+  Value<int> rowid,
+});
+
+class $$PaperAttemptItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PaperAttemptItemsTable> {
+  $$PaperAttemptItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paperAttemptId => $composableBuilder(
+      column: $table.paperAttemptId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paperItemId => $composableBuilder(
+      column: $table.paperItemId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get userAnswer => $composableBuilder(
+      column: $table.userAnswer, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isCorrect => $composableBuilder(
+      column: $table.isCorrect, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get attemptId => $composableBuilder(
+      column: $table.attemptId, builder: (column) => ColumnFilters(column));
+}
+
+class $$PaperAttemptItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaperAttemptItemsTable> {
+  $$PaperAttemptItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paperAttemptId => $composableBuilder(
+      column: $table.paperAttemptId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paperItemId => $composableBuilder(
+      column: $table.paperItemId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get userAnswer => $composableBuilder(
+      column: $table.userAnswer, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isCorrect => $composableBuilder(
+      column: $table.isCorrect, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get score => $composableBuilder(
+      column: $table.score, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get attemptId => $composableBuilder(
+      column: $table.attemptId, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PaperAttemptItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaperAttemptItemsTable> {
+  $$PaperAttemptItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get paperAttemptId => $composableBuilder(
+      column: $table.paperAttemptId, builder: (column) => column);
+
+  GeneratedColumn<String> get paperItemId => $composableBuilder(
+      column: $table.paperItemId, builder: (column) => column);
+
+  GeneratedColumn<String> get userAnswer => $composableBuilder(
+      column: $table.userAnswer, builder: (column) => column);
+
+  GeneratedColumn<bool> get isCorrect =>
+      $composableBuilder(column: $table.isCorrect, builder: (column) => column);
+
+  GeneratedColumn<double> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<String> get errorType =>
+      $composableBuilder(column: $table.errorType, builder: (column) => column);
+
+  GeneratedColumn<String> get attemptId =>
+      $composableBuilder(column: $table.attemptId, builder: (column) => column);
+}
+
+class $$PaperAttemptItemsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PaperAttemptItemsTable,
+    PaperAttemptItemRow,
+    $$PaperAttemptItemsTableFilterComposer,
+    $$PaperAttemptItemsTableOrderingComposer,
+    $$PaperAttemptItemsTableAnnotationComposer,
+    $$PaperAttemptItemsTableCreateCompanionBuilder,
+    $$PaperAttemptItemsTableUpdateCompanionBuilder,
+    (
+      PaperAttemptItemRow,
+      BaseReferences<_$AppDatabase, $PaperAttemptItemsTable,
+          PaperAttemptItemRow>
+    ),
+    PaperAttemptItemRow,
+    PrefetchHooks Function()> {
+  $$PaperAttemptItemsTableTableManager(
+      _$AppDatabase db, $PaperAttemptItemsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaperAttemptItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaperAttemptItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaperAttemptItemsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> paperAttemptId = const Value.absent(),
+            Value<String> paperItemId = const Value.absent(),
+            Value<String?> userAnswer = const Value.absent(),
+            Value<bool?> isCorrect = const Value.absent(),
+            Value<double?> score = const Value.absent(),
+            Value<String?> errorType = const Value.absent(),
+            Value<String?> attemptId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PaperAttemptItemsCompanion(
+            id: id,
+            paperAttemptId: paperAttemptId,
+            paperItemId: paperItemId,
+            userAnswer: userAnswer,
+            isCorrect: isCorrect,
+            score: score,
+            errorType: errorType,
+            attemptId: attemptId,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String paperAttemptId,
+            required String paperItemId,
+            Value<String?> userAnswer = const Value.absent(),
+            Value<bool?> isCorrect = const Value.absent(),
+            Value<double?> score = const Value.absent(),
+            Value<String?> errorType = const Value.absent(),
+            Value<String?> attemptId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PaperAttemptItemsCompanion.insert(
+            id: id,
+            paperAttemptId: paperAttemptId,
+            paperItemId: paperItemId,
+            userAnswer: userAnswer,
+            isCorrect: isCorrect,
+            score: score,
+            errorType: errorType,
+            attemptId: attemptId,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$PaperAttemptItemsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PaperAttemptItemsTable,
+    PaperAttemptItemRow,
+    $$PaperAttemptItemsTableFilterComposer,
+    $$PaperAttemptItemsTableOrderingComposer,
+    $$PaperAttemptItemsTableAnnotationComposer,
+    $$PaperAttemptItemsTableCreateCompanionBuilder,
+    $$PaperAttemptItemsTableUpdateCompanionBuilder,
+    (
+      PaperAttemptItemRow,
+      BaseReferences<_$AppDatabase, $PaperAttemptItemsTable,
+          PaperAttemptItemRow>
+    ),
+    PaperAttemptItemRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6413,4 +27552,64 @@ class $AppDatabaseManager {
           _db, _db.aiConversationMessages);
   $$AnalysisJobsTableTableManager get analysisJobs =>
       $$AnalysisJobsTableTableManager(_db, _db.analysisJobs);
+  $$TaxonomyVersionsTableTableManager get taxonomyVersions =>
+      $$TaxonomyVersionsTableTableManager(_db, _db.taxonomyVersions);
+  $$SubjectsTableTableManager get subjects =>
+      $$SubjectsTableTableManager(_db, _db.subjects);
+  $$SubjectOverridesTableTableManager get subjectOverrides =>
+      $$SubjectOverridesTableTableManager(_db, _db.subjectOverrides);
+  $$CurriculumUnitsTableTableManager get curriculumUnits =>
+      $$CurriculumUnitsTableTableManager(_db, _db.curriculumUnits);
+  $$KnowledgePointsTableTableManager get knowledgePoints =>
+      $$KnowledgePointsTableTableManager(_db, _db.knowledgePoints);
+  $$KnowledgePointOverridesTableTableManager get knowledgePointOverrides =>
+      $$KnowledgePointOverridesTableTableManager(
+          _db, _db.knowledgePointOverrides);
+  $$KnowledgePrerequisitesTableTableManager get knowledgePrerequisites =>
+      $$KnowledgePrerequisitesTableTableManager(
+          _db, _db.knowledgePrerequisites);
+  $$SeedQuestionsTableTableManager get seedQuestions =>
+      $$SeedQuestionsTableTableManager(_db, _db.seedQuestions);
+  $$TaxonomyAliasesTableTableManager get taxonomyAliases =>
+      $$TaxonomyAliasesTableTableManager(_db, _db.taxonomyAliases);
+  $$TagsTableTableManager get tags => $$TagsTableTableManager(_db, _db.tags);
+  $$QuestionTagsTableTableManager get questionTags =>
+      $$QuestionTagsTableTableManager(_db, _db.questionTags);
+  $$QuestionKnowledgePointsTableTableManager get questionKnowledgePoints =>
+      $$QuestionKnowledgePointsTableTableManager(
+          _db, _db.questionKnowledgePoints);
+  $$QuestionPartsTableTableManager get questionParts =>
+      $$QuestionPartsTableTableManager(_db, _db.questionParts);
+  $$QuestionPartKnowledgePointsTableTableManager
+      get questionPartKnowledgePoints =>
+          $$QuestionPartKnowledgePointsTableTableManager(
+              _db, _db.questionPartKnowledgePoints);
+  $$StimulusMaterialsTableTableManager get stimulusMaterials =>
+      $$StimulusMaterialsTableTableManager(_db, _db.stimulusMaterials);
+  $$MaterialPagesTableTableManager get materialPages =>
+      $$MaterialPagesTableTableManager(_db, _db.materialPages);
+  $$QuestionAttachmentsTableTableManager get questionAttachments =>
+      $$QuestionAttachmentsTableTableManager(_db, _db.questionAttachments);
+  $$ImportTasksTableTableManager get importTasks =>
+      $$ImportTasksTableTableManager(_db, _db.importTasks);
+  $$AnalysesTableTableManager get analyses =>
+      $$AnalysesTableTableManager(_db, _db.analyses);
+  $$AttemptsTableTableManager get attempts =>
+      $$AttemptsTableTableManager(_db, _db.attempts);
+  $$AttemptKnowledgePointsTableTableManager get attemptKnowledgePoints =>
+      $$AttemptKnowledgePointsTableTableManager(
+          _db, _db.attemptKnowledgePoints);
+  $$KnowledgeMasteryTableTableManager get knowledgeMastery =>
+      $$KnowledgeMasteryTableTableManager(_db, _db.knowledgeMastery);
+  $$KnowledgePointSchedulesTableTableManager get knowledgePointSchedules =>
+      $$KnowledgePointSchedulesTableTableManager(
+          _db, _db.knowledgePointSchedules);
+  $$PapersTableTableManager get papers =>
+      $$PapersTableTableManager(_db, _db.papers);
+  $$PaperItemsTableTableManager get paperItems =>
+      $$PaperItemsTableTableManager(_db, _db.paperItems);
+  $$PaperAttemptsTableTableManager get paperAttempts =>
+      $$PaperAttemptsTableTableManager(_db, _db.paperAttempts);
+  $$PaperAttemptItemsTableTableManager get paperAttemptItems =>
+      $$PaperAttemptItemsTableTableManager(_db, _db.paperAttemptItems);
 }

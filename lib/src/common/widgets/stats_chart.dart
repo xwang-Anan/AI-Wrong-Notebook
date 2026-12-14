@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
+import '../../app/theme/design_tokens.dart';
 
 class StatsBarChart extends StatelessWidget {
   const StatsBarChart({
@@ -62,7 +63,7 @@ class StatsBarChart extends StatelessWidget {
                     final level = MasteryLevel.values[group.x.toInt()];
                     return BarTooltipItem(
                       '${_labels[level]}\n${rod.toY.toInt()} 题',
-                      const TextStyle(color: Colors.white, fontSize: 12),
+                      const TextStyle(color: Colors.white, fontSize: AppFontSizes.caption),
                     );
                   },
                 ),
@@ -79,7 +80,7 @@ class StatsBarChart extends StatelessWidget {
                         child: Text(
                           _labels[level]!,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppFontSizes.caption,
                             color: colorScheme.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
@@ -186,7 +187,7 @@ class _EinkStatsBars extends StatelessWidget {
             Text(
               '$value',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: AppFontSizes.body,
                 fontWeight: FontWeight.w700,
                 color: colorScheme.onSurface,
               ),
@@ -205,7 +206,7 @@ class _EinkStatsBars extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppFontSizes.caption,
                 fontWeight: FontWeight.w500,
                 color: colorScheme.onSurface,
               ),
@@ -256,7 +257,7 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(fontSize: 13, color: colorScheme.onSurface),
+          style: TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurface),
         ),
       ],
     );
@@ -407,7 +408,7 @@ class _StatCard extends StatelessWidget {
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: AppFontSizes.sectionTitle,
                   fontWeight: FontWeight.bold,
                   color: eink ? colorScheme.onSurface : text,
                 ),
@@ -419,7 +420,7 @@ class _StatCard extends StatelessWidget {
                 children: <Widget>[
                   Text(label,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppFontSizes.caption,
                           fontWeight: FontWeight.w500,
                           color: eink ? colorScheme.onSurface : text,
                           // 墨水屏保留语义色的 4px 色条即可，文字用纯黑。

@@ -94,22 +94,30 @@ class DisplaySettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        '10.3 寸建议 110% ~ 130%',
+                        '10.3 寸建议 115% ~ 130%',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
-                  Slider(
-                    key: const Key('text-scale-slider'),
-                    min: DisplaySettingsNotifier.minTextScale,
-                    max: DisplaySettingsNotifier.maxTextScale,
-                    divisions: 14,
-                    value: display.textScale,
-                    label: '${(display.textScale * 100).round()}%',
-                    onChanged: (value) => notifier.setTextScale(value),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      for (final preset in DisplaySettings.textScalePresets)
+                        _TextScaleOption(
+                          key: Key(
+                            'text-scale-${preset.toStringAsFixed(2)}',
+                          ),
+                          label: '${(preset * 100).round()}%',
+                          selected: (display.textScale - preset).abs() < 0.005,
+                          onTap: () => notifier.setTextScale(preset),
+                        ),
+                    ],
                   ),
+                  const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
@@ -158,6 +166,59 @@ class DisplaySettingsScreen extends ConsumerWidget {
             label: const Text('恢复默认显示设置'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TextScaleOption extends StatelessWidget {
+  const _TextScaleOption({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final eink = isEinkMode(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 72, minHeight: 56),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? colorScheme.primary
+                : colorScheme.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected
+                  ? colorScheme.primary
+                  : colorScheme.outlineVariant,
+              width: eink ? 1.5 : 1,
+            ),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: selected
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurface,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+          ),
+        ),
       ),
     );
   }
