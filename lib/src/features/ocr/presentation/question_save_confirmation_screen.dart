@@ -241,6 +241,13 @@ class _QuestionSaveConfirmationScreenState
                   final messenger = ScaffoldMessenger.of(context);
                   final router = GoRouter.of(context);
                   await ref.read(questionRepositoryProvider).saveDraft(updated);
+                  final imagePostProcessor =
+                      ref.read(questionImagePostProcessorProvider);
+                  unawaited(() async {
+                    try {
+                      await imagePostProcessor.processQuestion(updated.id);
+                    } catch (_) {}
+                  }());
                   try {
                     await ref
                         .read(scanTaskLifecycleServiceProvider)

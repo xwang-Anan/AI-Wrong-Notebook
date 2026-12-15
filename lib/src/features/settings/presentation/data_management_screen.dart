@@ -404,6 +404,13 @@ class DataManagementScreen extends ConsumerWidget {
         final record = _jsonToQuestion(map);
         if (record != null) {
           await repo.saveDraft(record);
+          try {
+            await ref
+                .read(questionImagePostProcessorProvider)
+                .processQuestion(record.id);
+          } catch (_) {
+            // 导入题图片后处理失败不影响已导入的错题。
+          }
           imported++;
         }
       }

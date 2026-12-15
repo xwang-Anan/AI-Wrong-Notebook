@@ -196,4 +196,154 @@ void main() {
     final remaining = await service.list();
     expect(remaining.any((e) => e.kind == InboxKind.subjectPending), isFalse);
   });
+
+  test('建议均无效时保留 pending 并补充原因，不写任何关联', () async {
+    await db.into(db.settingsEntries).insertOnConflictUpdate(
+          SettingsEntriesCompanion.insert(
+            key: 'pending_classification_q1',
+            value: jsonEncode(<String, dynamic>{
+              'reasons': <String>['置信度不足'],
+              'ai': <String, dynamic>{
+                'subjectId': 'math',
+                'primaryKnowledgePointId': 'kp-missing-1',
+                'secondaryKnowledgePointIds': <String>['kp-missing-2'],
+              },
+            }),
+            updatedAt: now,
+          ),
+        );
+    final items = await service.list();
+    final item = items.firstWhere((e) => e.questionId == 'q1');
+    final accepted = await service.acceptPending(item);
+    expect(accepted, isFalse);
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q1')))
+        .get();
+    expect(links, isEmpty);
+    final row = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals('pending_classification_q1')))
+        .getSingle();
+    final decoded = jsonDecode(row.value) as Map<String, dynamic>;
+    final reasons = (decoded['reasons'] as List<dynamic>).cast<String>();
+    expect(reasons, contains('置信度不足'));
+    expect(reasons.any((r) => r.contains('均无效')), isTrue);
+    final after = await service.list();
+    expect(after.any((e) => e.questionId == 'q1'), isTrue);
+  });
+
+  test('同一题在 pending/migration/subject 中只显示优先级最高的一条', () async {
+    await db.into(db.settingsEntries).insert(SettingsEntriesCompanion.insert(
+          key: 'pending_classification_q2',
+          value: jsonEncode(<String, dynamic>{
+            'reasons': <String>['迁移待确认'],
+            'ai': <String, dynamic>{
+              'primaryKnowledgePointId': 'kp2',
+              'secondaryKnowledgePointIds': <String>[],
+            },
+          }),
+          updatedAt: now,
+        ));
+    await db.into(db.settingsEntries).insert(SettingsEntriesCompanion.insert(
+          key: 'pending_classification_q3',
+          value: jsonEncode(<String, dynamic>{
+            'reasons': <String>['科目未知'],
+            'ai': <String, dynamic>{
+              'subjectId': 'math',
+              'primaryKnowledgePointId': 'kp1',
+              'secondaryKnowledgePointIds': <String>['kp2'],
+            },
+          }),
+          updatedAt: now,
+        ));
+    final items = await service.list();
+    final byQuestion = <String, List<InboxKind>>{};
+    for (final item in items) {
+      byQuestion.putIfAbsent(item.questionId, () => <InboxKind>[]).add(item.kind);
+    }
+    expect(byQuestion['q1'], <InboxKind>[InboxKind.pendingClassification]);
+    expect(byQuestion['q2'], <InboxKind>[InboxKind.pendingClassification]);
+    expect(byQuestion['q3'], <InboxKind>[InboxKind.pendingClassification]);
+    expect(items.map((e) => e.questionId).toSet().length, items.length);
+  });
+
+  test('删除题目后不再显示待整理，下次 list 清理孤儿 pending 与 migration 关联', () async {
+    await db.delete(db.questionRecords)
+        .go();
+    final items = await service.list();
+    expect(items.any((e) => e.questionId == 'q1' || e.questionId == 'q2'), isFalse);
+    final pendingRow = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals('pending_classification_q1')))
+        .getSingleOrNull();
+    expect(pendingRow, isNull);
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q2')))
+        .get();
+    expect(links, isEmpty);
+  });
+
+  test('AI 建议科目不覆盖已有正确科目，仅空或 unknown 时写入', () async {
+    await db.into(db.settingsEntries).insertOnConflictUpdate(
+          SettingsEntriesCompanion.insert(
+            key: 'pending_classification_q1',
+            value: jsonEncode(<String, dynamic>{
+              'reasons': <String>['置信度不足'],
+              'ai': <String, dynamic>{
+                'subjectId': 'chinese',
+                'primaryKnowledgePointId': 'kp1',
+                'secondaryKnowledgePointIds': <String>['kp2'],
+              },
+            }),
+            updatedAt: now,
+          ),
+        );
+    final items = await service.list();
+    await service.acceptPending(items.firstWhere((e) => e.questionId == 'q1'));
+    final q1 = await (db.select(db.questionRecords)
+          ..where((t) => t.id.equals('q1')))
+        .getSingle();
+    expect(q1.subjectId, 'math');
+
+    await db.into(db.questionRecords).insert(QuestionRecordsCompanion.insert(
+          id: 'q4',
+          subject: 'unknown',
+          originalText: '科目未知的新题',
+          correctedText: '科目未知的新题',
+          masteryLevel: 'newQuestion',
+          contentStatus: 'ready',
+          createdAt: now,
+          updatedAt: now,
+        ));
+    await db.into(db.settingsEntries).insert(SettingsEntriesCompanion.insert(
+          key: 'pending_classification_q4',
+          value: jsonEncode(<String, dynamic>{
+            'reasons': <String>['科目未知'],
+            'ai': <String, dynamic>{
+              'subjectId': 'math',
+              'primaryKnowledgePointId': 'kp1',
+              'secondaryKnowledgePointIds': <String>[],
+            },
+          }),
+          updatedAt: now,
+        ));
+    final again = await service.list();
+    final q4Item = again.firstWhere((e) => e.questionId == 'q4');
+    await service.acceptPending(q4Item);
+    final q4 = await (db.select(db.questionRecords)
+          ..where((t) => t.id.equals('q4')))
+        .getSingle();
+    expect(q4.subjectId, 'math');
+  });
+
+  test('手动指定科目后触发重新分类回调', () async {
+    final triggered = <String>[];
+    final withCallback = InboxService(
+      db,
+      links: KnowledgeLinkEditor(db, clock: () => now),
+      taxonomy: TaxonomyRepository(db),
+      clock: () => now,
+      onSubjectAssigned: (questionId) async => triggered.add(questionId),
+    );
+    await withCallback.assignSubject(questionId: 'q3', subjectId: 'math');
+    expect(triggered, <String>['q3']);
+  });
 }

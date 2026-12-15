@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -48,8 +50,22 @@ class PaperAttemptService {
   final Uuid _uuid;
   final PaperSolutionJudge? _solutionJudge;
 
-  /// 重新进入试卷时，在宽限期内继续上次作答；超时则结束旧作答并开启新的一次。
-  static const Duration resumeGrace = Duration(seconds: 60);
+  /// 6.2：读取持久化的作答草稿（逐题答案）。
+  static Map<String, String> draftAnswersOf(PaperAttemptRow row) {
+    try {
+      final decoded = jsonDecode(row.answersJson);
+      if (decoded is Map) {
+        return <String, String>{
+          for (final entry in decoded.entries)
+            if (entry.key is String && entry.value is String)
+              entry.key as String: entry.value as String,
+        };
+      }
+    } catch (_) {
+      // 损坏草稿按空处理。
+    }
+    return <String, String>{};
+  }
 
   Future<PaperAttemptRow?> byId(String attemptId) {
     return (db.select(db.paperAttempts)
@@ -91,30 +107,50 @@ class PaperAttemptService {
     return itemsOf(attemptId);
   }
 
-  /// 开始（或继续）一份试卷的作答。若存在未提交且仍在宽限期内的作答，直接返回；
-  /// 超过宽限期的旧作答会被标记为 abandoned，并新建一次作答。
+  /// 6.2：开始（或继续）一份试卷的作答。未提交的作答不会被自动 abandoned，
+  /// 退出/崩溃/旋转/分屏后重新进入总是恢复该次作答。
   Future<PaperAttemptRow> startAttempt(String paperId) async {
     final now = _clock();
-    final existing = await currentAttempt(paperId);
-    if (existing != null) {
-      if (now.difference(existing.startedAt) <= resumeGrace) {
-        return existing;
+    return db.transaction(() async {
+      final existing = await currentAttempt(paperId);
+      if (existing != null) {
+        await (db.update(db.paperAttempts)
+              ..where((t) => t.id.equals(existing.id)))
+            .write(PaperAttemptsCompanion(lastActivityAt: Value(now)));
+        return (await byId(existing.id))!;
       }
-      await (db.update(db.paperAttempts)
-            ..where((t) => t.id.equals(existing.id)))
-          .write(const PaperAttemptsCompanion(status: Value('abandoned')));
-    }
-    final items = await _papers.itemsOf(paperId);
-    final id = _uuid.v4();
-    await db.into(db.paperAttempts).insert(
-          PaperAttemptsCompanion.insert(
-            id: id,
-            paperId: paperId,
-            startedAt: now,
-            totalCount: Value(items.length),
-          ),
-        );
-    return (await byId(id))!;
+      final items = await _papers.itemsOf(paperId);
+      final id = _uuid.v4();
+      await db.into(db.paperAttempts).insert(
+            PaperAttemptsCompanion.insert(
+              id: id,
+              paperId: paperId,
+              startedAt: now,
+              totalCount: Value(items.length),
+              lastActivityAt: Value(now),
+            ),
+          );
+      return (await byId(id))!;
+    });
+  }
+
+  /// 6.2：逐题保存作答草稿、当前题号与最后活动时间。
+  Future<void> saveProgress({
+    required String attemptId,
+    required Map<String, String> answers,
+    required int currentIndex,
+  }) async {
+    await (db.update(db.paperAttempts)
+          ..where(
+            (t) => t.id.equals(attemptId) & t.status.equals('in_progress'),
+          ))
+        .write(
+      PaperAttemptsCompanion(
+        answersJson: Value(jsonEncode(answers)),
+        currentIndex: Value(currentIndex),
+        lastActivityAt: Value(_clock()),
+      ),
+    );
   }
 
   /// 7.13：提交整卷。answers 为 paperItemId → 用户作答文本。
@@ -123,13 +159,36 @@ class PaperAttemptService {
     required Map<String, String> answers,
     int? durationSeconds,
   }) async {
-    final attempt = await byId(attemptId);
-    if (attempt == null) throw StateError('试卷作答不存在');
-    if (attempt.status != 'in_progress') return attempt;
-    final items = await _papers.itemsOf(attempt.paperId);
     final now = _clock();
-
-    for (final item in items) {
+    await db.transaction(() async {
+      final attempt = await byId(attemptId);
+      if (attempt == null) throw StateError('试卷作答不存在');
+      if (attempt.status != 'in_progress') return;
+      // 状态条件更新：同一 attempt 只能成功提交一次（并发提交时后到者直接返回）。
+      final claimed = await (db.update(db.paperAttempts)
+            ..where(
+              (t) => t.id.equals(attemptId) & t.status.equals('in_progress'),
+            ))
+          .write(
+        PaperAttemptsCompanion(
+          status: const Value('submitted'),
+          submittedAt: Value(now),
+          durationSeconds: Value(durationSeconds),
+          lastActivityAt: Value(now),
+        ),
+      );
+      if (claimed == 0) return;
+      final items = await _papers.itemsOf(attempt.paperId);
+      for (final item in items) {
+        // 幂等：同一题已写入作答明细则跳过，避免重复写 attempts/掌握度。
+        final existingItem = await (db.select(db.paperAttemptItems)
+              ..where(
+                (t) =>
+                    t.paperAttemptId.equals(attemptId) &
+                    t.paperItemId.equals(item.id),
+              ))
+            .getSingleOrNull();
+        if (existingItem != null) continue;
       final snapshot = PaperSnapshot.decode(item.questionSnapshotJson);
       final userAnswer = (answers[item.id] ?? '').trim();
       final points = item.points ?? 5.0;
@@ -170,8 +229,10 @@ class PaperAttemptService {
       }
 
       final score = isCorrect == null ? null : (isCorrect ? points : 0.0);
+      final rate = isCorrect == null ? null : (isCorrect ? 1.0 : 0.0);
       final kpId = item.knowledgePointId;
       final recorded = await _mastery.recordAttempt(
+        attemptId: '$attemptId:${item.id}',
         questionId: item.questionId,
         questionPartId: (snapshot['questionPartId'] ?? snapshot['partId'])
             ?.toString(),
@@ -187,6 +248,8 @@ class PaperAttemptService {
         userAnswer: userAnswer,
         result: isCorrect == null ? 'pending' : 'graded',
         score: score,
+        points: points,
+        scoreRate: rate,
         isCorrect: isCorrect,
         knowledgePoints: kpId == null || kpId.isEmpty
             ? const <AttemptKnowledgeLink>[]
@@ -208,9 +271,13 @@ class PaperAttemptService {
               attemptId: Value(recorded.attemptId),
             ),
           );
-    }
-
-    await _refreshAttemptTotals(attemptId, submittedAt: now, durationSeconds: durationSeconds);
+      }
+      await _refreshAttemptTotals(
+        attemptId,
+        submittedAt: now,
+        durationSeconds: durationSeconds,
+      );
+    });
     return (await byId(attemptId))!;
   }
 
@@ -221,27 +288,28 @@ class PaperAttemptService {
     required String paperItemId,
     required bool correct,
   }) async {
-    final attempt = await byId(attemptId);
-    if (attempt == null) throw StateError('试卷作答不存在');
-    final row = await (db.select(db.paperAttemptItems)
-          ..where((t) =>
-              t.paperAttemptId.equals(attemptId) &
-              t.paperItemId.equals(paperItemId)))
-        .getSingleOrNull();
-    if (row == null || row.isCorrect != null) return attempt;
-
-    final item = await _papers.itemById(paperItemId);
-    final points = item?.points ?? 5.0;
-    final score = correct ? points : 0.0;
-    final kpId = item?.knowledgePointId;
-
+    final now = _clock();
     await db.transaction(() async {
-      await (db.update(db.paperAttemptItems)
-            ..where((t) => t.id.equals(row.id)))
+      final attempt = await byId(attemptId);
+      if (attempt == null) throw StateError('试卷作答不存在');
+      final row = await (db.select(db.paperAttemptItems)
+            ..where((t) =>
+                t.paperAttemptId.equals(attemptId) &
+                t.paperItemId.equals(paperItemId)))
+          .getSingleOrNull();
+      if (row == null || row.isCorrect != null) return;
+      final item = await _papers.itemById(paperItemId);
+      final points = item?.points ?? 5.0;
+      final score = correct ? points : 0.0;
+      final rate = correct ? 1.0 : 0.0;
+      final kpId = item?.knowledgePointId;
+      final updated = await (db.update(db.paperAttemptItems)
+            ..where((t) => t.id.equals(row.id) & t.isCorrect.isNull()))
           .write(PaperAttemptItemsCompanion(
         isCorrect: Value(correct),
         score: Value(score),
       ));
+      if (updated == 0) return;
       final attemptRef = row.attemptId;
       if (attemptRef != null) {
         await (db.update(db.attempts)..where((t) => t.id.equals(attemptRef)))
@@ -249,10 +317,12 @@ class PaperAttemptService {
           result: const Value('graded'),
           isCorrect: Value(correct),
           score: Value(score),
+          points: Value(points),
+          scoreRate: Value(rate),
         ));
         if (kpId != null && kpId.isNotEmpty) {
-          await _mastery.recomputePoint(kpId, now: _clock());
-          await _mastery.applyGradedOutcome(kpId, _clock(), correct: correct);
+          await _mastery.recomputePoint(kpId, now: now);
+          // 6.5：试卷自评属于自评证据（权重 0.3），不推进复习计划。
         }
       }
       final itemRows = await itemsOf(attemptId);

@@ -141,6 +141,7 @@ class QuestionRecord {
   const QuestionRecord({
     required this.id,
     required this.imagePath,
+    this.displayImagePath,
     required this.subject,
     required this.extractedQuestionText,
     required this.normalizedQuestionText,
@@ -244,6 +245,7 @@ class QuestionRecord {
     return QuestionRecord(
       id: id,
       imagePath: json['imagePath'] as String? ?? '',
+      displayImagePath: json['displayImagePath'] as String?,
       subject: Subject.values.firstWhere(
         (s) => s.name == json['subject'],
         orElse: () => Subject.unknown,
@@ -350,6 +352,7 @@ class QuestionRecord {
       'splitOrder': splitOrder,
       'subjectId': subjectId,
       'materialId': materialId,
+      'displayImagePath': displayImagePath,
       'shortId': shortId,
       'seqNo': seqNo,
       'questionType': questionType,
@@ -369,6 +372,8 @@ class QuestionRecord {
 
   final String id;
   final String imagePath;
+  /// 阶段 6.7：入库后生成的灰度展示图路径（可为空；原图已删除时由它兜底）。
+  final String? displayImagePath;
   final Subject subject;
   final String extractedQuestionText;
   final String normalizedQuestionText;
@@ -430,6 +435,7 @@ class QuestionRecord {
     return QuestionRecord(
       id: id,
       imagePath: imagePath,
+      displayImagePath: displayImagePath,
       subject: subject,
       extractedQuestionText: text,
       normalizedQuestionText: text,
@@ -492,10 +498,12 @@ class QuestionRecord {
     String? semester,
     String? schoolYear,
     DateTime? deletedAt,
+    String? displayImagePath,
   }) {
     return QuestionRecord(
       id: id,
       imagePath: imagePath,
+      displayImagePath: displayImagePath ?? this.displayImagePath,
       subject: subject ?? this.subject,
       extractedQuestionText:
           extractedQuestionText ?? this.extractedQuestionText,

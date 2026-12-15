@@ -371,6 +371,9 @@ class Attempts extends Table {
   TextColumn get userAnswer => text().nullable()();
   TextColumn get result => text().withDefault(const Constant('pending'))();
   RealColumn get score => real().nullable()();
+  /// 6.4：题目分值（points）与得分率（0..1）分开保存，部分得分语义明确。
+  RealColumn get points => real().nullable()();
+  RealColumn get scoreRate => real().nullable()();
   BoolColumn get isCorrect => boolean().nullable()();
   IntColumn get responseTimeMs => integer().nullable()();
   BoolColumn get hintUsed => boolean().withDefault(const Constant(false))();
@@ -478,6 +481,10 @@ class PaperAttempts extends Table {
   IntColumn get totalCount => integer().withDefault(const Constant(0))();
   IntColumn get durationSeconds => integer().nullable()();
   TextColumn get status => text().withDefault(const Constant('in_progress'))();
+  /// 6.2：作答草稿（逐题答案 JSON）、当前题号与最后活动时间，支持退出/崩溃恢复。
+  TextColumn get answersJson => text().withDefault(const Constant('{}'))();
+  IntColumn get currentIndex => integer().withDefault(const Constant(0))();
+  DateTimeColumn get lastActivityAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

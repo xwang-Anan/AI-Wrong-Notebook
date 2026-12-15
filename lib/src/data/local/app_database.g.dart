@@ -26,6 +26,12 @@ class $QuestionRecordsTable extends QuestionRecords
   late final GeneratedColumn<String> originalImagePath =
       GeneratedColumn<String>('original_image_path', aliasedName, true,
           type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _displayImagePathMeta =
+      const VerificationMeta('displayImagePath');
+  @override
+  late final GeneratedColumn<String> displayImagePath = GeneratedColumn<String>(
+      'display_image_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _originalTextMeta =
       const VerificationMeta('originalText');
   @override
@@ -233,6 +239,7 @@ class $QuestionRecordsTable extends QuestionRecords
         id,
         subject,
         originalImagePath,
+        displayImagePath,
         originalText,
         correctedText,
         masteryLevel,
@@ -292,6 +299,12 @@ class $QuestionRecordsTable extends QuestionRecords
           _originalImagePathMeta,
           originalImagePath.isAcceptableOrUnknown(
               data['original_image_path']!, _originalImagePathMeta));
+    }
+    if (data.containsKey('display_image_path')) {
+      context.handle(
+          _displayImagePathMeta,
+          displayImagePath.isAcceptableOrUnknown(
+              data['display_image_path']!, _displayImagePathMeta));
     }
     if (data.containsKey('original_text')) {
       context.handle(
@@ -486,6 +499,8 @@ class $QuestionRecordsTable extends QuestionRecords
           .read(DriftSqlType.string, data['${effectivePrefix}subject'])!,
       originalImagePath: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}original_image_path']),
+      displayImagePath: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}display_image_path']),
       originalText: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}original_text'])!,
       correctedText: attachedDatabase.typeMapping
@@ -563,6 +578,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
   final String id;
   final String subject;
   final String? originalImagePath;
+  final String? displayImagePath;
   final String originalText;
   final String correctedText;
   final String masteryLevel;
@@ -599,6 +615,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       {required this.id,
       required this.subject,
       this.originalImagePath,
+      this.displayImagePath,
       required this.originalText,
       required this.correctedText,
       required this.masteryLevel,
@@ -638,6 +655,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
     map['subject'] = Variable<String>(subject);
     if (!nullToAbsent || originalImagePath != null) {
       map['original_image_path'] = Variable<String>(originalImagePath);
+    }
+    if (!nullToAbsent || displayImagePath != null) {
+      map['display_image_path'] = Variable<String>(displayImagePath);
     }
     map['original_text'] = Variable<String>(originalText);
     map['corrected_text'] = Variable<String>(correctedText);
@@ -717,6 +737,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       originalImagePath: originalImagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(originalImagePath),
+      displayImagePath: displayImagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayImagePath),
       originalText: Value(originalText),
       correctedText: Value(correctedText),
       masteryLevel: Value(masteryLevel),
@@ -793,6 +816,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       subject: serializer.fromJson<String>(json['subject']),
       originalImagePath:
           serializer.fromJson<String?>(json['originalImagePath']),
+      displayImagePath: serializer.fromJson<String?>(json['displayImagePath']),
       originalText: serializer.fromJson<String>(json['originalText']),
       correctedText: serializer.fromJson<String>(json['correctedText']),
       masteryLevel: serializer.fromJson<String>(json['masteryLevel']),
@@ -834,6 +858,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       'id': serializer.toJson<String>(id),
       'subject': serializer.toJson<String>(subject),
       'originalImagePath': serializer.toJson<String?>(originalImagePath),
+      'displayImagePath': serializer.toJson<String?>(displayImagePath),
       'originalText': serializer.toJson<String>(originalText),
       'correctedText': serializer.toJson<String>(correctedText),
       'masteryLevel': serializer.toJson<String>(masteryLevel),
@@ -873,6 +898,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           {String? id,
           String? subject,
           Value<String?> originalImagePath = const Value.absent(),
+          Value<String?> displayImagePath = const Value.absent(),
           String? originalText,
           String? correctedText,
           String? masteryLevel,
@@ -911,6 +937,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
         originalImagePath: originalImagePath.present
             ? originalImagePath.value
             : this.originalImagePath,
+        displayImagePath: displayImagePath.present
+            ? displayImagePath.value
+            : this.displayImagePath,
         originalText: originalText ?? this.originalText,
         correctedText: correctedText ?? this.correctedText,
         masteryLevel: masteryLevel ?? this.masteryLevel,
@@ -958,6 +987,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       originalImagePath: data.originalImagePath.present
           ? data.originalImagePath.value
           : this.originalImagePath,
+      displayImagePath: data.displayImagePath.present
+          ? data.displayImagePath.value
+          : this.displayImagePath,
       originalText: data.originalText.present
           ? data.originalText.value
           : this.originalText,
@@ -1030,6 +1062,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           ..write('id: $id, ')
           ..write('subject: $subject, ')
           ..write('originalImagePath: $originalImagePath, ')
+          ..write('displayImagePath: $displayImagePath, ')
           ..write('originalText: $originalText, ')
           ..write('correctedText: $correctedText, ')
           ..write('masteryLevel: $masteryLevel, ')
@@ -1071,6 +1104,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
         id,
         subject,
         originalImagePath,
+        displayImagePath,
         originalText,
         correctedText,
         masteryLevel,
@@ -1111,6 +1145,7 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           other.id == this.id &&
           other.subject == this.subject &&
           other.originalImagePath == this.originalImagePath &&
+          other.displayImagePath == this.displayImagePath &&
           other.originalText == this.originalText &&
           other.correctedText == this.correctedText &&
           other.masteryLevel == this.masteryLevel &&
@@ -1149,6 +1184,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
   final Value<String> id;
   final Value<String> subject;
   final Value<String?> originalImagePath;
+  final Value<String?> displayImagePath;
   final Value<String> originalText;
   final Value<String> correctedText;
   final Value<String> masteryLevel;
@@ -1186,6 +1222,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.id = const Value.absent(),
     this.subject = const Value.absent(),
     this.originalImagePath = const Value.absent(),
+    this.displayImagePath = const Value.absent(),
     this.originalText = const Value.absent(),
     this.correctedText = const Value.absent(),
     this.masteryLevel = const Value.absent(),
@@ -1224,6 +1261,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     required String id,
     required String subject,
     this.originalImagePath = const Value.absent(),
+    this.displayImagePath = const Value.absent(),
     required String originalText,
     required String correctedText,
     required String masteryLevel,
@@ -1269,6 +1307,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     Expression<String>? id,
     Expression<String>? subject,
     Expression<String>? originalImagePath,
+    Expression<String>? displayImagePath,
     Expression<String>? originalText,
     Expression<String>? correctedText,
     Expression<String>? masteryLevel,
@@ -1307,6 +1346,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       if (id != null) 'id': id,
       if (subject != null) 'subject': subject,
       if (originalImagePath != null) 'original_image_path': originalImagePath,
+      if (displayImagePath != null) 'display_image_path': displayImagePath,
       if (originalText != null) 'original_text': originalText,
       if (correctedText != null) 'corrected_text': correctedText,
       if (masteryLevel != null) 'mastery_level': masteryLevel,
@@ -1347,6 +1387,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       {Value<String>? id,
       Value<String>? subject,
       Value<String?>? originalImagePath,
+      Value<String?>? displayImagePath,
       Value<String>? originalText,
       Value<String>? correctedText,
       Value<String>? masteryLevel,
@@ -1384,6 +1425,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       id: id ?? this.id,
       subject: subject ?? this.subject,
       originalImagePath: originalImagePath ?? this.originalImagePath,
+      displayImagePath: displayImagePath ?? this.displayImagePath,
       originalText: originalText ?? this.originalText,
       correctedText: correctedText ?? this.correctedText,
       masteryLevel: masteryLevel ?? this.masteryLevel,
@@ -1431,6 +1473,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     }
     if (originalImagePath.present) {
       map['original_image_path'] = Variable<String>(originalImagePath.value);
+    }
+    if (displayImagePath.present) {
+      map['display_image_path'] = Variable<String>(displayImagePath.value);
     }
     if (originalText.present) {
       map['original_text'] = Variable<String>(originalText.value);
@@ -1540,6 +1585,7 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
           ..write('id: $id, ')
           ..write('subject: $subject, ')
           ..write('originalImagePath: $originalImagePath, ')
+          ..write('displayImagePath: $displayImagePath, ')
           ..write('originalText: $originalText, ')
           ..write('correctedText: $correctedText, ')
           ..write('masteryLevel: $masteryLevel, ')
@@ -14274,6 +14320,17 @@ class $AttemptsTable extends Attempts
   late final GeneratedColumn<double> score = GeneratedColumn<double>(
       'score', aliasedName, true,
       type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _pointsMeta = const VerificationMeta('points');
+  @override
+  late final GeneratedColumn<double> points = GeneratedColumn<double>(
+      'points', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _scoreRateMeta =
+      const VerificationMeta('scoreRate');
+  @override
+  late final GeneratedColumn<double> scoreRate = GeneratedColumn<double>(
+      'score_rate', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _isCorrectMeta =
       const VerificationMeta('isCorrect');
   @override
@@ -14330,6 +14387,8 @@ class $AttemptsTable extends Attempts
         userAnswer,
         result,
         score,
+        points,
+        scoreRate,
         isCorrect,
         responseTimeMs,
         hintUsed,
@@ -14406,6 +14465,14 @@ class $AttemptsTable extends Attempts
       context.handle(
           _scoreMeta, score.isAcceptableOrUnknown(data['score']!, _scoreMeta));
     }
+    if (data.containsKey('points')) {
+      context.handle(_pointsMeta,
+          points.isAcceptableOrUnknown(data['points']!, _pointsMeta));
+    }
+    if (data.containsKey('score_rate')) {
+      context.handle(_scoreRateMeta,
+          scoreRate.isAcceptableOrUnknown(data['score_rate']!, _scoreRateMeta));
+    }
     if (data.containsKey('is_correct')) {
       context.handle(_isCorrectMeta,
           isCorrect.isAcceptableOrUnknown(data['is_correct']!, _isCorrectMeta));
@@ -14467,6 +14534,10 @@ class $AttemptsTable extends Attempts
           .read(DriftSqlType.string, data['${effectivePrefix}result'])!,
       score: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}score']),
+      points: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}points']),
+      scoreRate: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}score_rate']),
       isCorrect: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_correct']),
       responseTimeMs: attachedDatabase.typeMapping
@@ -14500,6 +14571,10 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
   final String? userAnswer;
   final String result;
   final double? score;
+
+  /// 6.4：题目分值（points）与得分率（0..1）分开保存，部分得分语义明确。
+  final double? points;
+  final double? scoreRate;
   final bool? isCorrect;
   final int? responseTimeMs;
   final bool hintUsed;
@@ -14518,6 +14593,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
       this.userAnswer,
       required this.result,
       this.score,
+      this.points,
+      this.scoreRate,
       this.isCorrect,
       this.responseTimeMs,
       required this.hintUsed,
@@ -14553,6 +14630,12 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
     map['result'] = Variable<String>(result);
     if (!nullToAbsent || score != null) {
       map['score'] = Variable<double>(score);
+    }
+    if (!nullToAbsent || points != null) {
+      map['points'] = Variable<double>(points);
+    }
+    if (!nullToAbsent || scoreRate != null) {
+      map['score_rate'] = Variable<double>(scoreRate);
     }
     if (!nullToAbsent || isCorrect != null) {
       map['is_correct'] = Variable<bool>(isCorrect);
@@ -14599,6 +14682,11 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
       result: Value(result),
       score:
           score == null && nullToAbsent ? const Value.absent() : Value(score),
+      points:
+          points == null && nullToAbsent ? const Value.absent() : Value(points),
+      scoreRate: scoreRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreRate),
       isCorrect: isCorrect == null && nullToAbsent
           ? const Value.absent()
           : Value(isCorrect),
@@ -14631,6 +14719,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
       userAnswer: serializer.fromJson<String?>(json['userAnswer']),
       result: serializer.fromJson<String>(json['result']),
       score: serializer.fromJson<double?>(json['score']),
+      points: serializer.fromJson<double?>(json['points']),
+      scoreRate: serializer.fromJson<double?>(json['scoreRate']),
       isCorrect: serializer.fromJson<bool?>(json['isCorrect']),
       responseTimeMs: serializer.fromJson<int?>(json['responseTimeMs']),
       hintUsed: serializer.fromJson<bool>(json['hintUsed']),
@@ -14654,6 +14744,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
       'userAnswer': serializer.toJson<String?>(userAnswer),
       'result': serializer.toJson<String>(result),
       'score': serializer.toJson<double?>(score),
+      'points': serializer.toJson<double?>(points),
+      'scoreRate': serializer.toJson<double?>(scoreRate),
       'isCorrect': serializer.toJson<bool?>(isCorrect),
       'responseTimeMs': serializer.toJson<int?>(responseTimeMs),
       'hintUsed': serializer.toJson<bool>(hintUsed),
@@ -14675,6 +14767,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
           Value<String?> userAnswer = const Value.absent(),
           String? result,
           Value<double?> score = const Value.absent(),
+          Value<double?> points = const Value.absent(),
+          Value<double?> scoreRate = const Value.absent(),
           Value<bool?> isCorrect = const Value.absent(),
           Value<int?> responseTimeMs = const Value.absent(),
           bool? hintUsed,
@@ -14695,6 +14789,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
         userAnswer: userAnswer.present ? userAnswer.value : this.userAnswer,
         result: result ?? this.result,
         score: score.present ? score.value : this.score,
+        points: points.present ? points.value : this.points,
+        scoreRate: scoreRate.present ? scoreRate.value : this.scoreRate,
         isCorrect: isCorrect.present ? isCorrect.value : this.isCorrect,
         responseTimeMs:
             responseTimeMs.present ? responseTimeMs.value : this.responseTimeMs,
@@ -14727,6 +14823,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
           data.userAnswer.present ? data.userAnswer.value : this.userAnswer,
       result: data.result.present ? data.result.value : this.result,
       score: data.score.present ? data.score.value : this.score,
+      points: data.points.present ? data.points.value : this.points,
+      scoreRate: data.scoreRate.present ? data.scoreRate.value : this.scoreRate,
       isCorrect: data.isCorrect.present ? data.isCorrect.value : this.isCorrect,
       responseTimeMs: data.responseTimeMs.present
           ? data.responseTimeMs.value
@@ -14754,6 +14852,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
           ..write('userAnswer: $userAnswer, ')
           ..write('result: $result, ')
           ..write('score: $score, ')
+          ..write('points: $points, ')
+          ..write('scoreRate: $scoreRate, ')
           ..write('isCorrect: $isCorrect, ')
           ..write('responseTimeMs: $responseTimeMs, ')
           ..write('hintUsed: $hintUsed, ')
@@ -14777,6 +14877,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
       userAnswer,
       result,
       score,
+      points,
+      scoreRate,
       isCorrect,
       responseTimeMs,
       hintUsed,
@@ -14798,6 +14900,8 @@ class AttemptRow extends DataClass implements Insertable<AttemptRow> {
           other.userAnswer == this.userAnswer &&
           other.result == this.result &&
           other.score == this.score &&
+          other.points == this.points &&
+          other.scoreRate == this.scoreRate &&
           other.isCorrect == this.isCorrect &&
           other.responseTimeMs == this.responseTimeMs &&
           other.hintUsed == this.hintUsed &&
@@ -14818,6 +14922,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
   final Value<String?> userAnswer;
   final Value<String> result;
   final Value<double?> score;
+  final Value<double?> points;
+  final Value<double?> scoreRate;
   final Value<bool?> isCorrect;
   final Value<int?> responseTimeMs;
   final Value<bool> hintUsed;
@@ -14837,6 +14943,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
     this.userAnswer = const Value.absent(),
     this.result = const Value.absent(),
     this.score = const Value.absent(),
+    this.points = const Value.absent(),
+    this.scoreRate = const Value.absent(),
     this.isCorrect = const Value.absent(),
     this.responseTimeMs = const Value.absent(),
     this.hintUsed = const Value.absent(),
@@ -14857,6 +14965,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
     this.userAnswer = const Value.absent(),
     this.result = const Value.absent(),
     this.score = const Value.absent(),
+    this.points = const Value.absent(),
+    this.scoreRate = const Value.absent(),
     this.isCorrect = const Value.absent(),
     this.responseTimeMs = const Value.absent(),
     this.hintUsed = const Value.absent(),
@@ -14878,6 +14988,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
     Expression<String>? userAnswer,
     Expression<String>? result,
     Expression<double>? score,
+    Expression<double>? points,
+    Expression<double>? scoreRate,
     Expression<bool>? isCorrect,
     Expression<int>? responseTimeMs,
     Expression<bool>? hintUsed,
@@ -14898,6 +15010,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
       if (userAnswer != null) 'user_answer': userAnswer,
       if (result != null) 'result': result,
       if (score != null) 'score': score,
+      if (points != null) 'points': points,
+      if (scoreRate != null) 'score_rate': scoreRate,
       if (isCorrect != null) 'is_correct': isCorrect,
       if (responseTimeMs != null) 'response_time_ms': responseTimeMs,
       if (hintUsed != null) 'hint_used': hintUsed,
@@ -14920,6 +15034,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
       Value<String?>? userAnswer,
       Value<String>? result,
       Value<double?>? score,
+      Value<double?>? points,
+      Value<double?>? scoreRate,
       Value<bool?>? isCorrect,
       Value<int?>? responseTimeMs,
       Value<bool>? hintUsed,
@@ -14939,6 +15055,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
       userAnswer: userAnswer ?? this.userAnswer,
       result: result ?? this.result,
       score: score ?? this.score,
+      points: points ?? this.points,
+      scoreRate: scoreRate ?? this.scoreRate,
       isCorrect: isCorrect ?? this.isCorrect,
       responseTimeMs: responseTimeMs ?? this.responseTimeMs,
       hintUsed: hintUsed ?? this.hintUsed,
@@ -14985,6 +15103,12 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
     if (score.present) {
       map['score'] = Variable<double>(score.value);
     }
+    if (points.present) {
+      map['points'] = Variable<double>(points.value);
+    }
+    if (scoreRate.present) {
+      map['score_rate'] = Variable<double>(scoreRate.value);
+    }
     if (isCorrect.present) {
       map['is_correct'] = Variable<bool>(isCorrect.value);
     }
@@ -15023,6 +15147,8 @@ class AttemptsCompanion extends UpdateCompanion<AttemptRow> {
           ..write('userAnswer: $userAnswer, ')
           ..write('result: $result, ')
           ..write('score: $score, ')
+          ..write('points: $points, ')
+          ..write('scoreRate: $scoreRate, ')
           ..write('isCorrect: $isCorrect, ')
           ..write('responseTimeMs: $responseTimeMs, ')
           ..write('hintUsed: $hintUsed, ')
@@ -17278,6 +17404,28 @@ class $PaperAttemptsTable extends PaperAttempts
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('in_progress'));
+  static const VerificationMeta _answersJsonMeta =
+      const VerificationMeta('answersJson');
+  @override
+  late final GeneratedColumn<String> answersJson = GeneratedColumn<String>(
+      'answers_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('{}'));
+  static const VerificationMeta _currentIndexMeta =
+      const VerificationMeta('currentIndex');
+  @override
+  late final GeneratedColumn<int> currentIndex = GeneratedColumn<int>(
+      'current_index', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _lastActivityAtMeta =
+      const VerificationMeta('lastActivityAt');
+  @override
+  late final GeneratedColumn<DateTime> lastActivityAt =
+      GeneratedColumn<DateTime>('last_activity_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -17288,7 +17436,10 @@ class $PaperAttemptsTable extends PaperAttempts
         correctCount,
         totalCount,
         durationSeconds,
-        status
+        status,
+        answersJson,
+        currentIndex,
+        lastActivityAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -17351,6 +17502,24 @@ class $PaperAttemptsTable extends PaperAttempts
       context.handle(_statusMeta,
           status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     }
+    if (data.containsKey('answers_json')) {
+      context.handle(
+          _answersJsonMeta,
+          answersJson.isAcceptableOrUnknown(
+              data['answers_json']!, _answersJsonMeta));
+    }
+    if (data.containsKey('current_index')) {
+      context.handle(
+          _currentIndexMeta,
+          currentIndex.isAcceptableOrUnknown(
+              data['current_index']!, _currentIndexMeta));
+    }
+    if (data.containsKey('last_activity_at')) {
+      context.handle(
+          _lastActivityAtMeta,
+          lastActivityAt.isAcceptableOrUnknown(
+              data['last_activity_at']!, _lastActivityAtMeta));
+    }
     return context;
   }
 
@@ -17378,6 +17547,12 @@ class $PaperAttemptsTable extends PaperAttempts
           .read(DriftSqlType.int, data['${effectivePrefix}duration_seconds']),
       status: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      answersJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}answers_json'])!,
+      currentIndex: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}current_index'])!,
+      lastActivityAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_activity_at']),
     );
   }
 
@@ -17397,6 +17572,11 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
   final int totalCount;
   final int? durationSeconds;
   final String status;
+
+  /// 6.2：作答草稿（逐题答案 JSON）、当前题号与最后活动时间，支持退出/崩溃恢复。
+  final String answersJson;
+  final int currentIndex;
+  final DateTime? lastActivityAt;
   const PaperAttemptRow(
       {required this.id,
       required this.paperId,
@@ -17406,7 +17586,10 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
       required this.correctCount,
       required this.totalCount,
       this.durationSeconds,
-      required this.status});
+      required this.status,
+      required this.answersJson,
+      required this.currentIndex,
+      this.lastActivityAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -17425,6 +17608,11 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
       map['duration_seconds'] = Variable<int>(durationSeconds);
     }
     map['status'] = Variable<String>(status);
+    map['answers_json'] = Variable<String>(answersJson);
+    map['current_index'] = Variable<int>(currentIndex);
+    if (!nullToAbsent || lastActivityAt != null) {
+      map['last_activity_at'] = Variable<DateTime>(lastActivityAt);
+    }
     return map;
   }
 
@@ -17445,6 +17633,11 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
           ? const Value.absent()
           : Value(durationSeconds),
       status: Value(status),
+      answersJson: Value(answersJson),
+      currentIndex: Value(currentIndex),
+      lastActivityAt: lastActivityAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastActivityAt),
     );
   }
 
@@ -17461,6 +17654,9 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
       totalCount: serializer.fromJson<int>(json['totalCount']),
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       status: serializer.fromJson<String>(json['status']),
+      answersJson: serializer.fromJson<String>(json['answersJson']),
+      currentIndex: serializer.fromJson<int>(json['currentIndex']),
+      lastActivityAt: serializer.fromJson<DateTime?>(json['lastActivityAt']),
     );
   }
   @override
@@ -17476,6 +17672,9 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
       'totalCount': serializer.toJson<int>(totalCount),
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'status': serializer.toJson<String>(status),
+      'answersJson': serializer.toJson<String>(answersJson),
+      'currentIndex': serializer.toJson<int>(currentIndex),
+      'lastActivityAt': serializer.toJson<DateTime?>(lastActivityAt),
     };
   }
 
@@ -17488,7 +17687,10 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
           int? correctCount,
           int? totalCount,
           Value<int?> durationSeconds = const Value.absent(),
-          String? status}) =>
+          String? status,
+          String? answersJson,
+          int? currentIndex,
+          Value<DateTime?> lastActivityAt = const Value.absent()}) =>
       PaperAttemptRow(
         id: id ?? this.id,
         paperId: paperId ?? this.paperId,
@@ -17501,6 +17703,10 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
             ? durationSeconds.value
             : this.durationSeconds,
         status: status ?? this.status,
+        answersJson: answersJson ?? this.answersJson,
+        currentIndex: currentIndex ?? this.currentIndex,
+        lastActivityAt:
+            lastActivityAt.present ? lastActivityAt.value : this.lastActivityAt,
       );
   PaperAttemptRow copyWithCompanion(PaperAttemptsCompanion data) {
     return PaperAttemptRow(
@@ -17520,6 +17726,14 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
           ? data.durationSeconds.value
           : this.durationSeconds,
       status: data.status.present ? data.status.value : this.status,
+      answersJson:
+          data.answersJson.present ? data.answersJson.value : this.answersJson,
+      currentIndex: data.currentIndex.present
+          ? data.currentIndex.value
+          : this.currentIndex,
+      lastActivityAt: data.lastActivityAt.present
+          ? data.lastActivityAt.value
+          : this.lastActivityAt,
     );
   }
 
@@ -17534,14 +17748,28 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
           ..write('correctCount: $correctCount, ')
           ..write('totalCount: $totalCount, ')
           ..write('durationSeconds: $durationSeconds, ')
-          ..write('status: $status')
+          ..write('status: $status, ')
+          ..write('answersJson: $answersJson, ')
+          ..write('currentIndex: $currentIndex, ')
+          ..write('lastActivityAt: $lastActivityAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, paperId, startedAt, submittedAt,
-      totalScore, correctCount, totalCount, durationSeconds, status);
+  int get hashCode => Object.hash(
+      id,
+      paperId,
+      startedAt,
+      submittedAt,
+      totalScore,
+      correctCount,
+      totalCount,
+      durationSeconds,
+      status,
+      answersJson,
+      currentIndex,
+      lastActivityAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -17554,7 +17782,10 @@ class PaperAttemptRow extends DataClass implements Insertable<PaperAttemptRow> {
           other.correctCount == this.correctCount &&
           other.totalCount == this.totalCount &&
           other.durationSeconds == this.durationSeconds &&
-          other.status == this.status);
+          other.status == this.status &&
+          other.answersJson == this.answersJson &&
+          other.currentIndex == this.currentIndex &&
+          other.lastActivityAt == this.lastActivityAt);
 }
 
 class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
@@ -17567,6 +17798,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
   final Value<int> totalCount;
   final Value<int?> durationSeconds;
   final Value<String> status;
+  final Value<String> answersJson;
+  final Value<int> currentIndex;
+  final Value<DateTime?> lastActivityAt;
   final Value<int> rowid;
   const PaperAttemptsCompanion({
     this.id = const Value.absent(),
@@ -17578,6 +17812,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
     this.totalCount = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.status = const Value.absent(),
+    this.answersJson = const Value.absent(),
+    this.currentIndex = const Value.absent(),
+    this.lastActivityAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PaperAttemptsCompanion.insert({
@@ -17590,6 +17827,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
     this.totalCount = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.status = const Value.absent(),
+    this.answersJson = const Value.absent(),
+    this.currentIndex = const Value.absent(),
+    this.lastActivityAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         paperId = Value(paperId),
@@ -17604,6 +17844,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
     Expression<int>? totalCount,
     Expression<int>? durationSeconds,
     Expression<String>? status,
+    Expression<String>? answersJson,
+    Expression<int>? currentIndex,
+    Expression<DateTime>? lastActivityAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -17616,6 +17859,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
       if (totalCount != null) 'total_count': totalCount,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (status != null) 'status': status,
+      if (answersJson != null) 'answers_json': answersJson,
+      if (currentIndex != null) 'current_index': currentIndex,
+      if (lastActivityAt != null) 'last_activity_at': lastActivityAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -17630,6 +17876,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
       Value<int>? totalCount,
       Value<int?>? durationSeconds,
       Value<String>? status,
+      Value<String>? answersJson,
+      Value<int>? currentIndex,
+      Value<DateTime?>? lastActivityAt,
       Value<int>? rowid}) {
     return PaperAttemptsCompanion(
       id: id ?? this.id,
@@ -17641,6 +17890,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
       totalCount: totalCount ?? this.totalCount,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       status: status ?? this.status,
+      answersJson: answersJson ?? this.answersJson,
+      currentIndex: currentIndex ?? this.currentIndex,
+      lastActivityAt: lastActivityAt ?? this.lastActivityAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -17675,6 +17927,15 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (answersJson.present) {
+      map['answers_json'] = Variable<String>(answersJson.value);
+    }
+    if (currentIndex.present) {
+      map['current_index'] = Variable<int>(currentIndex.value);
+    }
+    if (lastActivityAt.present) {
+      map['last_activity_at'] = Variable<DateTime>(lastActivityAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -17693,6 +17954,9 @@ class PaperAttemptsCompanion extends UpdateCompanion<PaperAttemptRow> {
           ..write('totalCount: $totalCount, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('status: $status, ')
+          ..write('answersJson: $answersJson, ')
+          ..write('currentIndex: $currentIndex, ')
+          ..write('lastActivityAt: $lastActivityAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -18338,6 +18602,7 @@ typedef $$QuestionRecordsTableCreateCompanionBuilder = QuestionRecordsCompanion
   required String id,
   required String subject,
   Value<String?> originalImagePath,
+  Value<String?> displayImagePath,
   required String originalText,
   required String correctedText,
   required String masteryLevel,
@@ -18377,6 +18642,7 @@ typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
   Value<String> id,
   Value<String> subject,
   Value<String?> originalImagePath,
+  Value<String?> displayImagePath,
   Value<String> originalText,
   Value<String> correctedText,
   Value<String> masteryLevel,
@@ -18485,6 +18751,10 @@ class $$QuestionRecordsTableFilterComposer
 
   ColumnFilters<String> get originalImagePath => $composableBuilder(
       column: $table.originalImagePath,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get displayImagePath => $composableBuilder(
+      column: $table.displayImagePath,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get originalText => $composableBuilder(
@@ -18674,6 +18944,10 @@ class $$QuestionRecordsTableOrderingComposer
       column: $table.originalImagePath,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get displayImagePath => $composableBuilder(
+      column: $table.displayImagePath,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get originalText => $composableBuilder(
       column: $table.originalText,
       builder: (column) => ColumnOrderings(column));
@@ -18800,6 +19074,9 @@ class $$QuestionRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get originalImagePath => $composableBuilder(
       column: $table.originalImagePath, builder: (column) => column);
+
+  GeneratedColumn<String> get displayImagePath => $composableBuilder(
+      column: $table.displayImagePath, builder: (column) => column);
 
   GeneratedColumn<String> get originalText => $composableBuilder(
       column: $table.originalText, builder: (column) => column);
@@ -18994,6 +19271,7 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<String> subject = const Value.absent(),
             Value<String?> originalImagePath = const Value.absent(),
+            Value<String?> displayImagePath = const Value.absent(),
             Value<String> originalText = const Value.absent(),
             Value<String> correctedText = const Value.absent(),
             Value<String> masteryLevel = const Value.absent(),
@@ -19032,6 +19310,7 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             id: id,
             subject: subject,
             originalImagePath: originalImagePath,
+            displayImagePath: displayImagePath,
             originalText: originalText,
             correctedText: correctedText,
             masteryLevel: masteryLevel,
@@ -19070,6 +19349,7 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             required String id,
             required String subject,
             Value<String?> originalImagePath = const Value.absent(),
+            Value<String?> displayImagePath = const Value.absent(),
             required String originalText,
             required String correctedText,
             required String masteryLevel,
@@ -19108,6 +19388,7 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             id: id,
             subject: subject,
             originalImagePath: originalImagePath,
+            displayImagePath: displayImagePath,
             originalText: originalText,
             correctedText: correctedText,
             masteryLevel: masteryLevel,
@@ -25634,6 +25915,8 @@ typedef $$AttemptsTableCreateCompanionBuilder = AttemptsCompanion Function({
   Value<String?> userAnswer,
   Value<String> result,
   Value<double?> score,
+  Value<double?> points,
+  Value<double?> scoreRate,
   Value<bool?> isCorrect,
   Value<int?> responseTimeMs,
   Value<bool> hintUsed,
@@ -25654,6 +25937,8 @@ typedef $$AttemptsTableUpdateCompanionBuilder = AttemptsCompanion Function({
   Value<String?> userAnswer,
   Value<String> result,
   Value<double?> score,
+  Value<double?> points,
+  Value<double?> scoreRate,
   Value<bool?> isCorrect,
   Value<int?> responseTimeMs,
   Value<bool> hintUsed,
@@ -25706,6 +25991,12 @@ class $$AttemptsTableFilterComposer
 
   ColumnFilters<double> get score => $composableBuilder(
       column: $table.score, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get points => $composableBuilder(
+      column: $table.points, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get scoreRate => $composableBuilder(
+      column: $table.scoreRate, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get isCorrect => $composableBuilder(
       column: $table.isCorrect, builder: (column) => ColumnFilters(column));
@@ -25772,6 +26063,12 @@ class $$AttemptsTableOrderingComposer
   ColumnOrderings<double> get score => $composableBuilder(
       column: $table.score, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<double> get points => $composableBuilder(
+      column: $table.points, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get scoreRate => $composableBuilder(
+      column: $table.scoreRate, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isCorrect => $composableBuilder(
       column: $table.isCorrect, builder: (column) => ColumnOrderings(column));
 
@@ -25835,6 +26132,12 @@ class $$AttemptsTableAnnotationComposer
   GeneratedColumn<double> get score =>
       $composableBuilder(column: $table.score, builder: (column) => column);
 
+  GeneratedColumn<double> get points =>
+      $composableBuilder(column: $table.points, builder: (column) => column);
+
+  GeneratedColumn<double> get scoreRate =>
+      $composableBuilder(column: $table.scoreRate, builder: (column) => column);
+
   GeneratedColumn<bool> get isCorrect =>
       $composableBuilder(column: $table.isCorrect, builder: (column) => column);
 
@@ -25888,6 +26191,8 @@ class $$AttemptsTableTableManager extends RootTableManager<
             Value<String?> userAnswer = const Value.absent(),
             Value<String> result = const Value.absent(),
             Value<double?> score = const Value.absent(),
+            Value<double?> points = const Value.absent(),
+            Value<double?> scoreRate = const Value.absent(),
             Value<bool?> isCorrect = const Value.absent(),
             Value<int?> responseTimeMs = const Value.absent(),
             Value<bool> hintUsed = const Value.absent(),
@@ -25908,6 +26213,8 @@ class $$AttemptsTableTableManager extends RootTableManager<
             userAnswer: userAnswer,
             result: result,
             score: score,
+            points: points,
+            scoreRate: scoreRate,
             isCorrect: isCorrect,
             responseTimeMs: responseTimeMs,
             hintUsed: hintUsed,
@@ -25928,6 +26235,8 @@ class $$AttemptsTableTableManager extends RootTableManager<
             Value<String?> userAnswer = const Value.absent(),
             Value<String> result = const Value.absent(),
             Value<double?> score = const Value.absent(),
+            Value<double?> points = const Value.absent(),
+            Value<double?> scoreRate = const Value.absent(),
             Value<bool?> isCorrect = const Value.absent(),
             Value<int?> responseTimeMs = const Value.absent(),
             Value<bool> hintUsed = const Value.absent(),
@@ -25948,6 +26257,8 @@ class $$AttemptsTableTableManager extends RootTableManager<
             userAnswer: userAnswer,
             result: result,
             score: score,
+            points: points,
+            scoreRate: scoreRate,
             isCorrect: isCorrect,
             responseTimeMs: responseTimeMs,
             hintUsed: hintUsed,
@@ -27086,6 +27397,9 @@ typedef $$PaperAttemptsTableCreateCompanionBuilder = PaperAttemptsCompanion
   Value<int> totalCount,
   Value<int?> durationSeconds,
   Value<String> status,
+  Value<String> answersJson,
+  Value<int> currentIndex,
+  Value<DateTime?> lastActivityAt,
   Value<int> rowid,
 });
 typedef $$PaperAttemptsTableUpdateCompanionBuilder = PaperAttemptsCompanion
@@ -27099,6 +27413,9 @@ typedef $$PaperAttemptsTableUpdateCompanionBuilder = PaperAttemptsCompanion
   Value<int> totalCount,
   Value<int?> durationSeconds,
   Value<String> status,
+  Value<String> answersJson,
+  Value<int> currentIndex,
+  Value<DateTime?> lastActivityAt,
   Value<int> rowid,
 });
 
@@ -27138,6 +27455,16 @@ class $$PaperAttemptsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
       column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get answersJson => $composableBuilder(
+      column: $table.answersJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get currentIndex => $composableBuilder(
+      column: $table.currentIndex, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastActivityAt => $composableBuilder(
+      column: $table.lastActivityAt,
+      builder: (column) => ColumnFilters(column));
 }
 
 class $$PaperAttemptsTableOrderingComposer
@@ -27177,6 +27504,17 @@ class $$PaperAttemptsTableOrderingComposer
 
   ColumnOrderings<String> get status => $composableBuilder(
       column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get answersJson => $composableBuilder(
+      column: $table.answersJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get currentIndex => $composableBuilder(
+      column: $table.currentIndex,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastActivityAt => $composableBuilder(
+      column: $table.lastActivityAt,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$PaperAttemptsTableAnnotationComposer
@@ -27214,6 +27552,15 @@ class $$PaperAttemptsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get answersJson => $composableBuilder(
+      column: $table.answersJson, builder: (column) => column);
+
+  GeneratedColumn<int> get currentIndex => $composableBuilder(
+      column: $table.currentIndex, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastActivityAt => $composableBuilder(
+      column: $table.lastActivityAt, builder: (column) => column);
 }
 
 class $$PaperAttemptsTableTableManager extends RootTableManager<
@@ -27251,6 +27598,9 @@ class $$PaperAttemptsTableTableManager extends RootTableManager<
             Value<int> totalCount = const Value.absent(),
             Value<int?> durationSeconds = const Value.absent(),
             Value<String> status = const Value.absent(),
+            Value<String> answersJson = const Value.absent(),
+            Value<int> currentIndex = const Value.absent(),
+            Value<DateTime?> lastActivityAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               PaperAttemptsCompanion(
@@ -27263,6 +27613,9 @@ class $$PaperAttemptsTableTableManager extends RootTableManager<
             totalCount: totalCount,
             durationSeconds: durationSeconds,
             status: status,
+            answersJson: answersJson,
+            currentIndex: currentIndex,
+            lastActivityAt: lastActivityAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -27275,6 +27628,9 @@ class $$PaperAttemptsTableTableManager extends RootTableManager<
             Value<int> totalCount = const Value.absent(),
             Value<int?> durationSeconds = const Value.absent(),
             Value<String> status = const Value.absent(),
+            Value<String> answersJson = const Value.absent(),
+            Value<int> currentIndex = const Value.absent(),
+            Value<DateTime?> lastActivityAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               PaperAttemptsCompanion.insert(
@@ -27287,6 +27643,9 @@ class $$PaperAttemptsTableTableManager extends RootTableManager<
             totalCount: totalCount,
             durationSeconds: durationSeconds,
             status: status,
+            answersJson: answersJson,
+            currentIndex: currentIndex,
+            lastActivityAt: lastActivityAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

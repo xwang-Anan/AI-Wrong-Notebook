@@ -285,7 +285,12 @@ void main() {
 
     final rolled = await service.rollback('q1', 1);
     expect(rolled, isNotNull);
-    expect(rolled!.version, 1);
+    expect(rolled!.version, 3);
+    expect(rolled.source, AnalysisVersionService.sourceRollback);
+    expect(
+      (await versionService.versionsOf('q1')).map((v) => v.version).toList(),
+      <int>[3, 2, 1],
+    );
     final links = await (db.select(db.questionKnowledgePoints)
           ..where((t) => t.questionId.equals('q1')))
         .get();

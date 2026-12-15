@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
-import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import 'package:smart_wrong_notebook/src/shared/widgets/question_image_view.dart';
 import '../../../app/theme/design_tokens.dart';
 
 class AnalysisResultScreen extends ConsumerStatefulWidget {
@@ -280,9 +280,10 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (File(record.imagePath).existsSync())
+                  if (File(questionDisplayImagePath(record)).existsSync())
                     GestureDetector(
-                      onTap: () => _showFullImage(context, record.imagePath),
+                      onTap: () => _showFullImage(
+                          context, questionDisplayImagePath(record)),
                       child: Container(
                         height: 120,
                         decoration: BoxDecoration(
@@ -296,7 +297,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.file(
-                                File(record.imagePath),
+                                File(questionDisplayImagePath(record)),
                                 width: double.infinity,
                                 height: 120,
                                 cacheWidth: 720,
@@ -331,7 +332,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                         ),
                       ),
                     ),
-                  if (File(record.imagePath).existsSync())
+                  if (File(questionDisplayImagePath(record)).existsSync())
                     const SizedBox(height: 10),
                   MathContentView(
                     displayQuestionText,
@@ -839,29 +840,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
   }
 
   void _showFullImage(BuildContext context, String imagePath) {
-    final eink = isEinkMode(context);
-    final fg = eink ? const Color(0xFF111111) : Colors.white;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
-          appBar: AppBar(
-            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
-            foregroundColor: fg,
-            title: const Text('原图'),
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              child: Image.file(
-                File(imagePath),
-                cacheWidth: 1600,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    showQuestionFullImage(context, imagePath);
   }
 }
 

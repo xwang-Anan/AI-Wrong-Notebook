@@ -16,6 +16,8 @@ import 'package:smart_wrong_notebook/src/app/theme/app_theme.dart';
 import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
 import 'package:smart_wrong_notebook/src/app/theme/display_settings.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
+import 'package:smart_wrong_notebook/src/core/diagnostics/analysis_stream_hub.dart';
 import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     hide QuestionRecord;
@@ -336,7 +338,8 @@ class _AppRootState extends State<AppRoot> {
     try {
       await SeedImporter(db).ensureImported();
     } catch (error) {
-      startupWarnings.add('知识点种子导入失败（${error.runtimeType}），下次启动会自动重试');
+      startupWarnings.add(
+          '知识点种子导入失败（$error），可在「设置 → 关于与数据来源」校验并修复种子数据');
     }
     try {
       await LegacyClassificationMigrator(db).migrate();
@@ -374,6 +377,19 @@ class _AppRootState extends State<AppRoot> {
         aiService,
         questionRepository: questionRepo,
         analysisJobRepository: analysisJobRepo,
+        // 6.7：识题文本返回后分类与解析并行；分类失败只记日志不阻断解析。
+        onTextExtracted: (extracted) async {
+          final classificationWatch = Stopwatch()..start();
+          try {
+            await classificationService.classifySavedQuestion(extracted.id);
+            AiTiming.recordSince('classificationDone', classificationWatch);
+          } catch (error) {
+            debugPrint('[Classification] 并行分类失败（不阻断解析）: $error');
+          }
+        },
+        onPartialAnalysis: (questionId, partial) {
+          AnalysisStreamHub.partial(questionId, partial);
+        },
       ),
     );
     final questionAnalysisCoordinator = QueuedQuestionAnalysisCoordinator(

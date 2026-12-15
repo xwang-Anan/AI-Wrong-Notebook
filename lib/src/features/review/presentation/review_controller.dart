@@ -95,9 +95,24 @@ class ReviewController {
     return updated;
   }
 
-  Future<List<QuestionRecord>> getDueQuestions() async {
+  /// 6.4：到期复习按知识点 nextReviewAt/复习计划判断（未关联知识点或未建计划的题
+  /// 回退为未掌握判断），不再简单排除 mastered。
+  Future<List<QuestionRecord>> getDueQuestions({DateTime? now}) async {
     final all = await _repository.listAll();
-    return all.where((q) => q.masteryLevel != MasteryLevel.mastered).toList();
+    final service = _masteryService;
+    if (service == null) {
+      return all.where((q) => q.masteryLevel != MasteryLevel.mastered).toList();
+    }
+    final nonMastered = <String>{
+      for (final q in all)
+        if (q.masteryLevel != MasteryLevel.mastered) q.id,
+    };
+    final due = await service.dueQuestionIds(
+      questionIds: all.map((q) => q.id),
+      now: now,
+      nonMasteredFallback: nonMastered,
+    );
+    return all.where((q) => due.contains(q.id)).toList();
   }
 
   Future<void> _writeLog(String questionId, String result, MasteryLevel masteryAfter) async {

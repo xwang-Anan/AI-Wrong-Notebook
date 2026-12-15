@@ -35,6 +35,7 @@ class _ConcurrencyTrackingService extends TestAiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    void Function(String partial)? onPartialResponse,
   }) async {
     activeCalls++;
     maxActiveCalls =
@@ -72,6 +73,7 @@ class _GatewayFailureService extends TestAiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    void Function(String partial)? onPartialResponse,
   }) async {
     attempts++;
     throw AiAnalysisException('AI 服务请求失败 (HTTP 524)');

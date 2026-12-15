@@ -38,6 +38,13 @@ void main() {
             sortOrder: const Value(0),
           ),
         );
+    await db.into(db.subjects).insert(
+          SubjectsCompanion.insert(
+            id: 'physics',
+            name: '物理',
+            sortOrder: const Value(1),
+          ),
+        );
     await db.into(db.knowledgePoints).insert(
           KnowledgePointsCompanion.insert(
             id: 'p1',

@@ -28,8 +28,8 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
   _ConnectionStatus? _connectionStatus;
 
   /// DeepSeek 思考模式开关与推理强度（仅对支持思考模式的服务商生效）。
-  bool _thinkingEnabled = true;
-  String _reasoningEffort = 'high';
+  bool _thinkingEnabled = false;
+  String _reasoningEffort = 'low';
 
   @override
   void initState() {
@@ -39,7 +39,7 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
     _modelController =
         TextEditingController(text: _selectedPreset?.defaultModel ?? '');
     _apiKeyController = TextEditingController();
-    _thinkingEnabled = _selectedPreset?.supportsThinking ?? false;
+    _thinkingEnabled = false;
   }
 
   @override
@@ -67,16 +67,15 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
         if (_modelController.text.trim().isEmpty) {
           _modelController.text = _selectedPreset?.defaultModel ?? '';
         }
-        _thinkingEnabled = _selectedPreset?.supportsThinking ?? false;
+        _thinkingEnabled = false;
         return;
       }
       _selectedPreset = AiProviderPreset.fromConfig(config);
       _urlController.text = config.baseUrl;
       _modelController.text = config.model;
       _apiKeyController.text = config.apiKey;
-      _thinkingEnabled = config.thinkingEnabled ??
-          (_selectedPreset?.supportsThinking ?? false);
-      _reasoningEffort = config.reasoningEffort ?? 'high';
+      _thinkingEnabled = config.thinkingEnabled ?? false;
+      _reasoningEffort = config.reasoningEffort ?? 'low';
       if (config.model.trim().isNotEmpty) {
         _availableModels = <String>[config.model.trim()];
       }
@@ -170,7 +169,8 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
       }
       _availableModels = const <String>[];
       _connectionStatus = null;
-      _thinkingEnabled = selected?.supportsThinking ?? false;
+      _thinkingEnabled = false;
+      _reasoningEffort = 'low';
     });
   }
 
@@ -185,10 +185,10 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
 
   Future<void> _fetchModels() async {
     final draft = _buildConfig();
-    if (draft.apiKey.isEmpty || draft.baseUrl.isEmpty) {
+    if (!draft.hasValidKey || draft.baseUrl.trim().isEmpty) {
       setState(() {
         _connectionStatus = const _ConnectionStatus.error(
-          '请先选择服务商并填写 API Key',
+          '请先选择服务商并填写 API Key（本地无密钥模型可留空）',
         );
       });
       return;
@@ -265,10 +265,12 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
 
   Future<void> _saveAndTest() async {
     final draft = _buildConfig();
-    if (draft.baseUrl.isEmpty || draft.apiKey.isEmpty || draft.model.isEmpty) {
+    if (draft.baseUrl.trim().isEmpty ||
+        !draft.hasValidKey ||
+        draft.model.trim().isEmpty) {
       setState(() {
         _connectionStatus = const _ConnectionStatus.error(
-          '请先完成服务商、API Key 和模型配置',
+          '请先完成服务商、API Key 和模型配置（本地无密钥模型可留空 Key）',
         );
       });
       return;

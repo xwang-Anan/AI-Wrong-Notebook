@@ -53,11 +53,14 @@ class InboxService {
     required this.links,
     required this.taxonomy,
     DateTime Function()? clock,
+    this.onSubjectAssigned,
   }) : _clock = clock ?? DateTime.now;
 
   final AppDatabase db;
   final KnowledgeLinkEditor links;
   final TaxonomyRepository taxonomy;
+  /// 手动指定科目后触发的重新分类回调（由 App 注入 AI 分类队列）。
+  final Future<void> Function(String questionId)? onSubjectAssigned;
   final DateTime Function() _clock;
 
   Future<List<InboxItem>> list({int limit = 200}) async {
@@ -71,13 +74,17 @@ class InboxService {
 
     // 1) pending_classification_<questionId>
     final settingsRows = await (db.select(db.settingsEntries)).get();
+    final orphanPendingKeys = <String>[];
     for (final row in settingsRows) {
       if (!row.key.startsWith('pending_classification_')) continue;
       if (row.value.trim().isEmpty) continue;
       final questionId = row.key.substring('pending_classification_'.length);
       final question = questionById[questionId];
-      // 已删除/不存在的题目不进入待整理（避免孤儿待整理残留）。
-      if (question == null) continue;
+      // 已删除/不存在的题目不进入待整理，并在列表刷新时清理孤儿 pending 记录。
+      if (question == null) {
+        orphanPendingKeys.add(row.key);
+        continue;
+      }
       String title = _titleOf(question);
       String legacyText = '';
       legacyText = question.aiKnowledgePoints;
@@ -129,12 +136,17 @@ class InboxService {
     }
 
     // 2) migration_pending 关联
+    final orphanMigrationRows = <QuestionKnowledgePointRow>[];
     final migrationRows = await (db.select(db.questionKnowledgePoints)
           ..where((t) => t.source.equals('migration_pending')))
         .get();
     if (migrationRows.isNotEmpty) {
       final byQuestion = <String, List<String>>{};
       for (final row in migrationRows) {
+        if (questionById[row.questionId] == null) {
+          orphanMigrationRows.add(row);
+          continue;
+        }
         byQuestion
             .putIfAbsent(row.questionId, () => <String>[])
             .add(row.knowledgePointId);
@@ -177,7 +189,31 @@ class InboxService {
       final r = rank(a.kind).compareTo(rank(b.kind));
       return r != 0 ? r : a.title.compareTo(b.title);
     });
-    return items.take(limit).toList();
+    // 同一题在 pending/migration/subject 中只显示优先级最高的一条，避免重复待整理。
+    final seenQuestionIds = <String>{};
+    final deduped = <InboxItem>[];
+    for (final item in items) {
+      if (!seenQuestionIds.add(item.questionId)) continue;
+      deduped.add(item);
+    }
+    if (orphanPendingKeys.isNotEmpty || orphanMigrationRows.isNotEmpty) {
+      await db.transaction(() async {
+        for (final key in orphanPendingKeys) {
+          await (db.delete(db.settingsEntries)
+                ..where((t) => t.key.equals(key)))
+              .go();
+        }
+        for (final row in orphanMigrationRows) {
+          await (db.delete(db.questionKnowledgePoints)
+                ..where((t) =>
+                    t.questionId.equals(row.questionId) &
+                    t.knowledgePointId.equals(row.knowledgePointId) &
+                    t.source.equals('migration_pending')))
+              .go();
+        }
+      });
+    }
+    return deduped.take(limit).toList();
   }
 
   String _titleOf(QuestionRecord q) {
@@ -203,6 +239,15 @@ class InboxService {
   /// 采纳 AI 建议的候选知识点（只接受仍存在于分类库中的 ID），并锁定为手动分类。
   /// 返回是否实际写入了分类。
   Future<bool> acceptPending(InboxItem item) async {
+    final question = await (db.select(db.questionRecords)
+          ..where((t) =>
+              t.id.equals(item.questionId) & t.deletedAt.isNull()))
+        .getSingleOrNull();
+    if (question == null) {
+      // 题目已删除：不写入任何关联合并清理遗留 pending。
+      await _clearPendingSetting(item.questionId);
+      return false;
+    }
     final primaryId = item.suggestedPrimaryId ?? '';
     final candidates = <String>[
       if (primaryId.isNotEmpty) primaryId,
@@ -216,9 +261,32 @@ class InboxService {
     final acceptedSecondary = item.suggestedSecondaryIds
         .where((id) => existingIds.contains(id) && id != primaryId)
         .toList();
+    // AI 建议科目不得覆盖已有正确科目（仅空/unknown 时写入）。
+    final currentSubject = (question.subjectId ?? '').trim();
+    final hasValidSubject =
+        currentSubject.isNotEmpty && currentSubject != 'unknown';
+    String? subjectToWrite;
+    final subjectId = item.aiSubjectId;
+    if (!hasValidSubject && subjectId != null && subjectId.isNotEmpty) {
+      final subjectExists = await (db.select(db.subjects)
+            ..where((t) => t.id.equals(subjectId)))
+          .getSingleOrNull();
+      if (subjectExists != null) subjectToWrite = subjectId;
+    }
+    final wroteLinks =
+        acceptedPrimary.isNotEmpty || acceptedSecondary.isNotEmpty;
+    final wroteAnything = wroteLinks || subjectToWrite != null;
+    if (!wroteAnything) {
+      // 所有建议 ID 均无效：保留 pending，并补充原因供用户看到。
+      await _appendPendingReason(
+        item.questionId,
+        '建议的知识点/科目均无效或已被删除，未能采纳，请手动选择',
+      );
+      return false;
+    }
     final db_ = db;
     await db_.transaction(() async {
-      if (acceptedPrimary.isNotEmpty || acceptedSecondary.isNotEmpty) {
+      if (wroteLinks) {
         await links.setManualLinks(
           questionId: item.questionId,
           primaryId: acceptedPrimary,
@@ -226,23 +294,48 @@ class InboxService {
           analysisVersion: await _latestAnalysisVersion(item.questionId),
         );
       }
-      final subjectId = item.aiSubjectId;
-      if (subjectId != null && subjectId.isNotEmpty) {
-        final subjectExists = await (db_.select(db_.subjects)
-              ..where((t) => t.id.equals(subjectId)))
-            .getSingleOrNull();
-        if (subjectExists != null) {
-          await (db_.update(db_.questionRecords)
-                ..where((t) => t.id.equals(item.questionId)))
-              .write(QuestionRecordsCompanion(
-            subjectId: Value(subjectId),
-            updatedAt: Value(_clock()),
-          ));
-        }
+      if (subjectToWrite != null) {
+        await (db_.update(db_.questionRecords)
+              ..where((t) => t.id.equals(item.questionId)))
+            .write(QuestionRecordsCompanion(
+          subjectId: Value(subjectToWrite),
+          updatedAt: Value(_clock()),
+        ));
       }
       await _clearPendingSetting(item.questionId);
     });
-    return acceptedPrimary.isNotEmpty || acceptedSecondary.isNotEmpty;
+    return wroteAnything;
+  }
+
+  /// 在 pending 记录中追加失败/无效建议原因（保留原 AI 建议）。
+  Future<void> _appendPendingReason(String questionId, String reason) async {
+    final key = 'pending_classification_$questionId';
+    final row = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals(key)))
+        .getSingleOrNull();
+    if (row == null) return;
+    Map<String, dynamic> decoded;
+    try {
+      final raw = jsonDecode(row.value);
+      decoded = raw is Map<String, dynamic>
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
+    } catch (_) {
+      decoded = <String, dynamic>{};
+    }
+    final reasons = <String>[
+      for (final r in (decoded['reasons'] as List<dynamic>? ?? const []))
+        r.toString(),
+    ];
+    if (!reasons.contains(reason)) reasons.add(reason);
+    decoded['reasons'] = reasons;
+    await db.into(db.settingsEntries).insertOnConflictUpdate(
+          SettingsEntriesCompanion.insert(
+            key: key,
+            value: jsonEncode(decoded),
+            updatedAt: _clock(),
+          ),
+        );
   }
 
   /// 忽略一条待分类记录（仅删除待整理标记，不改题目分类）。
@@ -304,5 +397,9 @@ class InboxService {
       subjectId: Value(subjectId),
       updatedAt: Value(_clock()),
     ));
+    final trigger = onSubjectAssigned;
+    if (trigger != null) {
+      await trigger(questionId);
+    }
   }
 }

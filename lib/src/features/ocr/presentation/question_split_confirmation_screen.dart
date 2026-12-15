@@ -591,6 +591,18 @@ class _QuestionSplitConfirmationScreenState
       }
       await ref.read(questionRepositoryProvider).saveDrafts(records);
       unawaited(_completeImportTask(clientRequestId, importSaving));
+      // 6.7：入库后生成灰度展示图（默认删除原图，材料题/待核对/开关打开时保留）。
+      final imagePostProcessor =
+          ref.read(questionImagePostProcessorProvider);
+      unawaited(() async {
+        for (final record in records) {
+          try {
+            await imagePostProcessor.processQuestion(record.id);
+          } catch (_) {
+            // 图片后处理失败不影响已保存的错题。
+          }
+        }
+      }());
       try {
         await ref
             .read(scanTaskLifecycleServiceProvider)

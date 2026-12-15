@@ -37,14 +37,14 @@ AiJsonClient _client(MockAiServer server) => AiJsonClient(
 
 void main() {
   group('buildPayload', () {
-    test('DeepSeek 默认关闭思考模式且不带 response_format', () {
+    test('DeepSeek 关闭思考时按能力发送 JSON mode', () {
       final server = MockAiServer((_) => MockAiServer.completion('{}'));
       final payload = _client(server)
           .buildPayload(_deepseek, messages: _messages, maxTokens: 512);
       expect(payload['model'], 'deepseek-flash');
       expect(payload['max_tokens'], 512);
       expect(payload['thinking'], {'type': 'disabled'});
-      expect(payload.containsKey('response_format'), isFalse);
+      expect(payload['response_format'], {'type': 'json_object'});
       expect(payload['temperature'], 0.2);
     });
 
@@ -57,6 +57,7 @@ void main() {
       );
       expect(payload['thinking'], {'type': 'enabled'});
       expect(payload.containsKey('temperature'), isFalse);
+      expect(payload.containsKey('response_format'), isFalse);
     });
 
     test('其他服务商保持 OpenAI 兼容字段', () {
@@ -104,13 +105,30 @@ void main() {
       );
     });
 
-    test('超时重试后抛出 timeout', () async {
+    test('接收超时不重试，避免可能已计费的 POST 重复调用', () async {
       var calls = 0;
       final server = MockAiServer((options) {
         calls++;
         throw DioException(
           requestOptions: options,
           type: DioExceptionType.receiveTimeout,
+        );
+      });
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.timeout)),
+      );
+      expect(calls, 1);
+    });
+
+    test('连接超时可安全重试后抛出 timeout', () async {
+      var calls = 0;
+      final server = MockAiServer((options) {
+        calls++;
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionTimeout,
         );
       });
       await expectLater(

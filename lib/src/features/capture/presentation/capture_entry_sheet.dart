@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
@@ -194,6 +195,8 @@ class _CaptureEntrySheetState extends ConsumerState<CaptureEntrySheet> {
       _isLoading = true;
       _errorMessage = null;
     });
+    // 6.7：选图/拍照期间异步预热 TCP 连接（不发送计费请求）。
+    unawaited(ref.read(aiAnalysisServiceProvider).prewarm());
 
     try {
       final capture = ref.read(captureServiceProvider);

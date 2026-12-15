@@ -12,6 +12,7 @@ class QuestionRecords extends Table {
   TextColumn get id => text()();
   TextColumn get subject => text()();
   TextColumn get originalImagePath => text().nullable()();
+  TextColumn get displayImagePath => text().nullable()();
   TextColumn get originalText => text()();
   TextColumn get correctedText => text()();
   TextColumn get masteryLevel => text()();

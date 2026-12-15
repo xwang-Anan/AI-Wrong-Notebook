@@ -20,6 +20,7 @@ import 'package:smart_wrong_notebook/src/data/services/backup_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/seed_audit_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/import_task_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/question_image_post_processor.dart';
 import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_service.dart';
 import 'package:smart_wrong_notebook/src/domain/services/question_classification_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
@@ -611,6 +612,12 @@ final FutureProvider<Map<String, String?>> seedLicenseInfoProvider =
   return ref.watch(seedImporterProvider).licenseInfo();
 });
 
+/// 阶段 5.1：种子数据完整性状态（关于页展示校验结果与修复入口）。
+final FutureProvider<SeedStatus> seedStatusProvider =
+    FutureProvider<SeedStatus>((ref) {
+  return ref.watch(seedImporterProvider).inspect();
+});
+
 /// 学科列表（含用户覆盖）。
 final FutureProvider<List<SubjectView>> subjectsProvider =
     FutureProvider<List<SubjectView>>((ref) {
@@ -810,6 +817,12 @@ final Provider<InboxService> inboxServiceProvider =
     ref.watch(appDatabaseProvider),
     links: ref.watch(knowledgeLinkEditorProvider),
     taxonomy: ref.watch(taxonomyRepositoryProvider),
+    onSubjectAssigned: (questionId) async {
+      final question =
+          await ref.read(questionRepositoryProvider).getById(questionId);
+      if (question == null) return;
+      await ref.read(questionClassificationRunnerProvider)([question]);
+    },
   );
 });
 
@@ -825,6 +838,17 @@ final Provider<QuestionBatchService> questionBatchServiceProvider =
   return QuestionBatchService(
     ref.watch(appDatabaseProvider),
     ref.watch(questionRepositoryProvider),
+    onSubjectChanged: (ids) async {
+      final repo = ref.read(questionRepositoryProvider);
+      final questions = <QuestionRecord>[];
+      for (final id in ids) {
+        final q = await repo.getById(id);
+        if (q != null) questions.add(q);
+      }
+      if (questions.isNotEmpty) {
+        await ref.read(questionClassificationRunnerProvider)(questions);
+      }
+    },
   );
 });
 
@@ -832,6 +856,16 @@ final Provider<QuestionBatchService> questionBatchServiceProvider =
 final Provider<MaterialService> materialServiceProvider =
     Provider<MaterialService>((ref) {
   return MaterialService(ref.watch(appDatabaseProvider));
+});
+
+/// 阶段 6.7：题目图片入库后处理（灰度展示图/删原图/例外/审计/存量迁移）。
+final Provider<QuestionImagePostProcessor> questionImagePostProcessorProvider =
+    Provider<QuestionImagePostProcessor>((ref) {
+  return QuestionImagePostProcessor(
+    ref.watch(appDatabaseProvider),
+    imageStorage: ref.watch(imageStorageServiceProvider),
+    settingsRepository: ref.watch(settingsRepositoryProvider),
+  );
 });
 
 /// 导入任务：幂等受理、草稿校对与两阶段保存（4.8）。

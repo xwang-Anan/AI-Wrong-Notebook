@@ -61,13 +61,12 @@ class MaterialService {
     return text.isEmpty ? null : text;
   }
 
-  /// 计算材料指纹，用于材料库去重提示。只取页面图片指纹（稳定排序）。
+  /// 计算材料指纹，用于材料库去重提示：页面顺序参与指纹，换序后不得误判重复。
   static String fingerprintFor({
     required String subjectId,
     required List<String> imageHashes,
   }) {
-    final sorted = [...imageHashes]..sort();
-    return _hashText('$subjectId|${sorted.join('|')}');
+    return _hashText('$subjectId|${imageHashes.join('|')}');
   }
 
   Future<String> createMaterial({
@@ -89,29 +88,43 @@ class MaterialService {
       for (final p in pageImagePaths) await pageHash(p),
     ];
     final fingerprint = fingerprintFor(subjectId: subjectId, imageHashes: hashes);
-    await db.into(db.stimulusMaterials).insert(
-          StimulusMaterialsCompanion.insert(
-            id: id,
-            subjectId: subjectId,
-            materialType: Value(materialType),
-            title: Value(title),
-            language: Value(language),
-            ocrText: Value(ocrText),
-            ocrStatus: Value(ocrText.trim().isEmpty ? 'pending' : 'done'),
-            source: Value(source),
-            stage: Value(stage),
-            grade: Value(grade),
-            semester: Value(semester),
-            schoolYear: Value(schoolYear),
-            fingerprint: fingerprint,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-    var order = 0;
-    for (final path in pageImagePaths) {
-      await addPage(id, path, pageOrder: order++);
-    }
+    await db.transaction(() async {
+      await db.into(db.stimulusMaterials).insert(
+            StimulusMaterialsCompanion.insert(
+              id: id,
+              subjectId: subjectId,
+              materialType: Value(materialType),
+              title: Value(title),
+              language: Value(language),
+              ocrText: Value(ocrText),
+              ocrStatus: Value(ocrText.trim().isEmpty ? 'pending' : 'done'),
+              source: Value(source),
+              stage: Value(stage),
+              grade: Value(grade),
+              semester: Value(semester),
+              schoolYear: Value(schoolYear),
+              fingerprint: fingerprint,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      for (var i = 0; i < pageImagePaths.length; i++) {
+        await db.into(db.materialPages).insert(
+              MaterialPagesCompanion.insert(
+                id: _uuid.v4(),
+                materialId: id,
+                pageOrder: i,
+                imagePath: Value(pageImagePaths[i]),
+                imageHash: Value(hashes[i]),
+                ocrText: const Value(''),
+                recognitionStatus: const Value('pending'),
+              ),
+            );
+      }
+      if (pageImagePaths.isNotEmpty) {
+        await _refreshMaterialOcr(id);
+      }
+    });
     return id;
   }
 
@@ -121,28 +134,25 @@ class MaterialService {
     int? pageOrder,
     String ocrText = '',
   }) async {
-    final pages = await pagesOf(materialId);
-    final order = pageOrder ?? (pages.isEmpty ? 0 : pages.last.pageOrder + 1);
-    final id = _uuid.v4();
-    await db.into(db.materialPages).insert(
-          MaterialPagesCompanion.insert(
-            id: id,
-            materialId: materialId,
-            pageOrder: order,
-            imagePath: Value(imagePath),
-            imageHash: Value(await pageHash(imagePath)),
-            ocrText: Value(ocrText),
-            recognitionStatus: const Value('pending'),
-          ),
-        );
-    await _touch(materialId);
-    return id;
-  }
-
-  Future<void> _touch(String materialId) async {
-    await (db.update(db.stimulusMaterials)
-          ..where((t) => t.id.equals(materialId)))
-        .write(StimulusMaterialsCompanion(updatedAt: Value(_clock())));
+    final hash = await pageHash(imagePath);
+    return db.transaction(() async {
+      final pages = await pagesOf(materialId);
+      final order = pageOrder ?? (pages.isEmpty ? 0 : pages.last.pageOrder + 1);
+      final id = _uuid.v4();
+      await db.into(db.materialPages).insert(
+            MaterialPagesCompanion.insert(
+              id: id,
+              materialId: materialId,
+              pageOrder: order,
+              imagePath: Value(imagePath),
+              imageHash: Value(hash),
+              ocrText: Value(ocrText),
+              recognitionStatus: Value(ocrText.trim().isEmpty ? 'pending' : 'done'),
+            ),
+          );
+      await _refreshMaterialOcr(materialId);
+      return id;
+    });
   }
 
   Future<List<MaterialPageRow>> pagesOf(String materialId) {
@@ -158,13 +168,16 @@ class MaterialService {
           ..where((t) => t.id.equals(pageId)))
         .getSingleOrNull();
     if (page == null) return;
-    await (db.update(db.materialPages)..where((t) => t.id.equals(pageId))).write(
-      MaterialPagesCompanion(
-        ocrText: Value(ocrText),
-        recognitionStatus: const Value('done'),
-      ),
-    );
-    await _refreshMaterialOcr(page.materialId);
+    await db.transaction(() async {
+      await (db.update(db.materialPages)..where((t) => t.id.equals(pageId)))
+          .write(
+        MaterialPagesCompanion(
+          ocrText: Value(ocrText),
+          recognitionStatus: const Value('done'),
+        ),
+      );
+      await _refreshMaterialOcr(page.materialId);
+    });
   }
 
   /// 4.9：重拍某页：替换图片路径并重置该页识别状态。
@@ -173,15 +186,19 @@ class MaterialService {
           ..where((t) => t.id.equals(pageId)))
         .getSingleOrNull();
     if (page == null) return;
-    await (db.update(db.materialPages)..where((t) => t.id.equals(pageId))).write(
-      MaterialPagesCompanion(
-        imagePath: Value(imagePath),
-        imageHash: Value(await pageHash(imagePath)),
-        ocrText: const Value(''),
-        recognitionStatus: const Value('pending'),
-      ),
-    );
-    await _refreshMaterialOcr(page.materialId);
+    final hash = await pageHash(imagePath);
+    await db.transaction(() async {
+      await (db.update(db.materialPages)..where((t) => t.id.equals(pageId)))
+          .write(
+        MaterialPagesCompanion(
+          imagePath: Value(imagePath),
+          imageHash: Value(hash),
+          ocrText: const Value(''),
+          recognitionStatus: const Value('pending'),
+        ),
+      );
+      await _refreshMaterialOcr(page.materialId);
+    });
   }
 
   /// 4.9：某页识别失败时记录状态，便于用户重试该页。
@@ -190,29 +207,61 @@ class MaterialService {
           ..where((t) => t.id.equals(pageId)))
         .getSingleOrNull();
     if (page == null) return;
-    await (db.update(db.materialPages)..where((t) => t.id.equals(pageId))).write(
-      const MaterialPagesCompanion(recognitionStatus: Value('failed')),
-    );
+    await db.transaction(() async {
+      await (db.update(db.materialPages)..where((t) => t.id.equals(pageId)))
+          .write(const MaterialPagesCompanion(recognitionStatus: Value('failed')));
+      await _refreshMaterialOcr(page.materialId);
+    });
+  }
+
+  static const _manualOcrKeyPrefix = 'material_manual_ocr:';
+
+  Future<String?> _manualOverride(String materialId) async {
+    final key = '$_manualOcrKeyPrefix$materialId';
+    final row = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals(key)))
+        .getSingleOrNull();
+    final value = row?.value.trim() ?? '';
+    return value.isEmpty ? null : value;
   }
 
   Future<void> _refreshMaterialOcr(String materialId) async {
+    final material = await (db.select(db.stimulusMaterials)
+          ..where((t) => t.id.equals(materialId)))
+        .getSingleOrNull();
+    if (material == null) return;
     final pages = await pagesOf(materialId);
-    final combined = pages
-        .map((p) => p.ocrText.trim())
-        .where((text) => text.isNotEmpty)
-        .join('\n\n');
+    final manual = await _manualOverride(materialId);
+    final combined = [
+      for (final p in pages)
+        if (p.ocrText.trim().isNotEmpty) p.ocrText.trim(),
+    ].join('\n\n');
     final anyPending = pages.any((p) => p.recognitionStatus == 'pending');
     final anyFailed = pages.any((p) => p.recognitionStatus == 'failed');
-    final status = combined.trim().isEmpty
-        ? 'pending'
-        : anyPending || anyFailed
-            ? 'partial'
-            : 'done';
+    final String text;
+    final String status;
+    if (manual != null) {
+      // 手动校对后的材料正文优先，后续增删页/换序/重拍刷新不得静默覆盖。
+      text = manual;
+      status = 'done';
+    } else if (combined.isNotEmpty) {
+      text = combined;
+      status = anyPending || anyFailed ? 'partial' : 'done';
+    } else if (material.ocrText.trim().isNotEmpty) {
+      // 兼容既有仅保存材料级 OCR 文本、页面尚无文本的数据。
+      text = material.ocrText.trim();
+      status = (pages.isEmpty || anyPending || anyFailed) && pages.isNotEmpty
+          ? 'partial'
+          : 'done';
+    } else {
+      text = '';
+      status = 'pending';
+    }
     await (db.update(db.stimulusMaterials)
           ..where((t) => t.id.equals(materialId)))
         .write(
       StimulusMaterialsCompanion(
-        ocrText: Value(combined),
+        ocrText: Value(text),
         ocrStatus: Value(status),
         updatedAt: Value(_clock()),
       ),
@@ -229,7 +278,7 @@ class MaterialService {
                   t.materialId.equals(materialId)))
             .write(MaterialPagesCompanion(pageOrder: Value(i)));
       }
-      await _touch(materialId);
+      await _refreshMaterialOcr(materialId);
     });
   }
 
@@ -240,27 +289,49 @@ class MaterialService {
     String? subjectId,
     String? ocrText,
   }) async {
-    await (db.update(db.stimulusMaterials)
-          ..where((t) => t.id.equals(materialId)))
-        .write(
-      StimulusMaterialsCompanion(
-        title: title == null ? const Value.absent() : Value(title),
-        subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
-        ocrText: ocrText == null ? const Value.absent() : Value(ocrText),
-        ocrStatus: ocrText == null
-            ? const Value.absent()
-            : Value(ocrText.trim().isEmpty ? 'pending' : 'done'),
-        updatedAt: Value(_clock()),
-      ),
-    );
+    await db.transaction(() async {
+      await (db.update(db.stimulusMaterials)
+            ..where((t) => t.id.equals(materialId)))
+          .write(
+        StimulusMaterialsCompanion(
+          title: title == null ? const Value.absent() : Value(title),
+          subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
+          ocrText: ocrText == null ? const Value.absent() : Value(ocrText),
+          ocrStatus: ocrText == null
+              ? const Value.absent()
+              : Value(ocrText.trim().isEmpty ? 'pending' : 'done'),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      if (ocrText != null) {
+        final key = '$_manualOcrKeyPrefix$materialId';
+        final trimmed = ocrText.trim();
+        if (trimmed.isEmpty) {
+          await (db.delete(db.settingsEntries)
+                ..where((t) => t.key.equals(key)))
+              .go();
+        } else {
+          await db.into(db.settingsEntries).insertOnConflictUpdate(
+                SettingsEntriesCompanion.insert(
+                  key: key,
+                  value: trimmed,
+                  updatedAt: _clock(),
+                ),
+              );
+        }
+      }
+    });
   }
 
   Future<void> removePage(String pageId) async {
     final page = await (db.select(db.materialPages)
           ..where((t) => t.id.equals(pageId)))
         .getSingleOrNull();
-    await (db.delete(db.materialPages)..where((t) => t.id.equals(pageId))).go();
-    if (page != null) await _touch(page.materialId);
+    if (page == null) return;
+    await db.transaction(() async {
+      await (db.delete(db.materialPages)..where((t) => t.id.equals(pageId))).go();
+      await _refreshMaterialOcr(page.materialId);
+    });
   }
 
   /// 7.15：把材料整理为纯文本上下文，供举一反三 / 变式生成引用原文。
@@ -269,14 +340,18 @@ class MaterialService {
     final buffer = StringBuffer();
     final title = m.title.trim();
     if (title.isNotEmpty) buffer.writeln('材料标题：$title');
-    final text = m.ocrText.trim();
-    if (text.isNotEmpty) buffer.writeln('材料正文：\n$text');
-    if (data.pages.length > 1) {
-      for (final p in data.pages) {
-        final pageText = p.ocrText.trim();
-        if (pageText.isEmpty || pageText == text) continue;
-        buffer.writeln('第${p.pageOrder + 1}页：$pageText');
-      }
+    final pageTexts = <String>[];
+    for (var i = 0; i < data.pages.length; i++) {
+      final pageText = data.pages[i].ocrText.trim();
+      if (pageText.isEmpty) continue;
+      pageTexts.add('第${i + 1}页：$pageText');
+    }
+    if (pageTexts.isNotEmpty) {
+      // 只输出一份完整原文（按页编号），避免“合并全文 + 逐页文本”重复。
+      buffer.writeln('材料正文：\n${pageTexts.join('\n')}');
+    } else {
+      final text = m.ocrText.trim();
+      if (text.isNotEmpty) buffer.writeln('材料正文：\n$text');
     }
     return buffer.toString().trim();
   }
@@ -306,14 +381,13 @@ class MaterialService {
     if (subjectId != null && subjectId.isNotEmpty) {
       q.where((t) => t.subjectId.equals(subjectId));
     }
-    final rows = await q.get();
     final keyword = (query ?? '').trim().toLowerCase();
-    if (keyword.isEmpty) return rows;
-    return rows
-        .where((r) =>
-            r.title.toLowerCase().contains(keyword) ||
-            r.ocrText.toLowerCase().contains(keyword))
-        .toList();
+    if (keyword.isNotEmpty) {
+      q.where((t) =>
+          t.title.lower().contains(keyword) |
+          t.ocrText.lower().contains(keyword));
+    }
+    return q.get();
   }
 
   Future<void> attachQuestion(String questionId, String materialId) async {

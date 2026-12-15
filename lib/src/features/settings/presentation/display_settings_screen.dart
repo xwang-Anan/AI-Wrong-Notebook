@@ -1,8 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/display_settings.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/data/services/question_image_post_processor.dart';
 
 /// 墨屏与显示设置（BOOX Tab10C Pro 等彩色电子纸设备优化入口）。
 class DisplaySettingsScreen extends ConsumerWidget {
@@ -70,6 +72,85 @@ class DisplaySettingsScreen extends ConsumerWidget {
                   onChanged: display.einkMode
                       ? (value) => notifier.setEnhanceImages(value)
                       : null,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('题目图片', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _Section(
+            child: Column(
+              children: <Widget>[
+                SwitchListTile(
+                  key: const Key('keep-original-image-switch'),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  title: const Text('保留彩色原图'),
+                  subtitle: const Text(
+                    '关闭时入库后生成灰度展示图并删除彩色原图（材料题、待人工核对、'
+                    'OCR 空文本、低置信度题例外，确认完成前保留原图），可节省存储并减少彩色墨水屏抖动。',
+                  ),
+                  value: display.keepOriginalImage,
+                  onChanged: (value) => notifier.setKeepOriginalImage(value),
+                ),
+                Divider(
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: colorScheme.outlineVariant,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Text('题目图片显示模式'),
+                      const SizedBox(height: 4),
+                      Text(
+                        '灰度适合大多数题目照片；黑白二值适合纯文字/公式截图，全屏查看时可切换并记住选择。',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (final mode in ImageDisplayMode.values)
+                            ChoiceChip(
+                              key: Key('image-display-mode-${mode.name}'),
+                              label: Text(mode.label),
+                              selected: display.imageDisplayMode == mode,
+                              onSelected: (_) =>
+                                  notifier.setImageDisplayMode(mode),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: colorScheme.outlineVariant,
+                ),
+                ListTile(
+                  key: const Key('migrate-question-images'),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  title: const Text('迁移存量题目图片'),
+                  subtitle: const Text(
+                    '为已有题目补生成灰度展示图，并按设置清理原图；材料题/待核对题保留原图，失败可重试。',
+                  ),
+                  trailing: const Icon(CupertinoIcons.chevron_right),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (_) => const _ImageMigrationDialog(),
+                  ),
                 ),
               ],
             ),
@@ -161,6 +242,10 @@ class DisplaySettingsScreen extends ConsumerWidget {
                   .setTextScale(DisplaySettings.defaults.textScale);
               await notifier.setEnhanceImages(
                   DisplaySettings.defaults.enhanceImages);
+              await notifier.setKeepOriginalImage(
+                  DisplaySettings.defaults.keepOriginalImage);
+              await notifier.setImageDisplayMode(
+                  DisplaySettings.defaults.imageDisplayMode);
             },
             icon: const Icon(CupertinoIcons.arrow_counterclockwise, size: 18),
             label: const Text('恢复默认显示设置'),
@@ -319,6 +404,106 @@ class _Tip extends StatelessWidget {
           Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
         ],
       ),
+    );
+  }
+}
+
+/// 6.7：存量题目图片迁移（可中断、失败保留原图并可重试）。
+class _ImageMigrationDialog extends ConsumerStatefulWidget {
+  const _ImageMigrationDialog();
+
+  @override
+  ConsumerState<_ImageMigrationDialog> createState() =>
+      _ImageMigrationDialogState();
+}
+
+class _ImageMigrationDialogState extends ConsumerState<_ImageMigrationDialog> {
+  bool _running = true;
+  String _status = '准备中…';
+  ImageMigrationReport? _report;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  Future<void> _run() async {
+    setState(() {
+      _running = true;
+      _error = null;
+      _report = null;
+      _status = '准备中…';
+    });
+    try {
+      final report = await ref
+          .read(questionImagePostProcessorProvider)
+          .migrateExistingQuestions(
+        onProgress: (processed, total) {
+          if (mounted) {
+            setState(() => _status = '已处理 $processed / $total');
+          }
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _report = report;
+        _running = false;
+        _status = '完成';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _running = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = _report;
+    final failed = report?.failed ?? 0;
+    return AlertDialog(
+      title: const Text('迁移存量题目图片'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (_running) ...<Widget>[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(_status),
+          ] else if (_error != null) ...<Widget>[
+            Text('迁移出错：$_error'),
+            const SizedBox(height: 8),
+            const Text('已处理的题目不受影响，可重试继续。'),
+          ] else if (report != null) ...<Widget>[
+            Text('共 ${report.total} 道待处理'),
+            Text('已处理 ${report.processed} 道'
+                '（删除原图 ${report.deletedOriginals}，保留原图 ${report.keptOriginal}）'),
+            Text('跳过 ${report.skipped}，失败 ${report.failed}'),
+            if (failed > 0) ...<Widget>[
+              const SizedBox(height: 8),
+              Text('有 $failed 道失败，已保留彩色原图，可重试。'),
+            ],
+          ],
+        ],
+      ),
+      actions: <Widget>[
+        if (!_running && (_error != null || failed > 0))
+          TextButton(
+            key: const Key('retry-image-migration'),
+            onPressed: _run,
+            child: const Text('重试'),
+          ),
+        TextButton(
+          key: const Key('close-image-migration'),
+          onPressed: _running ? null : () => Navigator.of(context).pop(),
+          child: const Text('关闭'),
+        ),
+      ],
     );
   }
 }

@@ -17,12 +17,18 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
     this._service, {
     QuestionRepository? questionRepository,
     AnalysisJobRepository? analysisJobRepository,
+    this.onTextExtracted,
+    this.onPartialAnalysis,
   })  : _questionRepository = questionRepository,
         _analysisJobRepository = analysisJobRepository;
 
   final AiAnalysisService _service;
   final QuestionRepository? _questionRepository;
   final AnalysisJobRepository? _analysisJobRepository;
+  /// 6.7：识题文本一返回即回调（用于并行知识点分类）。
+  final Future<void> Function(QuestionRecord extracted)? onTextExtracted;
+  /// 6.7：解析流式文本回调（questionId, partialText）。
+  final void Function(String questionId, String partial)? onPartialAnalysis;
 
   @override
   Future<String> run(AnalysisJobExecutionContext context) async {
@@ -113,6 +119,10 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
       updated = await QuestionAnalysisPipeline(_service).analyze(
         question,
         extractionResult: extraction,
+        onTextExtracted: onTextExtracted,
+        onPartialAnalysis: onPartialAnalysis == null
+            ? null
+            : (partial) => onPartialAnalysis!(question.id, partial),
         onProgress: (completed, total, {int failed = 0}) {
           final nextProgress = AnalysisJobProgress(
             stage: AnalysisJobProgressStage.analyzingCandidates,

@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
+import 'package:smart_wrong_notebook/src/core/utils/limited_concurrency.dart';
+import 'package:smart_wrong_notebook/src/data/files/image_processing_service.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_http_client.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
@@ -191,12 +197,30 @@ class AiAnalysisService {
   AiAnalysisService({
     required this.settingsRepository,
     this.materialContextLoader,
-  });
+    AiHttpClient? httpClient,
+    ImageProcessingService? imageProcessingService,
+  })  : _httpClient = httpClient ?? AiHttpClient.shared,
+        _imageProcessing =
+            imageProcessingService ?? ImageProcessingService.shared;
 
   final SettingsRepository settingsRepository;
+  final AiHttpClient _httpClient;
+  final ImageProcessingService _imageProcessing;
 
   /// 阅读材料原文上下文加载器（材料题举一反三使用）。
   final MaterialContextLoader? materialContextLoader;
+
+  /// 6.7：拍照/选图阶段预热到 AI 服务域的 TCP 连接，只做握手不发请求，
+  /// 不会产生任何计费调用；失败静默忽略。
+  Future<void> prewarm() async {
+    try {
+      final config = await settingsRepository.getAiProviderConfig();
+      if (config == null || config.apiKey.trim().isEmpty) return;
+      await _httpClient.prewarm(config);
+    } catch (_) {
+      // 预热失败不影响正常操作。
+    }
+  }
 
   static const _maxRetries = 2; // 最多重试2次（总共3次请求）
   static const _baseDelayMs = 1000; // 基础延迟1秒
@@ -220,10 +244,14 @@ class AiAnalysisService {
       );
 
       if (shouldRetry && attempt <= _maxRetries) {
-        final delayMs = _baseDelayMs * attempt;
+        // 6.6：429/503 可带 Retry-After；否则指数退避并加入随机抖动。
+        final retryAfter = _retryAfterDuration(e);
+        final jitterMs = DateTime.now().microsecondsSinceEpoch % 200;
+        final delay = retryAfter ??
+            Duration(milliseconds: _baseDelayMs * attempt + jitterMs);
         debugPrint(
-            '[AiAnalysisService] 请求失败，${delayMs}ms 后重试 (第 $attempt 次)...');
-        await Future.delayed(Duration(milliseconds: delayMs));
+            '[AiAnalysisService] 请求失败，${delay.inMilliseconds}ms 后重试 (第 $attempt 次)...');
+        await Future.delayed(delay);
         return _retryPost(
           dio,
           path,
@@ -233,6 +261,25 @@ class AiAnalysisService {
         );
       }
       rethrow;
+    }
+  }
+
+  Duration? _retryAfterDuration(DioException e) {
+    final raw = e.response?.headers.value('retry-after')?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final seconds = int.tryParse(raw);
+    if (seconds != null) {
+      return Duration(seconds: seconds.clamp(0, 120));
+    }
+    try {
+      final date = HttpDate.parse(raw);
+      final diff = date.difference(DateTime.now());
+      if (diff.isNegative) return Duration.zero;
+      return diff > const Duration(seconds: 120)
+          ? const Duration(seconds: 120)
+          : diff;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -249,8 +296,26 @@ class AiAnalysisService {
       }
       data = jsonDecode(trimmed);
     }
-    return (data as Map<String, dynamic>)['choices'][0]['message']['content']
-        as String;
+    final choices = (data as Map<String, dynamic>)['choices'];
+    if (choices is! List || choices.isEmpty || choices.first is! Map) {
+      throw const FormatException('AI 响应缺少 choices');
+    }
+    final choice = choices.first as Map;
+    if (choice['finish_reason'] == 'length') {
+      // 6.7：截断显式报错，避免把半截解析当成完整结果保存。
+      throw AiAnalysisException('AI 输出达到最大长度被截断，结果不完整');
+    }
+    final message = choice['message'];
+    if (message is! Map) {
+      throw const FormatException('AI 响应缺少 message');
+    }
+    final content = message['content'];
+    if (content is String && content.isNotEmpty) return content;
+    final reasoning = message['reasoning_content'];
+    if (reasoning is String && reasoning.trim().isNotEmpty) {
+      throw AiAnalysisException('模型只返回了思考过程，未返回最终答案（max_tokens 可能不足）');
+    }
+    return content is String ? content : '';
   }
 
   String _extractContentFromSse(String body) {
@@ -281,25 +346,24 @@ class AiAnalysisService {
   }
 
   Dio _createClient(AiProviderConfig config) {
-    final baseUrl = config.effectiveBaseUrl;
-    return Dio(BaseOptions(
-      baseUrl: baseUrl,
-      headers: <String, String>{
-        'Content-Type': 'application/json',
-        if (config.apiKey.isNotEmpty)
-          'Authorization': 'Bearer ${config.apiKey}',
-      },
+    // 6.6/6.7：复用连接池并预热 TCP；6.6：统一规范化 API 根地址。
+    unawaited(_httpClient.prewarm(config));
+    return _httpClient.dioFor(
+      config,
       connectTimeout: const Duration(seconds: 60),
       receiveTimeout: const Duration(seconds: 240),
-    ));
+    );
   }
 
   /// Returns the model ids that this API key can access through the standard
   /// OpenAI-compatible endpoint. A successful request does not imply that
   /// every returned model accepts images.
   Future<List<String>> fetchAvailableModels(AiProviderConfig config) async {
-    if (config.baseUrl.trim().isEmpty || config.apiKey.trim().isEmpty) {
-      throw AiAnalysisException('请先选择服务商并填写 API Key');
+    if (config.baseUrl.trim().isEmpty) {
+      throw AiAnalysisException('请先选择服务商并填写 API 地址');
+    }
+    if (!config.hasValidKey) {
+      throw AiAnalysisException('请先填写 API Key（本地无密钥模型可留空）');
     }
 
     try {
@@ -491,16 +555,20 @@ class AiAnalysisService {
     debugPrint('[AiAnalysisService] extractQuestionStructure called');
 
     final config = await _requireConfig();
-    final imageBytes = await File(imagePath).readAsBytes();
+    final imageBytes = await _imageProcessing.uploadBytesForFile(imagePath);
     try {
-      final extractionContent = await _requestAiContentWithImage(
-        config: config,
-        systemPrompt: await _loadExtractionSystemPrompt(),
-        prompt: _buildExtractionPrompt(
-            subjectName: subjectName, textHint: textHint),
-        imageBytes: imageBytes,
-        maxTokens: 1600,
-        imageDetail: 'auto',
+      final systemPrompt = await _loadExtractionSystemPrompt();
+      final extractionContent = await AiTiming.measure(
+        'extractDone',
+        () => _requestAiContentWithImage(
+          config: config,
+          systemPrompt: systemPrompt,
+          prompt: _buildExtractionPrompt(
+              subjectName: subjectName, textHint: textHint),
+          imageBytes: imageBytes,
+          maxTokens: 1200,
+          imageDetail: 'auto',
+        ),
       );
       final extraction = _parseExtractionResponse(extractionContent);
 
@@ -530,38 +598,43 @@ class AiAnalysisService {
   }) async {
     final candidates = splitResult.candidates;
     final total = candidates.length;
-    var completed = 0;
     var failed = 0;
     final payloads = <CandidateAnalysisPayload>[];
 
     debugPrint(
-        '[AiAnalysisService] analyzeSplitCandidates: $total candidates, serial');
+        '[AiAnalysisService] analyzeSplitCandidates: $total candidates, concurrency 3');
 
-    for (final candidate in candidates) {
-      try {
-        final payload = await _analyzeSplitCandidateWithRetry(
-          questionId: questionId,
-          subjectName: subjectName,
-          candidate: candidate,
-          imagePath: imagePath,
-        );
-        payloads.add(payload);
-      } catch (e) {
-        debugPrint(
-            '[AiAnalysisService] candidate ${candidate.order} failed after retry: $e');
-        failed++;
-        payloads.add(CandidateAnalysisPayload.failed(
-          candidateId: candidate.id,
-          order: candidate.order,
-          questionText: candidate.text,
-          errorMessage: e.toString(),
-        ));
-      } finally {
-        completed++;
-        onProgress?.call(completed, total, failed: failed);
-      }
+    // 6.7：多题拆分解析有限并发（最多 3 个），单题失败隔离，结果按原始顺序返回。
+    final tasks = candidates
+        .map((candidate) => () async {
+              try {
+                return await _analyzeSplitCandidateWithRetry(
+                  questionId: questionId,
+                  subjectName: subjectName,
+                  candidate: candidate,
+                  imagePath: imagePath,
+                );
+              } catch (e) {
+                debugPrint(
+                    '[AiAnalysisService] candidate ${candidate.order} failed after retry: $e');
+                return CandidateAnalysisPayload.failed(
+                  candidateId: candidate.id,
+                  order: candidate.order,
+                  questionText: candidate.text,
+                  errorMessage: e.toString(),
+                );
+              }
+            })
+        .toList(growable: false);
+    final rawPayloads = await runLimitedConcurrency<CandidateAnalysisPayload>(
+      tasks,
+      maxConcurrency: 3,
+    );
+    for (final payload in rawPayloads) {
+      if (payload.analysisResult == null) failed++;
+      payloads.add(payload);
+      onProgress?.call(payloads.length, total, failed: failed);
     }
-
     payloads.sort((a, b) => a.order.compareTo(b.order));
     return payloads;
   }
@@ -635,8 +708,11 @@ class AiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    void Function(String partial)? onPartialResponse,
   }) async {
     debugPrint('[AiAnalysisService] analyzeExtractedQuestion called');
+    final analysisStopwatch = Stopwatch()..start();
+    try {
 
     final config = await _requireConfig();
     final isGraphicalQuestion = this.isGraphicalQuestion(
@@ -667,7 +743,7 @@ class AiAnalysisService {
       if (imagePath != null &&
           shouldSendImageForAnalysis &&
           File(imagePath).existsSync()) {
-        final imageBytes = await File(imagePath).readAsBytes();
+        final imageBytes = await _imageProcessing.uploadBytesForFile(imagePath);
 
         final String imagePrompt;
         if (isCompositeLanguageAnalysis) {
@@ -684,11 +760,14 @@ class AiAnalysisService {
             prompt: imagePrompt,
             imageBytes: imageBytes,
             maxTokens: isCompositeLanguageAnalysis || shouldAnalyzeImageFirst
-                ? 3000
-                : 2000,
+                ? 2400
+                : 1600,
             imageDetail: isCompositeLanguageAnalysis || shouldAnalyzeImageFirst
                 ? 'high'
                 : 'auto',
+            allowThinking:
+                isCompositeLanguageAnalysis || shouldAnalyzeImageFirst,
+            onPartialResponse: onPartialResponse,
           );
           final analysis = _parseAnalysisResponse(content);
           return _ensureAnalysisConsistency(
@@ -721,8 +800,11 @@ class AiAnalysisService {
             systemPrompt: systemPrompt,
             prompt: prompt,
             imageBytes: imageBytes,
-            maxTokens: 2200,
+            maxTokens: 1800,
             imageDetail: 'auto',
+            allowThinking:
+                isCompositeLanguageAnalysis || shouldAnalyzeImageFirst,
+            onPartialResponse: onPartialResponse,
           );
           final analysis = _parseAnalysisResponse(content);
           return _ensureAnalysisConsistency(
@@ -756,7 +838,9 @@ class AiAnalysisService {
           config: config,
           systemPrompt: systemPrompt,
           prompt: prompt,
-          maxTokens: isCompositeLanguageAnalysis ? 3000 : 2000,
+          maxTokens: isCompositeLanguageAnalysis ? 2400 : 1600,
+          allowThinking: isCompositeLanguageAnalysis,
+          onPartialResponse: onPartialResponse,
         );
       } on DioException catch (e) {
         if (!_shouldRetryTextAnalysisWithCompact(e)) rethrow;
@@ -766,8 +850,10 @@ class AiAnalysisService {
           config: config,
           systemPrompt: systemPrompt,
           prompt: _buildCompactAnalysisPrompt(correctedText, subjectName),
-          maxTokens: 1800,
+          maxTokens: 1400,
           temperature: 0.2,
+          allowThinking: false,
+          onPartialResponse: onPartialResponse,
         );
       }
       final analysis = _parseAnalysisResponse(content);
@@ -788,6 +874,9 @@ class AiAnalysisService {
         throw AiAnalysisException('AI 返回内容格式异常，请重试或换一张更清晰的图片');
       }
       throw AiAnalysisException('AI 解析失败: $e');
+    }
+    } finally {
+      AiTiming.recordSince('analysisDone', analysisStopwatch);
     }
   }
 
@@ -999,7 +1088,7 @@ class AiAnalysisService {
   Future<String> recognizeMaterialPage(String imagePath) async {
     try {
       final config = await _requireConfig();
-      final bytes = await File(imagePath).readAsBytes();
+      final bytes = await _imageProcessing.uploadBytesForFile(imagePath);
       final content = await _requestAiContentWithImage(
         config: config,
         systemPrompt: '你是 OCR 文字识别引擎。只输出图片中的文字内容，'
@@ -1825,7 +1914,7 @@ class AiAnalysisService {
 
     if (config == null ||
         config.baseUrl.isEmpty ||
-        config.apiKey.isEmpty ||
+        !config.hasValidKey ||
         config.model.isEmpty) {
       debugPrint('[AiAnalysisService] No config - throwing error');
       throw AiAnalysisException('AI 未配置，请在设置中配置 API 地址、API Key 和模型');
@@ -1856,9 +1945,8 @@ class AiAnalysisService {
   }) {
     final status = e.response?.statusCode;
     if (status != null) return retryStatusCodes.contains(status);
+    // 6.6：仅连接超时/连接错误可安全重试；发送/接收超时可能已计费，不重试。
     if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.connectionError) {
       return true;
     }
@@ -2260,7 +2348,22 @@ class AiAnalysisService {
     required String prompt,
     int maxTokens = 2000,
     double temperature = 0.7,
+    bool allowThinking = false,
+    void Function(String partial)? onPartialResponse,
   }) async {
+    if (onPartialResponse != null && _usesOpenAiCompatibleChat(config)) {
+      return _streamChat(
+        config: config,
+        messages: <Map<String, dynamic>>[
+          <String, dynamic>{'role': 'system', 'content': systemPrompt},
+          <String, dynamic>{'role': 'user', 'content': prompt},
+        ],
+        maxTokens: maxTokens,
+        temperature: temperature,
+        allowThinking: allowThinking,
+        onPartialResponse: onPartialResponse,
+      );
+    }
     final dio = _createClient(config);
     final payload = _applyProviderOptions(
       <String, dynamic>{
@@ -2273,10 +2376,83 @@ class AiAnalysisService {
         'max_tokens': maxTokens,
       },
       config,
+      allowThinking: allowThinking,
     );
-    final response = await _retryPost(dio, '/chat/completions', data: payload);
+    final response = await AiTiming.measure(
+      'upload',
+      () => _retryPost(dio, '/chat/completions', data: payload),
+    );
 
     return _extractContentFromResponse(response);
+  }
+
+  /// 6.7：分析结果流式输出。已收到部分内容后中断不再重试，由调用方丢弃残缺结果。
+  Future<String> _streamChat({
+    required AiProviderConfig config,
+    required List<Map<String, dynamic>> messages,
+    required int maxTokens,
+    required double temperature,
+    required bool allowThinking,
+    required void Function(String partial) onPartialResponse,
+  }) async {
+    final client = AiJsonClient(
+      settingsRepository: settingsRepository,
+      httpClient: _httpClient,
+    );
+    var receivedPartial = false;
+    try {
+      return await AiTiming.measure(
+        'streamDone',
+        () => client.chatTextStreaming(
+          config,
+          messages: messages,
+          maxTokens: maxTokens,
+          temperature: temperature,
+          json: true,
+          thinking:
+              allowThinking && (config.thinkingEnabled ?? false),
+          onDelta: (_, full) {
+            receivedPartial = true;
+            onPartialResponse(full);
+          },
+        ),
+      );
+    } on AiJsonException catch (e) {
+      if (receivedPartial) {
+        throw AiAnalysisException('AI 输出中断，未完成的结果已丢弃，请重试');
+      }
+      if (e.kind == AiJsonErrorKind.config) {
+        throw AiAnalysisException(e.message);
+      }
+      final status = e.statusCode ??
+          (e.kind == AiJsonErrorKind.rateLimited
+              ? 429
+              : e.kind == AiJsonErrorKind.server
+                  ? 500
+                  : e.kind == AiJsonErrorKind.auth
+                      ? 401
+                      : null);
+      final requestOptions = RequestOptions(path: '/chat/completions');
+      throw DioException(
+        requestOptions: requestOptions,
+        type: e.kind == AiJsonErrorKind.timeout
+            ? DioExceptionType.receiveTimeout
+            : e.kind == AiJsonErrorKind.network
+                ? DioExceptionType.connectionError
+                : status != null
+                    ? DioExceptionType.badResponse
+                    : DioExceptionType.unknown,
+        response: status == null
+            ? null
+            : Response<dynamic>(
+                requestOptions: requestOptions,
+                statusCode: status,
+                data: e.message,
+              ),
+        error: e,
+        message: e.message,
+      );
+    }
   }
 
   /// 当前服务商是否为 DeepSeek 官方 API。
@@ -2296,11 +2472,13 @@ class AiAnalysisService {
   Map<String, dynamic> _applyProviderOptions(
     Map<String, dynamic> payload,
     AiProviderConfig config, {
-    bool allowThinking = true,
+    bool allowThinking = false,
   }) {
     if (!isDeepSeekProvider(config)) return payload;
 
-    final thinkingEnabled = allowThinking && (config.thinkingEnabled ?? true);
+    // 6.7：识题/解析默认关闭思考模式；只有调用方明确允许（复杂图形题/复合题）
+    // 且用户在设置中开启时才启用。未配置时按关闭处理。
+    final thinkingEnabled = allowThinking && (config.thinkingEnabled ?? false);
     if (!thinkingEnabled) {
       payload['thinking'] = <String, dynamic>{'type': 'disabled'};
       return payload;
@@ -2309,7 +2487,7 @@ class AiAnalysisService {
     payload['thinking'] = <String, dynamic>{'type': 'enabled'};
     final effort = config.reasoningEffort;
     payload['reasoning_effort'] =
-        (effort != null && effort.isNotEmpty) ? effort : 'high';
+        (effort != null && effort.isNotEmpty) ? effort : 'low';
     // 思考模式下采样参数不生效，去掉以免误导。
     payload.remove('temperature');
     final maxTokens = payload['max_tokens'];
@@ -2324,7 +2502,7 @@ class AiAnalysisService {
   Map<String, dynamic> debugApplyProviderOptions(
     Map<String, dynamic> payload,
     AiProviderConfig config, {
-    bool allowThinking = true,
+    bool allowThinking = false,
   }) {
     return _applyProviderOptions(payload, config, allowThinking: allowThinking);
   }
@@ -2347,7 +2525,8 @@ class AiAnalysisService {
     int maxTokens = 2000,
     String imageDetail = 'auto',
     double temperature = 0.7,
-    bool allowThinking = true,
+    bool allowThinking = false,
+    void Function(String partial)? onPartialResponse,
   }) async {
     final dio = _createClient(config);
     final base64Image = base64Encode(imageBytes);
@@ -2381,7 +2560,21 @@ class AiAnalysisService {
         config,
         allowThinking: allowThinking,
       );
-      final response = await _retryPost(dio, '/chat/completions', data: payload);
+      if (onPartialResponse != null) {
+        return _streamChat(
+          config: config,
+          messages: (payload['messages'] as List)
+              .cast<Map<String, dynamic>>(),
+          maxTokens: maxTokens,
+          temperature: temperature,
+          allowThinking: allowThinking,
+          onPartialResponse: onPartialResponse,
+        );
+      }
+      final response = await AiTiming.measure(
+        'upload',
+        () => _retryPost(dio, '/chat/completions', data: payload),
+      );
       return _extractContentFromResponse(response);
     }
 
@@ -4961,7 +5154,7 @@ class AiAnalysisService {
 
     if (config == null ||
         config.baseUrl.isEmpty ||
-        config.apiKey.isEmpty ||
+        !config.hasValidKey ||
         config.model.isEmpty) {
       debugPrint('[AiAnalysisService] No config - using direct compare');
       return userAnswer == correctAnswer;
@@ -6746,6 +6939,7 @@ class _FakeAiAnalysisService extends AiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    void Function(String partial)? onPartialResponse,
   }) async {
     return _fakeResult();
   }
@@ -6828,6 +7022,7 @@ class TestAiAnalysisService extends AiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    void Function(String partial)? onPartialResponse,
   }) async {
     analysisCallCount++;
     if (imagePath != null) analysisImageCallCount++;

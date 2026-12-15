@@ -64,6 +64,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   String _importStatusLabel(String status) {
     return switch (status) {
       ImportTaskService.statusAnalyzing => '解析中',
+      ImportTaskService.statusClaimed => '解析中（已领取）',
       ImportTaskService.statusReview => '待校对',
       ImportTaskService.statusSaving => '落库中',
       ImportTaskService.statusFailed => '失败',
@@ -89,8 +90,13 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         );
         await ref.read(questionRepositoryProvider).saveDraft(record);
         await service.complete(task.id);
-        // 后台解析任务重试落库后与其它保存入口一致触发知识点分类。
+        // 后台解析任务重试落库后与其它保存入口一致触发知识点分类与图片入库后处理。
         unawaited(ref.read(questionClassificationRunnerProvider)([record]));
+        try {
+          await ref
+              .read(questionImagePostProcessorProvider)
+              .processQuestion(record.id);
+        } catch (_) {}
       } catch (e) {
         await service.fail(task.id, errorCode: 'save_$e');
         rethrow;
@@ -164,7 +170,9 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                     ? '保存失败，草稿已保留，可仅重试落库。'
                     : task.status == ImportTaskService.statusAnalyzing
                         ? '正在解析，若长时间无进展可重试。'
-                        : '任务尚未完成：$errorCode',
+                        : task.status == ImportTaskService.statusClaimed
+                            ? '正在解析，请稍候；长时间无进展会自动标记失败并可重试。'
+                            : '任务尚未完成：$errorCode',
             style: textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -184,8 +192,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                           ),
                   child: const Text('查看校对'),
                 ),
-              if (task.status == ImportTaskService.statusFailed ||
-                  task.status == ImportTaskService.statusAnalyzing)
+              if (task.status == ImportTaskService.statusFailed)
                 OutlinedButton(
                   key: Key('inbox-import-retry-${task.id}'),
                   onPressed: _busy

@@ -310,6 +310,7 @@ class DriftQuestionRepository implements QuestionRepository {
             id: Value(record.id),
             subject: Value(record.subject.name),
             originalImagePath: Value(record.imagePath),
+            displayImagePath: Value(record.displayImagePath),
             originalText: Value(record.extractedQuestionText),
             correctedText: Value(record.normalizedQuestionText),
             masteryLevel: Value(record.masteryLevel.name),
@@ -465,6 +466,7 @@ class DriftQuestionRepository implements QuestionRepository {
     return domain.QuestionRecord(
       id: row.id,
       imagePath: row.originalImagePath ?? '',
+      displayImagePath: row.displayImagePath,
       subject: Subject.values.firstWhere((s) => s.name == row.subject,
           orElse: () => Subject.unknown),
       extractedQuestionText: row.originalText,

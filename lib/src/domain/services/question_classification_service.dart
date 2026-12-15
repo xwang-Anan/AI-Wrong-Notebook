@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
@@ -224,16 +225,19 @@ class QuestionClassificationService {
     Map<String, dynamic> response = <String, dynamic>{};
     String? error;
     try {
-      response = await client.chatJson(
-        config,
-        messages: <Map<String, dynamic>>[
-          <String, dynamic>{
-            'role': 'system',
-            'content': '你只输出严格的 JSON 对象，不输出任何额外文字。',
-          },
-          <String, dynamic>{'role': 'user', 'content': prompt},
-        ],
-        maxTokens: 1500,
+      response = await AiTiming.measure(
+        'classificationDone',
+        () => client.chatJson(
+          config,
+          messages: <Map<String, dynamic>>[
+            <String, dynamic>{
+              'role': 'system',
+              'content': '你只输出严格的 JSON 对象，不输出任何额外文字。',
+            },
+            <String, dynamic>{'role': 'user', 'content': prompt},
+          ],
+          maxTokens: 1500,
+        ),
       );
     } on AiJsonException catch (e) {
       error = e.message;

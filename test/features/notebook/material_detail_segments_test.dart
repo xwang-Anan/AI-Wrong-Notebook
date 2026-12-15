@@ -93,6 +93,7 @@ void main() {
     });
     await tester.pump();
     expect(find.text('第一页原文：柳树发芽了。'), findsOneWidget);
+    expect(find.text('春天来了，万物复苏。'), findsNothing);
     expect(find.text('第 1 页'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('detail-segment-analysis')));

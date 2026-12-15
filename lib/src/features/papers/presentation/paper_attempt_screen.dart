@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,8 @@ import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     show PaperAttemptRow, PaperItemRow, PaperRow;
 import 'package:smart_wrong_notebook/src/domain/services/paper_snapshot.dart';
+
+import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
 
 import 'paper_material_card.dart';
 import 'paper_result_screen.dart';
@@ -41,6 +45,8 @@ class _PaperAttemptScreenState extends ConsumerState<PaperAttemptScreen> {
       <String, TextEditingController>{};
   final Map<String, String> _choiceAnswers = <String, String>{};
   bool _submitting = false;
+  int _currentIndex = 0;
+  String? _attemptId;
 
   @override
   void initState() {
@@ -63,14 +69,39 @@ class _PaperAttemptScreenState extends ConsumerState<PaperAttemptScreen> {
     final items = await repo.itemsOf(widget.paperId);
     final attemptService = ref.read(paperAttemptServiceProvider);
     final attempt = await attemptService.startAttempt(widget.paperId);
+    _attemptId = attempt.id;
+    _currentIndex = attempt.currentIndex;
+    final draft = PaperAttemptService.draftAnswersOf(attempt);
     for (final item in items) {
       final snapshot = PaperSnapshot.decode(item.questionSnapshotJson);
       final type = PaperSnapshot.questionType(snapshot);
       if (type != 'choice') {
-        _controllers.putIfAbsent(item.id, () => TextEditingController());
+        _controllers.putIfAbsent(
+          item.id,
+          () => TextEditingController(text: draft[item.id] ?? ''),
+        );
+      } else {
+        final value = draft[item.id]?.trim() ?? '';
+        if (value.isNotEmpty) _choiceAnswers[item.id] = value;
       }
     }
     return _AttemptData(paper: paper, items: items, attempt: attempt);
+  }
+
+  /// 6.2：每次作答变化都持久化草稿，退出/崩溃/旋转后可恢复。
+  void _onAnswerChanged(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    final attemptId = _attemptId;
+    if (attemptId == null) return;
+    unawaited(
+      ref.read(paperAttemptServiceProvider).saveProgress(
+            attemptId: attemptId,
+            answers: _collectAnswers(),
+            currentIndex: _currentIndex,
+          ),
+    );
   }
 
   Map<String, String> _collectAnswers() {
@@ -162,7 +193,7 @@ class _PaperAttemptScreenState extends ConsumerState<PaperAttemptScreen> {
         item: item,
         choiceAnswers: _choiceAnswers,
         controllers: _controllers,
-        onChanged: () => setState(() {}),
+        onChanged: () => _onAnswerChanged(i),
       ));
     }
     return widgets;
@@ -373,6 +404,7 @@ class _AttemptItemCard extends StatelessWidget {
                 hintText: type == 'solution' ? '请写出解答过程…' : '请输入答案…',
               ),
               onChanged: (_) => onChanged(),
+              onTap: onChanged,
             ),
         ],
       ),

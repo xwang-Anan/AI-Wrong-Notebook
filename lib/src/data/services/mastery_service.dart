@@ -44,9 +44,12 @@ class MasteryService {
 
   /// 记录一次作答并重算受影响知识点的掌握度。
   ///
-  /// - [score] 非空时按得分率计入；否则按 [isCorrect] 取 0/1；
+  /// - 6.4：[points] 为题目分值、[scoreRate] 为 0..1 得分率，分开保存；
+  ///   仅传 [score] 时兼容旧语义：有 [points] 按得分/分值归一，否则按 0..1；
   /// - [knowledgePoints] 为空时不关联知识点（仍写入 attempts）；
   /// - 同一知识点按 (知识点, 角色) 去重，避免主键冲突。
+  /// - 6.5：attempt、关联、掌握度、复习计划写入同一事务；传入 [attemptId]
+  ///   时若该 attempt 已存在则直接返回，保证重复提交幂等。
   Future<RecordedAttempt> recordAttempt({
     String? questionId,
     String? questionPartId,
@@ -58,6 +61,8 @@ class MasteryService {
     String? userAnswer,
     String result = 'graded',
     double? score,
+    double? points,
+    double? scoreRate,
     bool? isCorrect,
     int? responseTimeMs,
     bool hintUsed = false,
@@ -66,65 +71,94 @@ class MasteryService {
     List<AttemptKnowledgeLink> knowledgePoints = const <AttemptKnowledgeLink>[],
     DateTime? createdAt,
     bool recomputeMastery = true,
+    String? attemptId,
   }) async {
     final now = createdAt ?? _clock();
-    final attemptId = _uuid.v4();
-    await db.into(db.attempts).insert(
-          AttemptsCompanion.insert(
-            id: attemptId,
-            questionId: Value(questionId),
-            questionPartId: Value(questionPartId),
-            materialId: Value(materialId),
-            exerciseId: Value(exerciseId),
-            seedQuestionId: Value(seedQuestionId),
-            paperItemId: Value(paperItemId),
-            context: Value(context),
-            userAnswer: Value(userAnswer),
-            result: Value(result),
-            score: Value(score),
-            isCorrect: Value(isCorrect),
-            responseTimeMs: Value(responseTimeMs),
-            hintUsed: Value(hintUsed),
-            errorType: Value(errorType),
-            analysisVersion: Value(analysisVersion),
-            createdAt: now,
-          ),
-        );
-
     final uniqueLinks = <String, AttemptKnowledgeLink>{};
     for (final link in knowledgePoints) {
       uniqueLinks['${link.knowledgePointId}|${link.role}'] = link;
     }
-    for (final link in uniqueLinks.values) {
-      await db.into(db.attemptKnowledgePoints).insertOnConflictUpdate(
-            AttemptKnowledgePointsCompanion.insert(
-              attemptId: attemptId,
-              knowledgePointId: link.knowledgePointId,
-              role: Value(link.role),
-              weight: Value(link.weight),
+    final resolvedRate = scoreRate ??
+        (score == null
+            ? null
+            : (points != null && points > 0
+                ? (score / points).clamp(0.0, 1.0).toDouble()
+                : score.clamp(0.0, 1.0).toDouble()));
+    final id = attemptId ?? _uuid.v4();
+    final pointIds = <String>{for (final l in uniqueLinks.values) l.knowledgePointId};
+
+    return db.transaction(() async {
+      final existing = await (db.select(db.attempts)
+            ..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+      if (existing != null) {
+        // 幂等：同一 attempt 重复提交不重复写入关联、掌握度与复习计划。
+        return RecordedAttempt(
+          attemptId: existing.id,
+          knowledgePointIds: pointIds.toList(),
+          masteryByPoint: const <String, MasterySnapshot>{},
+        );
+      }
+      await db.into(db.attempts).insert(
+            AttemptsCompanion.insert(
+              id: id,
+              questionId: Value(questionId),
+              questionPartId: Value(questionPartId),
+              materialId: Value(materialId),
+              exerciseId: Value(exerciseId),
+              seedQuestionId: Value(seedQuestionId),
+              paperItemId: Value(paperItemId),
+              context: Value(context),
+              userAnswer: Value(userAnswer),
+              result: Value(result),
+              score: Value(score),
+              points: Value(points),
+              scoreRate: Value(resolvedRate),
+              isCorrect: Value(isCorrect),
+              responseTimeMs: Value(responseTimeMs),
+              hintUsed: Value(hintUsed),
+              errorType: Value(errorType),
+              analysisVersion: Value(analysisVersion),
+              createdAt: now,
             ),
           );
-    }
 
-    final mastery = <String, MasterySnapshot>{};
-    final pointIds = <String>{for (final l in uniqueLinks.values) l.knowledgePointId};
-    if (recomputeMastery) {
-      for (final pointId in pointIds) {
-        mastery[pointId] = await recomputePoint(pointId, now: now);
+      for (final link in uniqueLinks.values) {
+        await db.into(db.attemptKnowledgePoints).insertOnConflictUpdate(
+              AttemptKnowledgePointsCompanion.insert(
+                attemptId: id,
+                knowledgePointId: link.knowledgePointId,
+                role: Value(link.role),
+                weight: Value(link.weight),
+              ),
+            );
       }
-    }
-    // 6.6：知识点级复习计划，答对间隔翻倍（上限 60 天），答错回到 1 天。
-    if (result == 'graded') {
-      final correct = isCorrect ?? (score != null && score >= 0.6);
-      for (final pointId in pointIds) {
-        await _updateSchedule(pointId, now, correct: correct);
+
+      final mastery = <String, MasterySnapshot>{};
+      if (recomputeMastery) {
+        for (final pointId in pointIds) {
+          mastery[pointId] = await recomputePoint(pointId, now: now);
+        }
       }
-    }
-    return RecordedAttempt(
-      attemptId: attemptId,
-      knowledgePointIds: pointIds.toList(),
-      masteryByPoint: mastery,
-    );
+      // 6.5：只有到期复习（review）推进复习计划；练习/做卷/自评均不推进，
+      // 且同日重复答对不连续翻倍。
+      if (result == 'graded' && context == 'review') {
+        final correct = isCorrect ?? (resolvedRate != null && resolvedRate >= 0.6);
+        for (final link in uniqueLinks.values) {
+          await _updateSchedule(
+            link.knowledgePointId,
+            now,
+            correct: correct,
+            role: link.role,
+          );
+        }
+      }
+      return RecordedAttempt(
+        attemptId: id,
+        knowledgePointIds: pointIds.toList(),
+        masteryByPoint: mastery,
+      );
+    });
   }
 
   /// 根据题目的 question_knowledge_points 关联记录一次作答；
@@ -133,6 +167,8 @@ class MasteryService {
     required String questionId,
     required bool isCorrect,
     double? score,
+    double? points,
+    double? scoreRate,
     String context = 'review',
     String? userAnswer,
     int? responseTimeMs,
@@ -158,6 +194,8 @@ class MasteryService {
       questionId: questionId,
       isCorrect: isCorrect,
       score: score,
+      points: points,
+      scoreRate: scoreRate,
       context: context,
       userAnswer: userAnswer,
       responseTimeMs: responseTimeMs,
@@ -173,12 +211,41 @@ class MasteryService {
     String pointId,
     DateTime now, {
     required bool correct,
+    String role = 'primary',
   }) async {
     final existing = await (db.select(db.knowledgePointSchedules)
           ..where((t) => t.knowledgePointId.equals(pointId)))
         .getSingleOrNull();
+    if (existing != null) {
+      // 6.5：不到期不推进；同日已复习过不连续翻倍。
+      final next = existing.nextReviewAt;
+      if (next != null && now.isBefore(next)) return;
+      final last = existing.lastReviewedAt;
+      if (correct &&
+          last != null &&
+          last.year == now.year &&
+          last.month == now.month &&
+          last.day == now.day) {
+        return;
+      }
+    }
     final previousInterval = existing?.intervalDays ?? 1;
-    final interval = correct ? (previousInterval * 2).clamp(1, 60) : 1;
+    final double factor;
+    switch (role) {
+      case 'primary':
+        factor = 2;
+        break;
+      case 'secondary':
+        factor = 1.5;
+        break;
+      default:
+        factor = 1;
+    }
+    final interval = correct
+        ? ((existing == null ? previousInterval.toDouble() : previousInterval * factor)
+            .round()
+            .clamp(1, 60))
+        : 1;
     await db.into(db.knowledgePointSchedules).insertOnConflictUpdate(
           KnowledgePointSchedulesCompanion.insert(
             knowledgePointId: pointId,
@@ -196,8 +263,9 @@ class MasteryService {
     String pointId,
     DateTime now, {
     required bool correct,
+    String role = 'primary',
   }) {
-    return _updateSchedule(pointId, now, correct: correct);
+    return _updateSchedule(pointId, now, correct: correct, role: role);
   }
 
   Future<KnowledgePointScheduleRow?> scheduleFor(String pointId) {
@@ -216,6 +284,56 @@ class MasteryService {
       ..orderBy([(t) => OrderingTerm.asc(t.nextReviewAt)]);
     if (limit != null && limit > 0) query.limit(limit);
     return query.get();
+  }
+
+  /// 6.4：按知识点复习计划判断哪些题到期复习。
+  /// - 关联知识点中存在已到期（nextReviewAt <= now）计划的题 → 到期；
+  /// - 关联知识点均未建立计划（从未作答）且题目未掌握 → 到期；
+  /// - 已建立计划但未到期的题不再出现（即使未掌握）；
+  /// - 已软删除的题由调用方的题目列表过滤。
+  Future<Set<String>> dueQuestionIds({
+    required Iterable<String> questionIds,
+    DateTime? now,
+    Set<String> nonMasteredFallback = const <String>{},
+  }) async {
+    final at = now ?? _clock();
+    final ids = questionIds.toList();
+    if (ids.isEmpty) return <String>{};
+    final duePoints = <String>{
+      for (final row in await dueForReview(now: at)) row.knowledgePointId,
+    };
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.isIn(ids)))
+        .get();
+    if (links.isEmpty) {
+      return ids.where(nonMasteredFallback.contains).toSet();
+    }
+    final linkedPoints = <String>{for (final l in links) l.knowledgePointId};
+    final scheduledPoints = <String>{
+      for (final row in await (db.select(db.knowledgePointSchedules)
+            ..where((t) =>
+                t.knowledgePointId.isIn(linkedPoints) &
+                t.nextReviewAt.isNotNull()))
+          .get())
+        row.knowledgePointId,
+    };
+    final linksByQuestion = <String, List<String>>{};
+    for (final link in links) {
+      linksByQuestion.putIfAbsent(link.questionId, () => <String>[]).add(
+            link.knowledgePointId,
+          );
+    }
+    final result = <String>{};
+    for (final id in ids) {
+      final linked = linksByQuestion[id] ?? const <String>[];
+      if (linked.any(duePoints.contains)) {
+        result.add(id);
+        continue;
+      }
+      final hasScheduled = linked.any(scheduledPoints.contains);
+      if (!hasScheduled && nonMasteredFallback.contains(id)) result.add(id);
+    }
+    return result;
   }
 
   /// 重算单个知识点的掌握度并写回 knowledge_mastery（6.3 可追溯落库）。
@@ -237,11 +355,16 @@ class MasteryService {
       evidences.add(
         MasteryAttemptEvidence(
           isCorrect: attempt.isCorrect ??
-              (attempt.score != null && attempt.score! >= 0.6),
-          score: attempt.score,
+              (attempt.scoreRate != null && attempt.scoreRate! >= 0.6),
+          score: attempt.scoreRate ??
+              (attempt.points != null &&
+                      attempt.points! > 0 &&
+                      attempt.score != null
+                  ? (attempt.score! / attempt.points!).clamp(0.0, 1.0).toDouble()
+                  : attempt.score),
           createdAt: attempt.createdAt,
           hintUsed: attempt.hintUsed,
-          weight: link.weight,
+          weight: link.weight * (attempt.context == 'self_assess' ? 0.3 : 1.0),
           errorType: attempt.errorType,
         ),
       );
@@ -282,6 +405,9 @@ class MasteryService {
     String subjectId, {
     DateTime? now,
     int recentDays = 30,
+    Set<String>? allowedQuestionIds,
+    DateTime? attemptsFrom,
+    DateTime? attemptsTo,
   }) async {
     final reference = now ?? _clock();
     final points = await (db.select(db.knowledgePoints)
@@ -314,17 +440,43 @@ class MasteryService {
       ..where(db.attemptKnowledgePoints.knowledgePointId.isIn(pointIds)))
         .get();
 
+    final deletedQuestionIds = <String>{
+      for (final row in await (db.select(db.questionRecords)
+            ..where((t) => t.deletedAt.isNotNull()))
+          .get())
+        row.id,
+    };
+
     final stats = <String, _AttemptStats>{};
     for (final row in attemptRows) {
       final attempt = row.readTable(db.attempts);
       final link = row.readTable(db.attemptKnowledgePoints);
       if (attempt.result == 'pending' || attempt.result == 'skipped') continue;
+      // 6.4：自评证据不等权计入真实作答统计。
+      if (attempt.context == 'self_assess') continue;
+      final qid = attempt.questionId;
+      if (qid != null) {
+        if (deletedQuestionIds.contains(qid)) continue;
+        if (allowedQuestionIds != null && !allowedQuestionIds.contains(qid)) {
+          continue;
+        }
+      } else {
+        // 6.4：按题目快照（年级/学期/学年）过滤作答证据时，无法归属题目的
+        // 作答无法证明属于当前范围，直接排除，避免串学年。
+        if (allowedQuestionIds != null) continue;
+        if (attemptsFrom != null && attempt.createdAt.isBefore(attemptsFrom)) {
+          continue;
+        }
+        if (attemptsTo != null && attempt.createdAt.isAfter(attemptsTo)) {
+          continue;
+        }
+      }
       final entry = stats.putIfAbsent(
         link.knowledgePointId,
         () => _AttemptStats(),
       );
       final correct = attempt.isCorrect ??
-          (attempt.score != null && attempt.score! >= 0.6);
+          (attempt.scoreRate != null && attempt.scoreRate! >= 0.6);
       entry.total += 1;
       if (correct) entry.correct += 1;
       if (entry.lastAttemptAt == null ||

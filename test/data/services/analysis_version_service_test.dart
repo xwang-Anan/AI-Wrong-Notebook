@@ -102,7 +102,7 @@ void main() {
       questionId: 'q1',
       resultJson: {'analysis': 'v1', 'primaryKnowledgePointId': 'kp1'},
     );
-    await addLink('kpLocked', locked: true);
+    await addLink('kpLocked', role: 'secondary', locked: true);
     await service.saveVersion(
       questionId: 'q1',
       resultJson: {
@@ -118,7 +118,8 @@ void main() {
 
     final rolled = await service.rollback('q1', 1);
     expect(rolled, isNotNull);
-    expect(rolled!.version, 1);
+    expect(rolled!.version, 3);
+    expect(rolled.source, AnalysisVersionService.sourceRollback);
     final question = await (db.select(db.questionRecords)..where((t) => t.id.equals('q1')))
         .getSingle();
     expect(jsonDecode(question.aiAnalysisJson!), {'analysis': 'v1', 'primaryKnowledgePointId': 'kp1'});
@@ -162,6 +163,113 @@ void main() {
         exerciseKnowledgePointId: 'kp1',
       ),
       isFalse,
+    );
+  });
+
+  test('回滚追加新版本而不是改写历史，可再次回滚', () async {
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {'analysis': 'v1', 'primaryKnowledgePointId': 'kp1'},
+    );
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {'analysis': 'v2', 'primaryKnowledgePointId': 'kp2'},
+    );
+
+    final rolled = await service.rollback('q1', 1);
+    expect(rolled!.version, 3);
+    expect(rolled.source, AnalysisVersionService.sourceRollback);
+    expect((await service.versionsOf('q1')).map((v) => v.version).toList(),
+        [3, 2, 1]);
+    final afterFirst = await service.latest('q1');
+    expect(jsonDecode(afterFirst!.resultJson)['analysis'], 'v1');
+
+    final again = await service.rollback('q1', 2);
+    expect(again!.version, 4);
+    final latest = await service.latest('q1');
+    expect(jsonDecode(latest!.resultJson)['analysis'], 'v2');
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q1')))
+        .get();
+    expect(links.map((l) => l.knowledgePointId).toList(), ['kp2']);
+  });
+
+  test('无分类字段的新版本不会清空既有知识点关联', () async {
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {'analysis': 'v1', 'primaryKnowledgePointId': 'kp1'},
+    );
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {'analysis': 'v2'},
+    );
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q1')))
+        .get();
+    expect(links.map((l) => l.knowledgePointId).toList(), ['kp1']);
+  });
+
+  test('锁定 primary 与新解析冲突时保留锁定分类并写入待整理', () async {
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {'analysis': 'v1', 'primaryKnowledgePointId': 'kp1'},
+    );
+    await addLink('kpLocked', locked: true);
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {
+        'analysis': 'v2',
+        'primaryKnowledgePointId': 'kp2',
+        'secondaryKnowledgePointIds': ['kp3'],
+      },
+    );
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q1')))
+        .get();
+    final primaryLinks =
+        links.where((l) => l.role == 'primary').map((l) => l.knowledgePointId).toList();
+    expect(primaryLinks, ['kpLocked']);
+    expect(links.any((l) => l.locked && l.knowledgePointId == 'kpLocked'), isTrue);
+    expect(links.map((l) => l.knowledgePointId).toSet(), {'kpLocked', 'kp3'});
+    final pending = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals('pending_classification_q1')))
+        .getSingleOrNull();
+    expect(pending, isNotNull);
+    final decoded = jsonDecode(pending!.value) as Map<String, dynamic>;
+    expect((decoded['ai'] as Map<String, dynamic>)['primaryKnowledgePointId'], 'kp2');
+    expect(decoded['conflictLockedPrimaryId'], 'kpLocked');
+  });
+
+  test('saveVersion 事务失败时版本行与题目解析均不落库', () async {
+    await db.customStatement(
+      'CREATE TRIGGER fail_q_update BEFORE UPDATE ON question_records '
+      "BEGIN SELECT RAISE(ABORT, 'boom'); END;",
+    );
+    await expectLater(
+      service.saveVersion(
+        questionId: 'q1',
+        resultJson: {'analysis': 'v1', 'primaryKnowledgePointId': 'kp1'},
+      ),
+      throwsA(anything),
+    );
+    expect(await service.versionsOf('q1'), isEmpty);
+    final question = await (db.select(db.questionRecords)
+          ..where((t) => t.id.equals('q1')))
+        .getSingle();
+    expect(question.aiAnalysisJson, isNull);
+  });
+
+  test('回滚损坏的版本数据时抛出明确错误', () async {
+    await service.saveVersion(
+      questionId: 'q1',
+      resultJson: {'analysis': 'v1'},
+    );
+    await db.customStatement(
+      "UPDATE analyses SET result_json = 'not-json' WHERE question_id = 'q1'",
+    );
+    await expectLater(
+      service.rollback('q1', 1),
+      throwsA(isA<AnalysisVersionException>()),
     );
   });
 }

@@ -208,9 +208,9 @@ void main() {
     expect(settings.config?.baseUrl, 'https://api.deepseek.com/v1');
     expect(settings.config?.model, 'deepseek-flash');
     expect(settings.config?.apiKey, 'sk-deepseek-key');
-    // 思考模式默认开启，推理强度默认「标准」。
-    expect(settings.config?.thinkingEnabled, isTrue);
-    expect(settings.config?.reasoningEffort, 'high');
+    // 6.6：思考模式默认关闭；未开启时不保存推理强度。
+    expect(settings.config?.thinkingEnabled, isFalse);
+    expect(settings.config?.reasoningEffort, isNull);
     expect(service.testedConfigurations, hasLength(1));
     expect(find.text('连接正常，配置已保存', skipOffstage: false), findsOneWidget);
   });
@@ -231,6 +231,11 @@ void main() {
       const Offset(0, -400),
     );
     await tester.pumpAndSettle();
+    // 默认关闭，开启后显示推理强度，再关闭隐藏。
+    expect(find.byKey(const Key('reasoning-effort-selector')), findsNothing);
+    await tester.tap(find.byKey(const Key('thinking-mode-switch')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reasoning-effort-selector')), findsOneWidget);
     await tester.tap(find.byKey(const Key('thinking-mode-switch')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('reasoning-effort-selector')), findsNothing);

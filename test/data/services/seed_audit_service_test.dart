@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
@@ -81,6 +82,7 @@ Future<AppDatabase> _importFixture() async {
     ],
     'aliases': const [],
   };
+  final bytes = _gzipJson(bundle);
   final manifest = <String, dynamic>{
     'schemaVersion': 1,
     'taxonomyVersion': 'v1',
@@ -89,12 +91,19 @@ Future<AppDatabase> _importFixture() async {
     'sourceUrl': 'https://github.com/test/repo',
     'attribution': 'test attribution',
     'bundleFile': 'v1.json.gz',
-    'counts': const {'topics': 6, 'dependencies': 0, 'questions': 4},
+    'bundleSha256': crypto.sha256.convert(bytes).toString(),
+    'counts': const {
+      'subjects': 3,
+      'units': 0,
+      'topics': 6,
+      'dependencies': 0,
+      'questions': 4,
+    },
   };
   final importer = SeedImporter(db);
   await importer.importBundle(SeedBundleData(
     manifest: manifest,
-    bundleBytes: _gzipJson(bundle),
+    bundleBytes: bytes,
   ));
   return db;
 }

@@ -15,7 +15,7 @@ class AiProviderConfig {
   final String model;
   final String apiKey;
 
-  /// DeepSeek 思考模式：null 表示跟随服务商默认（DeepSeek 默认开启）。
+  /// DeepSeek 思考模式：null/false 表示关闭；开启后按调用场景决定是否允许。
   final bool? thinkingEnabled;
 
   /// DeepSeek 推理强度：low / high / max。
@@ -35,6 +35,53 @@ class AiProviderConfig {
     }
     return normalized;
   }
+
+  /// 6.6：规范化 API 根地址。用户填写完整 `/chat/completions` 时去掉该后缀，
+  /// 避免再拼接一次路径；同时处理末尾多余的 `/`。
+  String get apiBaseUrl {
+    var normalized = effectiveBaseUrl;
+    final lower = normalized.toLowerCase();
+    if (lower.endsWith('/chat/completions')) {
+      normalized = normalized.substring(0, normalized.length - '/chat/completions'.length);
+    }
+    normalized = normalized.replaceFirst(RegExp(r'/+$'), '');
+    return normalized;
+  }
+
+  /// 6.6：本地/内网无密钥模型（Ollama、LM Studio、vLLM 等）允许空 Key。
+  bool get isLocalEndpoint {
+    final host = Uri.tryParse(apiBaseUrl)?.host.toLowerCase() ?? '';
+    if (host.isEmpty) return false;
+    if (host == 'localhost' || host == '127.0.0.1' || host == '::1' ||
+        host == '0.0.0.0' || host == '[::1]' || host.endsWith('.local')) {
+      return true;
+    }
+    if (host.startsWith('192.168.') || host.startsWith('10.')) return true;
+    if (host.startsWith('172.')) {
+      final parts = host.split('.');
+      if (parts.length == 4) {
+        final second = int.tryParse(parts[1]);
+        if (second != null && second >= 16 && second <= 31) return true;
+      }
+    }
+    return false;
+  }
+
+  bool get allowsEmptyKey {
+    final lowerId = id.toLowerCase();
+    return isLocalEndpoint ||
+        lowerId.contains('local') ||
+        lowerId == 'ollama' ||
+        lowerId == 'lmstudio' ||
+        lowerId == 'vllm';
+  }
+
+  bool get hasValidKey =>
+      apiKey.trim().isNotEmpty || allowsEmptyKey;
+
+  /// 6.6：按服务商能力判断是否发送 OpenAI 兼容 JSON mode。
+  /// DeepSeek 开启思考模式时结构化输出不稳定，此时回退为纯提示词 JSON。
+  bool get supportsJsonMode => !(isDeepSeek && (thinkingEnabled ?? false));
 
   AiProviderConfig copyWith({
     String? id,

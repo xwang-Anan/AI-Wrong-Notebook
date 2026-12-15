@@ -30,41 +30,46 @@ class DriftSettingsRepository implements SettingsRepository {
         apiKey = legacy;
       }
     }
-    if (apiKey == null) return null;
     final thinking = await getString('ai_thinking_enabled');
     final reasoningEffort = await getString('ai_reasoning_effort');
-    return AiProviderConfig(
+    final config = AiProviderConfig(
       id: id,
       displayName: displayName,
       baseUrl: baseUrl,
-      apiKey: apiKey,
+      apiKey: apiKey ?? '',
       model: model,
       thinkingEnabled: thinking == null ? null : thinking == '1',
       reasoningEffort: reasoningEffort,
     );
+    // 6.6：本地/内网无密钥模型允许空 Key；云端服务商缺少 Key 仍视为未配置。
+    if (apiKey == null && !config.allowsEmptyKey) return null;
+    return config;
   }
 
   @override
   Future<void> saveAiProviderConfig(AiProviderConfig config) async {
     // 4.1：明文 Key 只写加密存储；同时清除可能残留的旧明文行。
+    // 6.6：元数据写入放进同一事务，避免中途失败留下半个配置。
     await _secretStore.write(aiApiKeySecretKey, config.apiKey);
-    await _remove('ai_api_key');
-    await setString('ai_provider_id', config.id);
-    await setString('ai_provider_display_name', config.displayName);
-    await setString('ai_base_url', config.baseUrl);
-    await setString('ai_model', config.model);
-    final thinking = config.thinkingEnabled;
-    if (thinking == null) {
-      await _remove('ai_thinking_enabled');
-    } else {
-      await setString('ai_thinking_enabled', thinking ? '1' : '0');
-    }
-    final effort = config.reasoningEffort;
-    if (effort == null || effort.isEmpty) {
-      await _remove('ai_reasoning_effort');
-    } else {
-      await setString('ai_reasoning_effort', effort);
-    }
+    await _db.transaction(() async {
+      await _remove('ai_api_key');
+      await setString('ai_provider_id', config.id);
+      await setString('ai_provider_display_name', config.displayName);
+      await setString('ai_base_url', config.baseUrl);
+      await setString('ai_model', config.model);
+      final thinking = config.thinkingEnabled;
+      if (thinking == null) {
+        await _remove('ai_thinking_enabled');
+      } else {
+        await setString('ai_thinking_enabled', thinking ? '1' : '0');
+      }
+      final effort = config.reasoningEffort;
+      if (effort == null || effort.isEmpty) {
+        await _remove('ai_reasoning_effort');
+      } else {
+        await setString('ai_reasoning_effort', effort);
+      }
+    });
   }
 
   Future<void> _remove(String key) async {

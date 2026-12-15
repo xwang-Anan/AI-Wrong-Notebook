@@ -16,6 +16,8 @@ abstract interface class QuestionAnalysisCoordinator {
   Future<QuestionRecord> analyze(
     QuestionRecord question, {
     CandidateAnalysisProgress? onProgress,
+    Future<void> Function(QuestionRecord extracted)? onTextExtracted,
+    void Function(String partial)? onPartialAnalysis,
   });
 }
 
@@ -113,8 +115,15 @@ class DirectQuestionAnalysisCoordinator implements QuestionAnalysisCoordinator {
   Future<QuestionRecord> analyze(
     QuestionRecord question, {
     CandidateAnalysisProgress? onProgress,
+    Future<void> Function(QuestionRecord extracted)? onTextExtracted,
+    void Function(String partial)? onPartialAnalysis,
   }) {
-    return _pipeline.analyze(question, onProgress: onProgress);
+    return _pipeline.analyze(
+      question,
+      onProgress: onProgress,
+      onTextExtracted: onTextExtracted,
+      onPartialAnalysis: onPartialAnalysis,
+    );
   }
 }
 
@@ -148,6 +157,8 @@ class QueuedQuestionAnalysisCoordinator
   Future<QuestionRecord> analyze(
     QuestionRecord question, {
     CandidateAnalysisProgress? onProgress,
+    Future<void> Function(QuestionRecord extracted)? onTextExtracted,
+    void Function(String partial)? onPartialAnalysis,
   }) async {
     final handle = await enqueue(question);
     return waitForResult(handle);

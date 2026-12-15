@@ -76,7 +76,7 @@ void main() {
           'normalized_length, deleted_at, source FROM question_records ORDER BY id',
         )
         .get();
-    expect(db.schemaVersion, 10);
+    expect(db.schemaVersion, 12);
 
     final byId = {for (final r in rows) r.read<String>('id'): r};
     expect(byId['q1']!.read<String>('subject_id'), 'math');
@@ -201,6 +201,6 @@ void main() {
     expect(items.single.answerSnapshot, '');
     expect(items.single.knowledgePointId, isNull);
     expect(items.single.unitId, isNull);
-    expect(db.schemaVersion, 10);
+    expect(db.schemaVersion, 12);
   });
 }

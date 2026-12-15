@@ -33,7 +33,7 @@ void main() {
         (questionId != null && i.questionId == questionId));
   }
 
-  test('startAttempt 复用宽限期内的作答，超时后关闭旧作答并新建', () async {
+  test('startAttempt 始终复用未提交作答，不因超时自动放弃', () async {
     final first = await service.startAttempt(paper.id);
     expect(first.status, 'in_progress');
     expect(first.totalCount, 3);
@@ -43,9 +43,16 @@ void main() {
 
     now = now.add(const Duration(minutes: 2));
     final third = await service.startAttempt(paper.id);
-    expect(third.id, isNot(first.id));
+    expect(third.id, first.id);
     final old = await service.byId(first.id);
-    expect(old!.status, 'abandoned');
+    expect(old!.status, 'in_progress');
+    expect(old.lastActivityAt, now);
+
+    // 已提交后再次开始会创建新的作答。
+    await service.submitAttempt(attemptId: first.id, answers: const {});
+    now = now.add(const Duration(minutes: 1));
+    final next = await service.startAttempt(paper.id);
+    expect(next.id, isNot(first.id));
   });
 
   test('提交整卷：选择/填空本地判分，解答题保持待自评，并回写 attempts 与掌握度', () async {
@@ -96,11 +103,9 @@ void main() {
           ..where((t) => t.knowledgePointId.equals('kp1')))
         .getSingle();
     expect(mastery.evidenceCount, 2);
-    final schedule = await (db.select(db.knowledgePointSchedules)
-          ..where((t) => t.knowledgePointId.equals('kp1')))
-        .getSingle();
-    expect(schedule.reviewCount, 2);
-    expect(schedule.intervalDays, 1);
+    // 6.5：做卷不推进知识点复习计划。
+    final schedules = await db.select(db.knowledgePointSchedules).get();
+    expect(schedules, isEmpty);
 
     // 重复提交不改变结果。
     final again = await service.submitAttempt(

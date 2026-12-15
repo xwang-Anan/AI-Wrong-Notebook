@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
@@ -29,11 +32,14 @@ class QuestionAnalysisPipeline {
     QuestionRecord source, {
     AiQuestionExtractionResult? extractionResult,
     CandidateAnalysisProgress? onProgress,
+    Future<void> Function(QuestionRecord extracted)? onTextExtracted,
+    void Function(String partial)? onPartialAnalysis,
   }) async {
     var working = source;
     final shouldAnalyzeImageDirectly = _shouldAnalyzeImageDirectly(working);
 
     if (needsExtraction(working)) {
+      final extractionWatch = Stopwatch()..start();
       final extraction = extractionResult ??
           await _service.extractQuestionStructure(
             subjectName: working.subject.name,
@@ -48,6 +54,21 @@ class QuestionAnalysisPipeline {
         subject: extraction.subject ?? working.subject,
         splitResult: extraction.splitResult,
       );
+      AiTiming.recordSince('extractDone', extractionWatch);
+    }
+    if (working.extractedQuestionText.trim().isNotEmpty ||
+        working.normalizedQuestionText.trim().isNotEmpty) {
+      // 6.7：识题文本一返回就通知上层立即开始候选召回/分类，
+      // 与后续拆分/解析并行，且分类失败不能阻断解析。
+      final callback = onTextExtracted;
+      if (callback != null) {
+        unawaited(
+          callback(working).catchError((Object error) {
+            // 失败隔离：只记录，不影响主解析链路。
+            return;
+          }),
+        );
+      }
     }
 
     if (!(working.splitResult?.hasMultipleCandidates ?? false)) {
@@ -92,12 +113,15 @@ class QuestionAnalysisPipeline {
     final textForAnalysis = shouldUseImageForAnalysis
         ? working.extractedQuestionText
         : working.correctedText;
+    final analysisWatch = Stopwatch()..start();
     final analysis = firstSuccessfulCandidate?.analysisResult ??
         await _service.analyzeExtractedQuestion(
           correctedText: textForAnalysis,
           subjectName: working.subject.name,
           imagePath: shouldUseImageForAnalysis ? working.imagePath : null,
+          onPartialResponse: onPartialAnalysis,
         );
+    AiTiming.recordSince('analysisDone', analysisWatch);
 
     if (firstSuccessfulCandidate == null &&
         analysis.reconstructedQuestionText.trim().isNotEmpty) {

@@ -1,10 +1,76 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+
+/// 种子数据完整性/导入异常（不再被静默吞掉）。
+class SeedImportException implements Exception {
+  const SeedImportException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => '种子数据异常：$message';
+}
+
+/// 种子数据状态（用于启动提示与「关于与数据来源」页面的校验/修复入口）。
+class SeedStatus {
+  const SeedStatus({
+    required this.healthy,
+    required this.version,
+    required this.importedVersion,
+    required this.expectedCounts,
+    required this.actualCounts,
+    required this.issues,
+    this.bundleSha256,
+    this.storedSha256,
+    this.importedAt,
+    this.sourceUrl,
+    this.license,
+    this.attribution,
+  });
+
+  final bool healthy;
+  final String? version;
+  final String? importedVersion;
+  final Map<String, int> expectedCounts;
+  final Map<String, int> actualCounts;
+  final List<String> issues;
+  final String? bundleSha256;
+  final String? storedSha256;
+  final String? importedAt;
+  final String? sourceUrl;
+  final String? license;
+  final String? attribution;
+}
+
+class _VerifiedSeed {
+  const _VerifiedSeed({
+    required this.version,
+    required this.sha256,
+    required this.subjects,
+    required this.units,
+    required this.topics,
+    required this.deps,
+    required this.questions,
+    required this.aliases,
+    required this.counts,
+  });
+
+  final String version;
+  final String sha256;
+  final List<Map<String, dynamic>> subjects;
+  final List<Map<String, dynamic>> units;
+  final List<Map<String, dynamic>> topics;
+  final List<Map<String, dynamic>> deps;
+  final List<Map<String, dynamic>> questions;
+  final List<Map<String, dynamic>> aliases;
+  final Map<String, int> counts;
+}
 
 /// 种子包来源（manifest + gzip json bytes）。测试中可直接从文件读取。
 class SeedBundleData {
@@ -23,6 +89,7 @@ class SeedImportResult {
     required this.dependencies,
     required this.questions,
     required this.sha256Checked,
+    this.skippedUserNodes = 0,
   });
   final bool imported;
   final String version;
@@ -30,6 +97,7 @@ class SeedImportResult {
   final int dependencies;
   final int questions;
   final bool sha256Checked;
+  final int skippedUserNodes;
 }
 
 /// 从资源包导入 CN 知识点体系：
@@ -43,6 +111,17 @@ class SeedImporter {
 
   final AppDatabase db;
   final SeedBundleLoader _loader;
+
+  static const String shaSettingKey = 'seed_bundle_sha256';
+  static const String countsSettingKey = 'seed_counts';
+  static const String userConflictSettingKey = 'seed_user_node_conflicts';
+  static const List<String> countKeys = <String>[
+    'subjects',
+    'units',
+    'topics',
+    'dependencies',
+    'questions',
+  ];
 
   static Future<SeedBundleData> _defaultLoader() async {
     final manifestString =
@@ -68,43 +147,247 @@ class SeedImporter {
     return importBundle(data);
   }
 
-  Future<SeedImportResult> importBundle(SeedBundleData data) async {
-    final manifest = data.manifest;
-    final version = manifest['taxonomyVersion'] as String;
-    final topicsCount = (manifest['counts']?['topics'] as num?)?.toInt() ?? 0;
-    final depsCount =
-        (manifest['counts']?['dependencies'] as num?)?.toInt() ?? 0;
-    final questionsCount =
-        (manifest['counts']?['questions'] as num?)?.toInt() ?? 0;
+  /// 阶段 5.1：检查种子数据完整性（哈希、清单数量、数据库实际行数）。
+  Future<SeedStatus> inspect() async {
+    Map<String, dynamic> manifest = const <String, dynamic>{};
+    String? bundleSha;
+    Map<String, int> expected = const <String, int>{};
+    final issues = <String>[];
+    _VerifiedSeed? verified;
+    try {
+      final data = await _loader();
+      manifest = data.manifest;
+      bundleSha = _sha256Hex(data.bundleBytes);
+      verified = _verifyBundle(data);
+      expected = Map<String, int>.from(verified.counts);
+    } catch (e) {
+      issues.add(e is SeedImportException ? e.message : '无法读取种子数据包：$e');
+    }
+    final map = await _readSettings();
+    final version = manifest['taxonomyVersion'] as String?;
+    final importedVersion = map['seed_version'];
+    final storedSha = map[shaSettingKey];
+    final actual = await _dbCounts();
+    if (verified != null) {
+      if (importedVersion != version) {
+        issues.add('已导入版本（${importedVersion ?? '无'}）与种子清单版本（$version）不一致');
+      }
+      if (storedSha == null || storedSha.isEmpty) {
+        issues.add('缺少导入哈希记录，需要重新校验并修复');
+      } else if (bundleSha != null &&
+          storedSha.toLowerCase() != bundleSha.toLowerCase()) {
+        issues.add('已导入数据的哈希与当前种子包不一致');
+      }
+      for (final key in countKeys) {
+        final want = expected[key];
+        final have = actual[key];
+        if (want != null && have != want) {
+          issues.add('$key 数量不一致：期望 $want，实际 ${have ?? 0}');
+        }
+      }
+      final versionRow = await (db.select(db.taxonomyVersions)
+            ..where((t) => t.id.equals(version ?? '')))
+          .getSingleOrNull();
+      if (versionRow == null) {
+        issues.add('缺少当前种子版本记录');
+      }
+      final oldEdges = await _countWhere(
+        'SELECT COUNT(*) AS c FROM knowledge_prerequisites '
+        'WHERE taxonomy_version <> ?',
+        <Object?>[version],
+      );
+      if (oldEdges > 0) {
+        issues.add('存在 $oldEdges 条旧版本先修边，需要清理');
+      }
+      final oldAliases = await _countWhere(
+        'SELECT COUNT(*) AS c FROM taxonomy_aliases '
+        'WHERE taxonomy_version <> ?',
+        <Object?>[version],
+      );
+      if (oldAliases > 0) {
+        issues.add('存在 $oldAliases 条旧版本别名记录，需要清理');
+      }
+    }
+    return SeedStatus(
+      healthy: issues.isEmpty,
+      version: version,
+      importedVersion: importedVersion,
+      expectedCounts: expected,
+      actualCounts: actual,
+      issues: issues,
+      bundleSha256: bundleSha,
+      storedSha256: storedSha,
+      importedAt: map['seed_imported_at'],
+      sourceUrl: map['seed_source'],
+      license: map['seed_license'],
+      attribution: map['seed_attribution'],
+    );
+  }
 
-    if (await isUpToDate(version)) {
+  /// 阶段 5.1：重新校验并修复种子数据（强制重新导入，失败时抛出异常）。
+  Future<SeedImportResult> repair() async {
+    final data = await _loader();
+    return importBundle(data, force: true);
+  }
+
+  /// 校验种子包：版本号/哈希/解压/清单数量。
+  _VerifiedSeed _verifyBundle(SeedBundleData data) {
+    final manifest = data.manifest;
+    final version = manifest['taxonomyVersion'];
+    if (version is! String || version.trim().isEmpty) {
+      throw const SeedImportException('种子包缺少 taxonomyVersion');
+    }
+    final expectedSha = (manifest['bundleSha256'] as String? ?? '').trim();
+    if (expectedSha.isEmpty) {
+      throw const SeedImportException('种子清单缺少 bundleSha256，无法校验种子包');
+    }
+    final actualSha = _sha256Hex(data.bundleBytes);
+    if (actualSha.toLowerCase() != expectedSha.toLowerCase()) {
+      throw SeedImportException(
+        '种子包 SHA-256 校验失败（期望 $expectedSha，实际 $actualSha）',
+      );
+    }
+    final Map<String, dynamic> bundle;
+    try {
+      final raw = utf8.decode(
+        gzip.decode(data.bundleBytes),
+        allowMalformed: false,
+      );
+      bundle = jsonDecode(raw) as Map<String, dynamic>;
+    } catch (e) {
+      throw SeedImportException('种子包解压/解析失败：$e');
+    }
+    final subjects = _listOf(bundle, 'subjects');
+    final units = _listOf(bundle, 'units');
+    final topics = _listOf(bundle, 'topics');
+    final deps = _listOf(bundle, 'dependencies');
+    final questions = _listOf(bundle, 'questions');
+    final aliases = ((bundle['aliases'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>();
+    final actualCounts = <String, int>{
+      'subjects': subjects.length,
+      'units': units.length,
+      'topics': topics.length,
+      'dependencies': deps.length,
+      'questions': questions.length,
+    };
+    final manifestCounts =
+        (manifest['counts'] as Map?)?.cast<String, dynamic>() ??
+            const <String, dynamic>{};
+    final mismatches = <String>[];
+    for (final key in countKeys) {
+      final rawWant = manifestCounts[key];
+      if (rawWant is! num) {
+        mismatches.add('$key 清单缺少数量');
+        continue;
+      }
+      final want = rawWant.toInt();
+      if (want != actualCounts[key]) {
+        mismatches.add('$key 清单 $want / 实际 ${actualCounts[key]}');
+      }
+    }
+    if (mismatches.isNotEmpty) {
+      throw SeedImportException('种子包数量校验失败：${mismatches.join('；')}');
+    }
+    return _VerifiedSeed(
+      version: version,
+      sha256: actualSha,
+      subjects: subjects,
+      units: units,
+      topics: topics,
+      deps: deps,
+      questions: questions,
+      aliases: aliases,
+      counts: actualCounts,
+    );
+  }
+
+  static List<Map<String, dynamic>> _listOf(
+      Map<String, dynamic> bundle, String key) {
+    final raw = bundle[key];
+    if (raw is! List) {
+      throw SeedImportException('种子包缺少 $key 列表');
+    }
+    return raw.cast<Map<String, dynamic>>();
+  }
+
+  static String _sha256Hex(List<int> bytes) =>
+      crypto.sha256.convert(bytes).toString();
+
+  Future<Map<String, int>> _dbCounts() async {
+    final map = await _readSettings();
+    final conflicts =
+        int.tryParse((map[userConflictSettingKey] ?? '').trim()) ?? 0;
+    return <String, int>{
+      'subjects': await _countWhere(
+        'SELECT COUNT(*) AS c FROM subjects WHERE is_seed = 1',
+      ),
+      'units': await _countWhere(
+        'SELECT COUNT(*) AS c FROM curriculum_units WHERE is_seed = 1',
+      ),
+      'topics': await _countWhere(
+        'SELECT COUNT(*) AS c FROM knowledge_points '
+        'WHERE is_seed = 1 AND is_active = 1',
+      ) +
+          conflicts,
+      'dependencies':
+          await _countWhere('SELECT COUNT(*) AS c FROM knowledge_prerequisites'),
+      'questions': await _countWhere(
+        'SELECT COUNT(*) AS c FROM seed_questions WHERE is_active = 1',
+      ),
+    };
+  }
+
+  Future<int> _countWhere(String sql, [List<Object?> vars = const []]) async {
+    final row = await db.customSelect(sql, variables: [
+      for (final v in vars) Variable<Object>(v),
+    ]).getSingle();
+    return row.read<int>('c');
+  }
+
+  Future<Map<String, String?>> _readSettings() async {
+    final rows = await db.select(db.settingsEntries).get();
+    return {for (final r in rows) r.key: r.value};
+  }
+
+  /// 校验后导入种子包；当前版本数据完整时跳过，完整性问题会触发修复式重导。
+  Future<SeedImportResult> importBundle(SeedBundleData data,
+      {bool force = false}) async {
+    final verified = _verifyBundle(data);
+    final manifest = data.manifest;
+    final version = verified.version;
+    final subjects = verified.subjects;
+    final units = verified.units;
+    final topics = verified.topics;
+    final deps = verified.deps;
+    final questions = verified.questions;
+    final aliases = verified.aliases;
+    if (!force && await _isSeedIntact(verified)) {
       return SeedImportResult(
         imported: false,
         version: version,
-        topics: topicsCount,
-        dependencies: depsCount,
-        questions: questionsCount,
-        sha256Checked: false,
+        topics: topics.length,
+        dependencies: deps.length,
+        questions: questions.length,
+        sha256Checked: true,
       );
     }
-
-    final raw = utf8.decode(
-      gzip.decode(data.bundleBytes),
-      allowMalformed: false,
-    );
-    final bundle = jsonDecode(raw) as Map<String, dynamic>;
     final now = DateTime.now();
-
-    final subjects = (bundle['subjects'] as List).cast<Map<String, dynamic>>();
-    final units = (bundle['units'] as List).cast<Map<String, dynamic>>();
-    final topics = (bundle['topics'] as List).cast<Map<String, dynamic>>();
-    final deps = (bundle['dependencies'] as List).cast<Map<String, dynamic>>();
-    final questions =
-        (bundle['questions'] as List).cast<Map<String, dynamic>>();
-    final aliases = ((bundle['aliases'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>();
+    var skippedUserNodes = 0;
 
     await db.transaction(() async {
+      final topicIds = topics.map((t) => t['id'] as String).toList();
+      final userOwned = topicIds.isEmpty
+          ? const <String>[]
+          : (await (db.select(db.knowledgePoints)
+                    ..where((t) => t.id.isIn(topicIds) & t.isSeed.equals(false)))
+                  .get())
+              .map((e) => e.id)
+              .toSet()
+              .toList();
+      skippedUserNodes = userOwned.length;
+      final userOwnedSet = userOwned.toSet();
+
       // 先只把种子条目置为不可用（用户自建节点 isSeed=false 不受影响），
       // 再 upsert 当前版本条目，实现"新增 + 更新 + 停用删除项"。
       await (db.update(db.knowledgePoints)
@@ -115,6 +398,14 @@ class SeedImporter {
       await (db.update(db.curriculumUnits)
             ..where((t) => t.isSeed.equals(true)))
           .write(const CurriculumUnitsCompanion(isActive: Value(false)));
+
+      // 阶段 5.1：升级清理旧版本先修边与别名（按版本保留当前版本数据）。
+      await (db.delete(db.knowledgePrerequisites)
+            ..where((t) => t.taxonomyVersion.equals(version).not()))
+          .go();
+      await (db.delete(db.taxonomyAliases)
+            ..where((t) => t.taxonomyVersion.equals(version).not()))
+          .go();
 
       await db.batch((batch) {
         batch.insertAllOnConflictUpdate(
@@ -157,6 +448,7 @@ class SeedImporter {
           db.knowledgePoints,
           [
             for (final t in topics)
+              if (!userOwnedSet.contains(t['id'] as String))
               KnowledgePointsCompanion.insert(
                 id: t['id'] as String,
                 subjectId: t['subjectId'] as String,
@@ -282,6 +574,9 @@ class SeedImporter {
       }
 
       await putSetting('seed_version', version);
+      await putSetting(shaSettingKey, verified.sha256);
+      await putSetting(countsSettingKey, jsonEncode(verified.counts));
+      await putSetting(userConflictSettingKey, '$skippedUserNodes');
       await putSetting('seed_source', manifest['sourceUrl'] as String? ?? '');
       await putSetting('seed_license', manifest['license'] as String? ?? '');
       await putSetting(
@@ -296,8 +591,39 @@ class SeedImporter {
       topics: topics.length,
       dependencies: deps.length,
       questions: questions.length,
-      sha256Checked: false,
+      sha256Checked: true,
+      skippedUserNodes: skippedUserNodes,
     );
+  }
+
+  Future<bool> _isSeedIntact(_VerifiedSeed verified) async {
+    final map = await _readSettings();
+    if (map['seed_version'] != verified.version) return false;
+    final storedSha = (map[shaSettingKey] ?? '').trim();
+    if (storedSha.isEmpty ||
+        storedSha.toLowerCase() != verified.sha256.toLowerCase()) {
+      return false;
+    }
+    final row = await (db.select(db.taxonomyVersions)
+          ..where((t) => t.id.equals(verified.version)))
+        .getSingleOrNull();
+    if (row == null) return false;
+    final actual = await _dbCounts();
+    for (final key in countKeys) {
+      if (actual[key] != verified.counts[key]) return false;
+    }
+    final oldEdges = await _countWhere(
+      'SELECT COUNT(*) AS c FROM knowledge_prerequisites '
+      'WHERE taxonomy_version <> ?',
+      <Object?>[verified.version],
+    );
+    if (oldEdges > 0) return false;
+    final oldAliases = await _countWhere(
+      'SELECT COUNT(*) AS c FROM taxonomy_aliases '
+      'WHERE taxonomy_version <> ?',
+      <Object?>[verified.version],
+    );
+    return oldAliases == 0;
   }
 
   /// 8.2：把旧知识点 id 上的用户数据迁移到新 id。

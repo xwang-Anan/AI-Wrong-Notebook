@@ -24,6 +24,7 @@ flutter_*.log
 
 # Local toolchain (Flutter/Android SDK, caches) - machine specific
 .toolchain/
+android/.kotlin/
 
 # Signing secrets
 android/key.properties

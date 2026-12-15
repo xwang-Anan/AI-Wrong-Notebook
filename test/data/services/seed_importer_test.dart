@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
@@ -21,6 +22,33 @@ Uint8List _gzipJson(Map<String, dynamic> bundle) {
   final bytes = utf8.encode(jsonEncode(bundle));
   return Uint8List.fromList(gzip.encode(bytes));
 }
+
+Map<String, dynamic> _manifestFor(
+  String version,
+  Uint8List bytes, {
+  required int subjects,
+  required int units,
+  required int topics,
+  required int dependencies,
+  required int questions,
+}) =>
+    {
+      'schemaVersion': 1,
+      'taxonomyVersion': version,
+      'sourceCommit': 'test',
+      'license': 'CC BY-NC 4.0',
+      'sourceUrl': 'https://github.com/test/repo',
+      'attribution': 'test attribution',
+      'bundleFile': '$version.json.gz',
+      'bundleSha256': crypto.sha256.convert(bytes).toString(),
+      'counts': {
+        'subjects': subjects,
+        'units': units,
+        'topics': topics,
+        'dependencies': dependencies,
+        'questions': questions,
+      },
+    };
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -120,26 +148,19 @@ void main() {
             'questions': const [],
             'aliases': const [],
           };
-      Map<String, dynamic> manifest(String version) => {
-            'schemaVersion': 1,
-            'taxonomyVersion': version,
-            'sourceCommit': 'test',
-            'license': 'CC BY-NC 4.0',
-            'sourceUrl': 'https://github.com/test/repo',
-            'attribution': 'test attribution',
-            'bundleFile': '$version.json.gz',
-            'counts': const {'topics': 0, 'dependencies': 0, 'questions': 0},
-          };
-
+      final bytesV1 = _gzipJson(bundle('v1', ['keep', 'gone']));
       await importer.importBundle(SeedBundleData(
-        manifest: manifest('v1'),
-        bundleBytes: _gzipJson(bundle('v1', ['keep', 'gone'])),
+        manifest: _manifestFor('v1', bytesV1,
+            subjects: 1, units: 0, topics: 2, dependencies: 0, questions: 0),
+        bundleBytes: bytesV1,
       ));
       expect((await importer.licenseInfo())['version'], 'v1');
 
+      final bytesV2 = _gzipJson(bundle('v2', ['keep', 'new']));
       final result = await importer.importBundle(SeedBundleData(
-        manifest: manifest('v2'),
-        bundleBytes: _gzipJson(bundle('v2', ['keep', 'new'])),
+        manifest: _manifestFor('v2', bytesV2,
+            subjects: 1, units: 0, topics: 2, dependencies: 0, questions: 0),
+        bundleBytes: bytesV2,
       ));
       expect(result.imported, isTrue);
 
@@ -197,20 +218,11 @@ void main() {
             'questions': const [],
             'aliases': aliases,
           };
-      Map<String, dynamic> manifest(String version) => {
-            'schemaVersion': 1,
-            'taxonomyVersion': version,
-            'sourceCommit': 'test',
-            'license': 'CC BY-NC 4.0',
-            'sourceUrl': 'https://github.com/test/repo',
-            'attribution': 'test attribution',
-            'bundleFile': '$version.json.gz',
-            'counts': const {'topics': 0, 'dependencies': 0, 'questions': 0},
-          };
-
+      final bytesV1 = _gzipJson(bundle('v1', ['keep', 'old']));
       await importer.importBundle(SeedBundleData(
-        manifest: manifest('v1'),
-        bundleBytes: _gzipJson(bundle('v1', ['keep', 'old'])),
+        manifest: _manifestFor('v1', bytesV1,
+            subjects: 1, units: 0, topics: 2, dependencies: 1, questions: 0),
+        bundleBytes: bytesV1,
       ));
 
       // 用户自建知识点（种子升级不得停用）。
@@ -297,15 +309,17 @@ void main() {
         "INSERT INTO paper_items (id, paper_id, knowledge_point_id) VALUES ('pi1', 'p1', 'old')",
       );
 
+      final bytesV2 = _gzipJson(bundle(
+        'v2',
+        ['keep', 'new-id'],
+        aliases: [
+          {'oldId': 'old', 'newId': 'new-id'}
+        ],
+      ));
       final result = await importer.importBundle(SeedBundleData(
-        manifest: manifest('v2'),
-        bundleBytes: _gzipJson(bundle(
-          'v2',
-          ['keep', 'new-id'],
-          aliases: [
-            {'oldId': 'old', 'newId': 'new-id'}
-          ],
-        )),
+        manifest: _manifestFor('v2', bytesV2,
+            subjects: 1, units: 0, topics: 2, dependencies: 1, questions: 0),
+        bundleBytes: bytesV2,
       ));
       expect(result.imported, isTrue);
 
@@ -365,6 +379,137 @@ void main() {
         throwsA(anything),
       );
     });
+
+    test('种子包 SHA-256 不匹配时拒绝导入且不写入任何种子数据', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final importer = SeedImporter(db);
+      final bytes = _gzipJson(_minimalBundle('v1', ['kp1']));
+      final manifest = _manifestFor('v1', bytes,
+          subjects: 1, units: 0, topics: 1, dependencies: 0, questions: 0);
+      manifest['bundleSha256'] = '0' * 64;
+      await expectLater(
+        importer.importBundle(SeedBundleData(manifest: manifest, bundleBytes: bytes)),
+        throwsA(
+          isA<SeedImportException>().having(
+            (e) => e.message,
+            'message',
+            contains('SHA-256'),
+          ),
+        ),
+      );
+      expect(await db.select(db.knowledgePoints).get(), isEmpty);
+      expect(await db.select(db.settingsEntries).get(), isEmpty);
+    });
+
+    test('种子清单 counts 缺失或与实际不一致时拒绝导入', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final importer = SeedImporter(db);
+      final bytes = _gzipJson(_minimalBundle('v1', ['kp1', 'kp2']));
+      final missing = _manifestFor('v1', bytes,
+          subjects: 1, units: 0, topics: 2, dependencies: 0, questions: 0);
+      (missing['counts'] as Map<String, dynamic>).remove('topics');
+      await expectLater(
+        importer.importBundle(SeedBundleData(manifest: missing, bundleBytes: bytes)),
+        throwsA(
+          isA<SeedImportException>().having(
+            (e) => e.message,
+            'message',
+            contains('topics 清单缺少数量'),
+          ),
+        ),
+      );
+
+      final mismatched = _manifestFor('v1', bytes,
+          subjects: 1, units: 0, topics: 3, dependencies: 0, questions: 0);
+      await expectLater(
+        importer.importBundle(
+            SeedBundleData(manifest: mismatched, bundleBytes: bytes)),
+        throwsA(
+          isA<SeedImportException>().having(
+            (e) => e.message,
+            'message',
+            contains('topics 清单 3 / 实际 2'),
+          ),
+        ),
+      );
+      expect(await db.select(db.knowledgePoints).get(), isEmpty);
+    });
+
+    test('inspect 检出哈希/数量/版本问题，repair 强制重导后恢复健康', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final bytes = _gzipJson(_minimalBundle('v1', ['kp1', 'kp2']));
+      final data = SeedBundleData(
+        manifest: _manifestFor('v1', bytes,
+            subjects: 1, units: 0, topics: 2, dependencies: 0, questions: 0),
+        bundleBytes: bytes,
+      );
+      final importer = SeedImporter(db, loader: () async => data);
+      await importer.importBundle(data);
+      final healthy = await importer.inspect();
+      expect(healthy.healthy, isTrue);
+      expect(healthy.issues, isEmpty);
+      expect(healthy.actualCounts['topics'], 2);
+
+      // 篡改：删掉一个知识点并改掉已存哈希。
+      await (db.delete(db.knowledgePoints)..where((t) => t.id.equals('kp2'))).go();
+      await (db.update(db.settingsEntries)
+            ..where((t) => t.key.equals(SeedImporter.shaSettingKey)))
+          .write(const SettingsEntriesCompanion(value: Value('deadbeef')));
+      final broken = await importer.inspect();
+      expect(broken.healthy, isFalse);
+      expect(broken.issues.any((i) => i.contains('哈希与当前种子包不一致')), isTrue);
+      expect(broken.issues.any((i) => i.contains('topics 数量不一致')), isTrue);
+
+      final repaired = await importer.repair();
+      expect(repaired.imported, isTrue);
+      expect(repaired.sha256Checked, isTrue);
+      final after = await importer.inspect();
+      expect(after.healthy, isTrue);
+      expect(after.actualCounts['topics'], 2);
+      expect(await db.select(db.knowledgePoints).get(), hasLength(2));
+    });
+
+    test('种子与用户同 id 节点冲突时跳过并记录，修复后仍保持健康', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final bytes = _gzipJson(_minimalBundle('v1', ['shared', 'normal']));
+      final data = SeedBundleData(
+        manifest: _manifestFor('v1', bytes,
+            subjects: 1, units: 0, topics: 2, dependencies: 0, questions: 0),
+        bundleBytes: bytes,
+      );
+      final importer = SeedImporter(db, loader: () async => data);
+      await db.into(db.knowledgePoints).insert(KnowledgePointsCompanion.insert(
+            id: 'shared',
+            subjectId: 'math',
+            name: '用户自建',
+            grade: 7,
+            semester: '上学期',
+            isSeed: const Value(false),
+          ));
+      final result = await importer.importBundle(data);
+      expect(result.imported, isTrue);
+      expect(result.skippedUserNodes, 1);
+      final shared = await (db.select(db.knowledgePoints)
+            ..where((t) => t.id.equals('shared')))
+          .getSingle();
+      expect(shared.name, '用户自建');
+      expect(shared.isSeed, isFalse);
+      final normal = await (db.select(db.knowledgePoints)
+            ..where((t) => t.id.equals('normal')))
+          .getSingle();
+      expect(normal.isSeed, isTrue);
+      expect(normal.isActive, isTrue);
+      final conflictSetting = await (db.select(db.settingsEntries)
+            ..where((t) => t.key.equals(SeedImporter.userConflictSettingKey)))
+          .getSingleOrNull();
+      expect(conflictSetting?.value, '1');
+      final status = await importer.inspect();
+      expect(status.healthy, isTrue);
+    });
   });
 
   group('TaxonomyRepository 与内置种子联动', () {
@@ -385,3 +530,25 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
 }
+
+Map<String, dynamic> _minimalBundle(String version, List<String> topicIds) => {
+      'schemaVersion': 1,
+      'subjects': [
+        {'id': 'math', 'name': '数学'}
+      ],
+      'units': const [],
+      'topics': [
+        for (final id in topicIds)
+          {
+            'id': id,
+            'subjectId': 'math',
+            'name': '知识点 $id',
+            'grade': 7,
+            'semester': '上学期',
+            'domain': '代数',
+          }
+      ],
+      'dependencies': const [],
+      'questions': const [],
+      'aliases': const [],
+    };

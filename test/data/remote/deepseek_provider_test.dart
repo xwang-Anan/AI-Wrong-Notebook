@@ -53,7 +53,7 @@ void main() {
   });
 
   group('DeepSeek 请求参数', () {
-    test('默认开启思考模式：固定推理强度、移除 temperature、提高输出预算', () {
+    test('默认关闭思考模式：下发 disabled 并保留采样参数', () {
       final payload = service.debugApplyProviderOptions(
         <String, dynamic>{
           'model': 'deepseek-flash',
@@ -63,8 +63,25 @@ void main() {
         _deepSeekConfig,
       );
 
+      expect(payload['thinking'], <String, dynamic>{'type': 'disabled'});
+      expect(payload.containsKey('reasoning_effort'), isFalse);
+      expect(payload['temperature'], 0.7);
+      expect(payload['max_tokens'], 1200);
+    });
+
+    test('显式开启思考模式：固定推理强度、移除 temperature、提高输出预算', () {
+      final payload = service.debugApplyProviderOptions(
+        <String, dynamic>{
+          'model': 'deepseek-flash',
+          'temperature': 0.7,
+          'max_tokens': 1200,
+        },
+        _deepSeekConfig.copyWith(thinkingEnabled: true),
+        allowThinking: true,
+      );
+
       expect(payload['thinking'], <String, dynamic>{'type': 'enabled'});
-      expect(payload['reasoning_effort'], 'high');
+      expect(payload['reasoning_effort'], 'low');
       expect(payload.containsKey('temperature'), isFalse);
       expect(payload['max_tokens'], 8192);
     });
@@ -98,7 +115,8 @@ void main() {
     test('自定义推理强度会透传', () {
       final payload = service.debugApplyProviderOptions(
         <String, dynamic>{},
-        _deepSeekConfig.copyWith(reasoningEffort: 'max'),
+        _deepSeekConfig.copyWith(thinkingEnabled: true, reasoningEffort: 'max'),
+        allowThinking: true,
       );
 
       expect(payload['reasoning_effort'], 'max');

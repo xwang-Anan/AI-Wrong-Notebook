@@ -6,9 +6,10 @@ import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 void main() {
   late AppDatabase db;
   late MasteryService service;
-  final fixedNow = DateTime(2026, 2, 20, 10);
+  DateTime fixedNow = DateTime(2026, 2, 20, 10);
 
   setUp(() async {
+    fixedNow = DateTime(2026, 2, 20, 10);
     db = AppDatabase.memory();
     service = MasteryService(db, clock: () => fixedNow);
     await db.batch((batch) {
@@ -152,29 +153,43 @@ void main() {
     expect(ranked.last.masteryScore, closeTo(1.0, 1e-9));
   });
 
-  test('作答会更新知识点复习计划：答对间隔翻倍，答错重置为 1 天', () async {
+  test('作答会更新知识点复习计划：到期答对翻倍、同日不翻倍、答错重置为 1 天', () async {
     await service.recordAttempt(
       questionId: 'q-1',
       isCorrect: true,
       knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
     );
     var schedule = await service.scheduleFor('kp-fraction');
-    expect(schedule!.intervalDays, 2);
+    expect(schedule!.intervalDays, 1);
     expect(schedule.reviewCount, 1);
-    expect(schedule.nextReviewAt, fixedNow.add(const Duration(days: 2)));
+    expect(schedule.nextReviewAt, fixedNow.add(const Duration(days: 1)));
     expect(schedule.lastReviewedAt, fixedNow);
 
+    // 6.5：同日重复答对不连续翻倍。
     await service.recordAttempt(
       questionId: 'q-2',
       isCorrect: true,
       knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
     );
     schedule = await service.scheduleFor('kp-fraction');
-    expect(schedule!.intervalDays, 4);
-    expect(schedule.reviewCount, 2);
+    expect(schedule!.intervalDays, 1);
+    expect(schedule.reviewCount, 1);
 
+    // 到期后再答对，间隔翻倍。
+    fixedNow = fixedNow.add(const Duration(days: 1));
     await service.recordAttempt(
       questionId: 'q-3',
+      isCorrect: true,
+      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+    );
+    schedule = await service.scheduleFor('kp-fraction');
+    expect(schedule!.intervalDays, 2);
+    expect(schedule.reviewCount, 2);
+
+    // 到期后答错重置为 1 天。
+    fixedNow = fixedNow.add(const Duration(days: 2));
+    await service.recordAttempt(
+      questionId: 'q-4',
       isCorrect: false,
       knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
     );

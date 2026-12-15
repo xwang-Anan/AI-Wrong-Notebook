@@ -27,6 +27,7 @@ import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
 import 'package:smart_wrong_notebook/src/features/materials/presentation/material_library_sheet.dart';
 import 'package:smart_wrong_notebook/src/features/review/presentation/review_controller.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
+import 'package:smart_wrong_notebook/src/shared/widgets/question_image_view.dart';
 import '../../../app/theme/design_tokens.dart';
 
 final _exerciseGenerationJobProvider =
@@ -250,10 +251,11 @@ class QuestionDetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  // 图片预览
-                  if (current.imagePath.isNotEmpty)
+                  // 图片预览（6.7：优先灰度展示图）
+                  if (questionDisplayImagePath(current).isNotEmpty)
                     GestureDetector(
-                      onTap: () => _showFullImage(context, current.imagePath),
+                      onTap: () => _showFullImage(
+                          context, questionDisplayImagePath(current)),
                       child: Container(
                         height: 120,
                         decoration: BoxDecoration(
@@ -268,7 +270,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: Image.file(
-                                  File(current.imagePath),
+                                  File(questionDisplayImagePath(current)),
                                   width: double.infinity,
                                   height: 120,
                                   cacheWidth: 720,
@@ -976,48 +978,8 @@ class QuestionDetailScreen extends ConsumerWidget {
   }
 
   void _showFullImage(BuildContext context, String imagePath) {
-    // 墨水屏不做黑白闪屏：黑底→白底的全屏切换要刷 3-4 次、留残影。
-    final eink = isEinkMode(context);
-    final fg = eink ? const Color(0xFF111111) : Colors.white;
-    var enhanced = shouldEnhanceImages(context);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => StatefulBuilder(
-          builder: (context, setState) => Scaffold(
-            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
-            appBar: AppBar(
-              backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
-              foregroundColor: fg,
-              title: const Text('原图'),
-              actions: <Widget>[
-                TextButton(
-                  key: const Key('toggle-image-enhance'),
-                  onPressed: () => setState(() => enhanced = !enhanced),
-                  child: Text(enhanced ? '原图' : '增强'),
-                ),
-              ],
-            ),
-            body: Center(
-              child: InteractiveViewer(
-                maxScale: 4,
-                child: ColorFiltered(
-                  colorFilter: enhanced
-                      ? kEinkPhotoColorFilter
-                      : const ColorFilter.mode(
-                          Colors.transparent, BlendMode.dst,
-                        ),
-                  child: Image.file(
-                    File(imagePath),
-                    cacheWidth: 1600,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    // 6.7：墨水屏不做黑白闪屏；默认灰度查看、可切换黑白二值并记住选择。
+    showQuestionFullImage(context, imagePath);
   }
 
   void _markResult(BuildContext context, WidgetRef ref, QuestionRecord question,
@@ -3158,7 +3120,7 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已回滚到解析版本 v$version')),
+        SnackBar(content: Text('已基于版本 v$version 生成新解析版本 v${row.version}')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -3177,7 +3139,7 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
         return '追问修正';
       case AnalysisVersionService.sourceManual:
         return '手动修正';
-      case 'rollback':
+      case AnalysisVersionService.sourceRollback:
         return '回滚';
       default:
         return source.isEmpty ? '解析' : source;
@@ -3325,30 +3287,15 @@ class _OriginalQuestionPane extends ConsumerWidget {
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
-          if (current.imagePath.isNotEmpty)
+          if (questionDisplayImagePath(current).isNotEmpty)
             GestureDetector(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => Scaffold(
-                    appBar: AppBar(title: const Text('原题图片')),
-                    body: Center(
-                      child: InteractiveViewer(
-                        child: EinkFriendlyImageFilter(
-                          child: Image.file(
-                            File(current.imagePath),
-                            filterQuality: FilterQuality.medium,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              onTap: () => showQuestionFullImage(
+                  context, questionDisplayImagePath(current)),
               child: EinkFriendlyImageFilter(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.file(
-                    File(current.imagePath),
+                    File(questionDisplayImagePath(current)),
                     width: double.infinity,
                     cacheWidth: 1200,
                     filterQuality: FilterQuality.medium,
@@ -3361,7 +3308,8 @@ class _OriginalQuestionPane extends ConsumerWidget {
                 ),
               ),
             ),
-          if (current.imagePath.isNotEmpty) const SizedBox(height: 12),
+          if (questionDisplayImagePath(current).isNotEmpty)
+            const SizedBox(height: 12),
           MathContentView(
             current.correctedText,
             contentFormat: current.contentFormat,
@@ -3579,7 +3527,10 @@ class _MaterialPassagePane extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                if (data.material.ocrText.trim().isNotEmpty) ...<Widget>[
+                // 6.1 起材料级 ocrText 是页面 OCR 的汇总；已有页面文本时
+                // 只按页展示，避免同一段原文出现两次。
+                if (!data.pages.any((p) => p.ocrText.trim().isNotEmpty) &&
+                    data.material.ocrText.trim().isNotEmpty) ...<Widget>[
                   Text(
                     data.material.ocrText.trim(),
                     style: TextStyle(

@@ -97,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -142,6 +142,12 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from >= 9 && from < 10) {
             await _migrateToV10(migrator);
+          }
+          if (from >= 10 && from < 11) {
+            await _migrateToV11(migrator);
+          }
+          if (from >= 11 && from < 12) {
+            await _migrateToV12(migrator);
           }
         },
       );
@@ -228,6 +234,28 @@ class AppDatabase extends _$AppDatabase {
     ]) {
       await m.addColumn(paperItems, column);
     }
+  }
+
+  /// 阶段 6：作答持久化与部分得分语义（v11）。
+  Future<void> _migrateToV11(Migrator m) async {
+    for (final column in [
+      attempts.points,
+      attempts.scoreRate,
+    ]) {
+      await m.addColumn(attempts, column);
+    }
+    for (final column in [
+      paperAttempts.answersJson,
+      paperAttempts.currentIndex,
+      paperAttempts.lastActivityAt,
+    ]) {
+      await m.addColumn(paperAttempts, column);
+    }
+  }
+
+  /// 阶段 6.7：题目展示图路径（灰度展示图）。
+  Future<void> _migrateToV12(Migrator m) async {
+    await m.addColumn(questionRecords, questionRecords.displayImagePath);
   }
 
   /// 2.13 / 2.15：文本科目映射到 subjects，逗号拼接标签拆行。

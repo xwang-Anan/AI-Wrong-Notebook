@@ -55,6 +55,7 @@ class _FailingCandidateAiAnalysisService extends TestAiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    void Function(String partial)? onPartialResponse,
   }) async {
     attempts[correctedText] = (attempts[correctedText] ?? 0) + 1;
     if (correctedText.contains(failedText)) {
@@ -64,6 +65,7 @@ class _FailingCandidateAiAnalysisService extends TestAiAnalysisService {
       correctedText: correctedText,
       subjectName: subjectName,
       imagePath: imagePath,
+      onPartialResponse: onPartialResponse,
     );
   }
 }
@@ -76,6 +78,8 @@ class _DeferredQuestionAnalysisCoordinator
   Future<QuestionRecord> analyze(
     QuestionRecord question, {
     CandidateAnalysisProgress? onProgress,
+    Future<void> Function(QuestionRecord extracted)? onTextExtracted,
+    void Function(String partial)? onPartialAnalysis,
   }) {
     return completer.future;
   }
@@ -102,6 +106,8 @@ class _DeferredBackgroundQuestionAnalysisCoordinator
   Future<QuestionRecord> analyze(
     QuestionRecord question, {
     CandidateAnalysisProgress? onProgress,
+    Future<void> Function(QuestionRecord extracted)? onTextExtracted,
+    void Function(String partial)? onPartialAnalysis,
   }) async {
     final handle = await enqueue(question);
     return waitForResult(handle);
