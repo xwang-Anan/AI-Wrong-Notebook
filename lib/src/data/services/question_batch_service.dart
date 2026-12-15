@@ -18,7 +18,7 @@ class QuestionBatchService {
   }) async {
     if (ids.isEmpty) return 0;
     final resolvedSubjectId =
-        subjectId ?? _subjectIdFor(subject) ?? _subjectIdForRaw(subject.name);
+        subjectId ?? taxonomySubjectIdFromName(subject.name);
     return (_db.update(_db.questionRecords)
           ..where((t) => t.id.isIn(ids)))
         .write(
@@ -45,8 +45,8 @@ class QuestionBatchService {
         if (row == null) continue;
         final merged = <String>{...row.customTags, ...clean}.toList();
         if (merged.length == row.customTags.length) continue;
-        await _repository.saveDraft(row.copyWith(customTags: merged));
-        changed++;
+        final affected = await _repository.updateCustomTags(id, merged);
+        if (affected > 0) changed++;
       }
     });
     return changed;
@@ -85,38 +85,4 @@ class QuestionBatchService {
     return ids.length;
   }
 
-  String? _subjectIdFor(Subject subject) {
-    switch (subject) {
-      case Subject.chinese:
-        return 'chinese';
-      case Subject.math:
-        return 'math';
-      case Subject.english:
-        return 'english';
-      case Subject.physics:
-        return 'physics';
-      case Subject.chemistry:
-        return 'chemistry';
-      case Subject.biology:
-        return 'biology';
-      case Subject.history:
-        return 'history';
-      case Subject.geography:
-        return 'geography';
-      case Subject.politics:
-        return 'politics';
-      case Subject.science:
-        return 'science';
-      case Subject.unknown:
-      case Subject.custom:
-        return null;
-    }
-  }
-
-  String? _subjectIdForRaw(String name) => _subjectIdFor(
-        Subject.values.firstWhere(
-          (s) => s.name == name,
-          orElse: () => Subject.unknown,
-        ),
-      );
 }

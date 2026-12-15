@@ -191,6 +191,9 @@ class AnalysisResult {
     if (lower.contains('地理') || lower == 'geography') {
       return Subject.geography;
     }
+    if (lower.contains('道德与法治') || lower == 'morality') {
+      return Subject.morality;
+    }
     if (lower.contains('政治') || lower == 'politics') {
       return Subject.politics;
     }

@@ -130,7 +130,8 @@ class FollowUpRevisionService {
     if (history.every((m) => m.content.trim().isEmpty)) {
       throw AiAnalysisException('请先完成一轮追问并得到 AI 回答，再采纳修正');
     }
-    final subjectId = question.subjectId ?? _subjectIdFromSubject(question.subject);
+    final subjectId = question.subjectId ??
+        taxonomySubjectIdFor(question.subject, grade: question.grade);
     if (subjectId == null) {
       throw AiAnalysisException('题目尚未关联标准科目，无法加载候选知识点');
     }
@@ -514,30 +515,4 @@ class FollowUpRevisionService {
         .toList();
   }
 
-  static String? _subjectIdFromSubject(Subject subject) {
-    switch (subject) {
-      case Subject.math:
-        return 'math';
-      case Subject.chinese:
-        return 'chinese';
-      case Subject.english:
-        return 'english';
-      case Subject.physics:
-        return 'physics';
-      case Subject.chemistry:
-        return 'chemistry';
-      case Subject.biology:
-        return 'biology';
-      case Subject.history:
-        return 'history';
-      case Subject.geography:
-        return 'geography';
-      case Subject.politics:
-        return 'politics';
-      case Subject.science:
-        return 'science';
-      default:
-        return null;
-    }
-  }
 }

@@ -55,6 +55,11 @@ class GeneratedExercise {
     this.roundGroupId,
     this.sourceExerciseId,
     this.diagramData,
+    this.knowledgePointId,
+    this.source,
+    this.seedQuestionId,
+    this.analysisVersion,
+    this.qualityStatus,
   });
 
   factory GeneratedExercise.fromJson(Map<String, dynamic> json) {
@@ -88,6 +93,11 @@ class GeneratedExercise {
       roundGroupId: json['roundGroupId'] as String?,
       sourceExerciseId: json['sourceExerciseId'] as String?,
       diagramData: _parseDiagramDataField(json['diagramData']),
+      knowledgePointId: json['knowledgePointId'] as String?,
+      source: json['source'] as String?,
+      seedQuestionId: json['seedQuestionId'] as String?,
+      analysisVersion: json['analysisVersion'] as String?,
+      qualityStatus: json['qualityStatus'] as String?,
     );
   }
 
@@ -124,6 +134,11 @@ class GeneratedExercise {
       'roundGroupId': roundGroupId,
       'sourceExerciseId': sourceExerciseId,
       'diagramData': diagramData,
+      'knowledgePointId': knowledgePointId,
+      'source': source,
+      'seedQuestionId': seedQuestionId,
+      'analysisVersion': analysisVersion,
+      'qualityStatus': qualityStatus,
     };
   }
 
@@ -144,6 +159,11 @@ class GeneratedExercise {
   final String? roundGroupId;
   final String? sourceExerciseId;
   final Map<String, dynamic>? diagramData;
+  final String? knowledgePointId;
+  final String? source;
+  final String? seedQuestionId;
+  final String? analysisVersion;
+  final String? qualityStatus;
 
   GeneratedExercise copyWith({
     String? id,
@@ -158,6 +178,11 @@ class GeneratedExercise {
     String? roundGroupId,
     String? sourceExerciseId,
     Object? diagramData = _sentinel,
+    Object? knowledgePointId = _sentinel,
+    Object? source = _sentinel,
+    Object? seedQuestionId = _sentinel,
+    Object? analysisVersion = _sentinel,
+    Object? qualityStatus = _sentinel,
   }) {
     return GeneratedExercise(
       id: id ?? this.id,
@@ -182,6 +207,19 @@ class GeneratedExercise {
       diagramData: identical(diagramData, _sentinel)
           ? this.diagramData
           : diagramData as Map<String, dynamic>?,
+      knowledgePointId: identical(knowledgePointId, _sentinel)
+          ? this.knowledgePointId
+          : knowledgePointId as String?,
+      source: identical(source, _sentinel) ? this.source : source as String?,
+      seedQuestionId: identical(seedQuestionId, _sentinel)
+          ? this.seedQuestionId
+          : seedQuestionId as String?,
+      analysisVersion: identical(analysisVersion, _sentinel)
+          ? this.analysisVersion
+          : analysisVersion as String?,
+      qualityStatus: identical(qualityStatus, _sentinel)
+          ? this.qualityStatus
+          : qualityStatus as String?,
     );
   }
 }

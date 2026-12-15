@@ -99,6 +99,14 @@ class DataManagementScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             _DataCard(
+              key: const Key('backfill-classification-button'),
+              icon: CupertinoIcons.tags,
+              title: '补分类未关联错题',
+              subtitle: '为尚未关联知识点的错题重新分类；失败项进入待整理并写明原因',
+              onTap: () => _backfillClassification(context, ref),
+            ),
+            const SizedBox(height: 8),
+            _DataCard(
               icon: CupertinoIcons.arrow_down,
               title: '导出当前题库',
               subtitle: '导出所有错题为 JSON 文件，可分享',
@@ -188,6 +196,45 @@ class DataManagementScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _backfillClassification(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('正在为未关联知识点的错题补分类…')),
+    );
+    try {
+      final report = await ref
+          .read(questionClassificationServiceProvider)
+          .classifyUnlinkedQuestions();
+      invalidateQuestionList(ref);
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('补分类完成'),
+          content: Text(
+            report.failures.isEmpty
+                ? report.summary
+                : '${report.summary}\n\n${report.failures.join('\n')}',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('补分类失败：$error')),
+      );
+    }
+  }
+
   Future<void> _exportQuestions(
       BuildContext context, List<QuestionRecord> questions) async {
     try {
@@ -233,10 +280,42 @@ class DataManagementScreen extends ConsumerWidget {
       final file = File('${exportDir.path}/wrong_notebook_backup_$timestamp.json.gz');
       await file.writeAsBytes(result.bytes, flush: true);
       if (!context.mounted) return;
+      if (!result.summary.isComplete) {
+        final missing = result.summary.missingImagePaths;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('备份不完整'),
+            content: Text(
+              '有 ${missing.length} 张图片文件缺失，备份已包含缺失清单，'
+              '但仍可在当前设备导出使用（恢复时会被拒绝）：\n'
+              '${missing.take(5).join('\n')}'
+              '${missing.length > 5 ? '\n… 等 ${missing.length} 个' : ''}',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消导出'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('仍然分享'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) {
+          await file.delete();
+          return;
+        }
+        if (!context.mounted) return;
+      }
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: '完整备份：${result.summary.questionCount} 道错题，'
-            '${result.summary.imageCount} 张图片',
+        text: '${result.summary.isComplete ? '完整备份' : '不完整备份'}：'
+            '${result.summary.questionCount} 道错题，'
+            '${result.summary.imageCount} 张图片'
+            '${result.summary.isComplete ? '' : '（缺少 ${result.summary.missingImagePaths.length} 张图片）'}',
       );
     } catch (e) {
       if (context.mounted) {
@@ -421,6 +500,7 @@ class DataManagementScreen extends ConsumerWidget {
 
 class _DataCard extends StatelessWidget {
   const _DataCard({
+    super.key,
     required this.icon,
     required this.title,
     this.subtitle,

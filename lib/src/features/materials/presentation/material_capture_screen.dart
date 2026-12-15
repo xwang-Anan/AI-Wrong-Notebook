@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -511,6 +512,20 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
     );
     final linked = record.copyWith(materialId: id, subject: subject);
     await ref.read(questionRepositoryProvider).saveDraft(linked);
+    // 材料小问保存后与单题保存走同一分类触发逻辑；失败会进入待整理并显示原因。
+    final classify = ref.read(questionClassificationRunnerProvider);
+    unawaited(() async {
+      try {
+        await classify([linked]);
+        if (mounted) invalidateQuestionList(ref);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('知识点分类待处理：$error')),
+          );
+        }
+      }
+    }());
     try {
       final taskService = ref.read(importTaskServiceProvider);
       final mode = await taskService.defaultMode();

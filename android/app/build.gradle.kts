@@ -37,8 +37,8 @@ android {
         multiDexEnabled = true
     }
 
-    // 本地没有 key.properties 时（例如个人构建 / 本机调试），release 包退回使用 debug 签名，
-    // 这样无需提交任何密钥也能产出可安装的 APK；CI 提供 key.properties 时行为保持原样。
+    // 正式发布必须使用项目自己的签名证书（android/key.properties 或 CI/Release secrets）。
+    // 本地未配置 key.properties 时的 debug 签名回退仅用于本机验证构建，不用于对外发布。
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
@@ -60,8 +60,12 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }

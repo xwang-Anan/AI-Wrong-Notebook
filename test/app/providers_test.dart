@@ -547,6 +547,27 @@ D. 开关只能控制全部支路''';
     expect(child.aiKnowledgePoints, <String>['kp']);
   });
 
+  test('buildSplitQuestionRecord stamps subjectId and grade snapshot', () {
+    final source = QuestionRecord.draft(
+      id: 'root-3',
+      imagePath: '/tmp/root.jpg',
+      subject: Subject.politics,
+      recognizedText: '题目',
+    ).copyWith(grade: 5);
+    final child = buildSplitQuestionRecord(
+      source: source,
+      draft: const QuestionSplitDraft(
+        id: 'candidate-1',
+        text: '题目',
+        selected: true,
+        originalOrder: 1,
+      ),
+      sortOrder: 1,
+    );
+    expect(child.subjectId, 'morality');
+    expect(child.grade, 5);
+  });
+
   test('buildSplitQuestionRecord rejects an unanalyzed sibling', () {
     final source = QuestionRecord.draft(
       id: 'root-2',

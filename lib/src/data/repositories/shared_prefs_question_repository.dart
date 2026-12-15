@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 
 class SharedPrefsQuestionRepository implements QuestionRepository {
@@ -62,6 +63,33 @@ class SharedPrefsQuestionRepository implements QuestionRepository {
   @override
   Future<void> update(QuestionRecord record) async {
     await saveDraft(record);
+  }
+
+  @override
+  Future<int> updateCustomTags(String id, List<String> customTags) async {
+    final all = await listAll();
+    final index = all.indexWhere((q) => q.id == id);
+    if (index < 0) return 0;
+    all[index] = all[index].copyWith(customTags: customTags);
+    await _saveAll(all);
+    return 1;
+  }
+
+  @override
+  Future<int> updateReviewState(
+    String id, {
+    required MasteryLevel masteryLevel,
+    required int reviewCount,
+  }) async {
+    final all = await listAll();
+    final index = all.indexWhere((q) => q.id == id);
+    if (index < 0) return 0;
+    all[index] = all[index].copyWith(
+      masteryLevel: masteryLevel,
+      reviewCount: reviewCount,
+    );
+    await _saveAll(all);
+    return 1;
   }
 
   Future<void> _saveAll(List<QuestionRecord> questions) async {

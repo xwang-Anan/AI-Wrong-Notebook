@@ -11,6 +11,7 @@ import 'package:smart_wrong_notebook/src/data/local/tables/settings_entries.dart
 import 'package:smart_wrong_notebook/src/data/local/tables/ai_conversation_messages.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/analysis_jobs.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/taxonomy_tables.dart';
+import 'package:smart_wrong_notebook/src/data/local/database_open_exception.dart';
 
 part 'app_database.g.dart';
 
@@ -63,6 +64,37 @@ class AppDatabase extends _$AppDatabase {
 
   /// 测试用：以指定执行器打开（用于构造旧版本数据库文件验证迁移）。
   AppDatabase.forTesting(super.e);
+
+  /// 数据库文件默认位置（应用文档目录）。
+  static Future<String> defaultDatabasePath() async {
+    final dbFolder = await getApplicationDocumentsDirectory();
+    return p.join(dbFolder.path, 'smart_wrong_notebook.db');
+  }
+
+  /// 应用启动/恢复时使用：真实打开数据库并完成一次连通性查询。
+  ///
+  /// 任何失败都抛出 [DatabaseOpenException]，绝不回退到可写内存数据库，
+  /// 避免出现“保存成功、重启消失”。
+  static Future<AppDatabase> openConnected({String? path}) async {
+    _instance = null;
+    final database = AppDatabase._internal(_openConnection(path: path));
+    try {
+      await database.customSelect('SELECT 1').get();
+    } catch (error) {
+      try {
+        await database.close();
+      } catch (closeError) {
+        // 关闭也失败不掩盖原始打开错误，但也不静默：通过 cause 暴露类型。
+        throw DatabaseOpenException(
+          _describeOpenFailure(error),
+          cause: 'open=$error close=$closeError',
+        );
+      }
+      throw DatabaseOpenException(_describeOpenFailure(error), cause: error);
+    }
+    _instance = database;
+    return database;
+  }
 
   @override
   int get schemaVersion => 10;
@@ -203,15 +235,25 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _migrateLegacyQuestionData() async {
     const subjectNameToId = <String, String>{
       '语文': 'chinese',
+      'chinese': 'chinese',
       '数学': 'math',
+      'math': 'math',
       '英语': 'english',
+      'english': 'english',
       '物理': 'physics',
+      'physics': 'physics',
       '化学': 'chemistry',
+      'chemistry': 'chemistry',
       '生物': 'biology',
+      'biology': 'biology',
       '历史': 'history',
+      'history': 'history',
       '地理': 'geography',
+      'geography': 'geography',
       '科学': 'science',
+      'science': 'science',
       '道德与法治': 'morality',
+      'morality': 'morality',
       '思想政治': 'politics',
       '政治': 'politics',
     };
@@ -294,14 +336,28 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-LazyDatabase _openConnection() {
+/// 打开失败原因脱敏：不把原始 message（可能含路径/输入内容）展示给用户。
+String _describeOpenFailure(Object error) {
+  if (error is DatabaseOpenException) return error.userMessage;
+  if (error is FileSystemException) {
+    return '无法访问数据库存储目录（存储空间不足或无读写权限）';
+  }
+  final text = error.toString();
+  if (text.contains('SqliteException') ||
+      text.contains('malformed') ||
+      text.contains('not a database')) {
+    return '数据库文件损坏或无法读取';
+  }
+  return '数据库文件损坏或存储不可用';
+}
+
+LazyDatabase _openConnection({String? path}) {
   return LazyDatabase(() async {
     try {
-      final dbFolder = await getApplicationDocumentsDirectory();
-      final file = File(p.join(dbFolder.path, 'smart_wrong_notebook.db'));
-      return NativeDatabase.createInBackground(file);
-    } catch (e) {
-      return NativeDatabase.memory();
+      final filePath = path ?? await AppDatabase.defaultDatabasePath();
+      return NativeDatabase(File(filePath));
+    } catch (error) {
+      throw DatabaseOpenException(_describeOpenFailure(error), cause: error);
     }
   });
 }

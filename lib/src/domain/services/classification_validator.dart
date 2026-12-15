@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_candidate_recall.dart';
 
 String? _nonEmpty(String? value) {
@@ -186,7 +187,11 @@ class ClassificationValidator {
     final rejected = <String>[];
     final dropped = <String>[];
 
-    if (result.subjectId != null && result.subjectId != expectedSubjectId) {
+    final normalizedSubject = normalizeTaxonomySubjectIdText(result.subjectId) ??
+        (result.subjectId?.trim() ?? '');
+    if (result.subjectId != null &&
+        normalizedSubject.isNotEmpty &&
+        normalizedSubject != expectedSubjectId) {
       reasons.add('AI 返回的科目与当前科目不一致');
       return ClassificationValidationResult(
         status: ClassificationStatus.pendingReview,

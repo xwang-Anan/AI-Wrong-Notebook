@@ -21,6 +21,7 @@ import 'package:smart_wrong_notebook/src/data/services/seed_audit_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/import_task_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_service.dart';
+import 'package:smart_wrong_notebook/src/domain/services/question_classification_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_question_repository.dart';
@@ -370,6 +371,12 @@ QuestionRecord buildSplitQuestionRecord({
     parentQuestionId: source.id,
     rootQuestionId: source.rootQuestionId ?? source.id,
     splitOrder: sortOrder,
+    subjectId: taxonomySubjectIdFor(subject, grade: source.grade) ??
+        source.subjectId,
+    stage: source.stage,
+    grade: source.grade,
+    semester: source.semester,
+    schoolYear: source.schoolYear,
     materialId: source.materialId,
   );
 }
@@ -674,6 +681,17 @@ final Provider<QuestionClassificationRunner>
     questionClassificationRunnerProvider =
     Provider<QuestionClassificationRunner>((ref) {
   return (List<QuestionRecord> records) async {};
+});
+
+/// 知识点分类服务（阶段 2 整改：单题补分类/未关联题批量补分类共用）。
+final Provider<QuestionClassificationService>
+    questionClassificationServiceProvider =
+    Provider<QuestionClassificationService>((ref) {
+  return QuestionClassificationService(
+    db: ref.watch(appDatabaseProvider),
+    taxonomy: ref.watch(taxonomyRepositoryProvider),
+    settingsRepository: ref.watch(settingsRepositoryProvider),
+  );
 });
 
 /// 当前学生档案解析出的年级/学期（未配置时为 null）。

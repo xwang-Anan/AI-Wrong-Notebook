@@ -36,6 +36,20 @@ jobs:
           channel: stable
           flutter-version: 3.41.0
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate CI-only signing key (verification build, not for release)
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/ci-release.jks" -alias ci \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass ci-store-password -keypass ci-key-password \
+            -dname "CN=CI Verification, O=AI Wrong Notebook, C=CN"
+          printf 'storePassword=ci-store-password\nkeyPassword=ci-key-password\nkeyAlias=ci\nstoreFile=%s\n' \
+            "$RUNNER_TEMP/ci-release.jks" > android/key.properties
+
       - run: flutter pub get
 
       - name: Build release APK

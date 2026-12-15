@@ -1,20 +1,36 @@
 import 'package:drift/drift.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
+import 'package:smart_wrong_notebook/src/data/security/secret_store.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 
 class DriftSettingsRepository implements SettingsRepository {
-  DriftSettingsRepository(this._db);
+  DriftSettingsRepository(this._db, {SecretStore? secretStore})
+      : _secretStore = secretStore ?? FlutterSecureSecretStore();
+
   final AppDatabase _db;
+  final SecretStore _secretStore;
 
   @override
   Future<AiProviderConfig?> getAiProviderConfig() async {
     final id = await getString('ai_provider_id');
     final displayName = await getString('ai_provider_display_name');
     final baseUrl = await getString('ai_base_url');
-    final apiKey = await getString('ai_api_key');
     final model = await getString('ai_model');
-    if (id == null || displayName == null || baseUrl == null || apiKey == null || model == null) return null;
+    if (id == null || displayName == null || baseUrl == null || model == null) {
+      return null;
+    }
+    var apiKey = await _secretStore.read(aiApiKeySecretKey);
+    if (apiKey == null || apiKey.isEmpty) {
+      // 兜底：若启动迁移未执行/失败而数据库仍残留明文 Key，则迁移后使用。
+      final legacy = await getString('ai_api_key');
+      if (legacy != null && legacy.isNotEmpty) {
+        await _secretStore.write(aiApiKeySecretKey, legacy);
+        await _remove('ai_api_key');
+        apiKey = legacy;
+      }
+    }
+    if (apiKey == null) return null;
     final thinking = await getString('ai_thinking_enabled');
     final reasoningEffort = await getString('ai_reasoning_effort');
     return AiProviderConfig(
@@ -30,10 +46,12 @@ class DriftSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> saveAiProviderConfig(AiProviderConfig config) async {
+    // 4.1：明文 Key 只写加密存储；同时清除可能残留的旧明文行。
+    await _secretStore.write(aiApiKeySecretKey, config.apiKey);
+    await _remove('ai_api_key');
     await setString('ai_provider_id', config.id);
     await setString('ai_provider_display_name', config.displayName);
     await setString('ai_base_url', config.baseUrl);
-    await setString('ai_api_key', config.apiKey);
     await setString('ai_model', config.model);
     final thinking = config.thinkingEnabled;
     if (thinking == null) {

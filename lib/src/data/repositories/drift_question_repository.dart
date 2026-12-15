@@ -8,6 +8,7 @@ import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'dart:convert';
@@ -72,36 +73,11 @@ class DriftQuestionRepository implements QuestionRepository {
     return hash.toRadixString(16).padLeft(8, '0');
   }
 
-  static String? _subjectIdFromSubject(Subject subject) {
-    switch (subject) {
-      case Subject.math:
-        return 'math';
-      case Subject.chinese:
-        return 'chinese';
-      case Subject.english:
-        return 'english';
-      case Subject.physics:
-        return 'physics';
-      case Subject.chemistry:
-        return 'chemistry';
-      case Subject.biology:
-        return 'biology';
-      case Subject.history:
-        return 'history';
-      case Subject.geography:
-        return 'geography';
-      case Subject.politics:
-        return 'politics';
-      case Subject.science:
-        return 'science';
-      default:
-        return null;
-    }
-  }
-
   @override
   Future<List<domain.QuestionRecord>> listAll() async {
-    final rows = await _db.select(_db.questionRecords).get();
+    final rows = await (_db.select(_db.questionRecords)
+          ..where((t) => t.deletedAt.isNull()))
+        .get();
     final records = <domain.QuestionRecord>[];
     for (final row in rows) {
       records.add(await _toModel(row));
@@ -112,13 +88,209 @@ class DriftQuestionRepository implements QuestionRepository {
   @override
   Future<domain.QuestionRecord?> getById(String id) async {
     final row = await (_db.select(_db.questionRecords)
-          ..where((t) => t.id.equals(id)))
+          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
         .getSingleOrNull();
     return row != null ? _toModel(row) : null;
   }
 
   @override
   Future<void> saveDraft(domain.QuestionRecord record) async {
+    try {
+      await _saveRecord(record, includeExercises: true);
+    } on QuestionSaveException {
+      rethrow;
+    } catch (error) {
+      throw QuestionSaveException(
+        '题目保存失败（${record.id}）：${_briefError(error)}',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<void> saveDrafts(List<domain.QuestionRecord> records) async {
+    if (records.isEmpty) return;
+    try {
+      await _db.transaction(() async {
+        for (var index = 0; index < records.length; index++) {
+          final record = records[index];
+          try {
+            await _saveRecord(record, includeExercises: true);
+          } catch (error) {
+            throw QuestionSaveException(
+              '批量保存失败：第 ${index + 1} 题（${record.id}）保存失败，'
+              '整批已回滚：${_briefError(error)}',
+              cause: error,
+            );
+          }
+        }
+      });
+    } on QuestionSaveException {
+      rethrow;
+    } catch (error) {
+      throw QuestionSaveException(
+        '批量保存失败：整批已回滚：${_briefError(error)}',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    // 硬删除语义：题目及其专属数据在同一事务内全部删除。
+    // 保留规则：试卷本身与试卷题目快照保留，仅把 paper_items.question_id
+    // 置空；历史答题对应的 paper_attempt_items.attempt_id 置空。
+    final mastery = MasteryService(_db);
+    await _db.transaction(() async {
+      final questionRow = await (_db.select(_db.questionRecords)
+            ..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+      final materialId = (questionRow?.materialId ?? '').trim();
+      final attemptRows = await (_db.select(_db.attempts)
+            ..where((t) => t.questionId.equals(id)))
+          .get();
+      final attemptIds = <String>[for (final row in attemptRows) row.id];
+      final affectedPoints = <String>{};
+      if (attemptIds.isNotEmpty) {
+        final links = await (_db.select(_db.attemptKnowledgePoints)
+              ..where((t) => t.attemptId.isIn(attemptIds)))
+            .get();
+        affectedPoints.addAll(links.map((link) => link.knowledgePointId));
+        await (_db.delete(_db.attemptKnowledgePoints)
+              ..where((t) => t.attemptId.isIn(attemptIds)))
+            .go();
+        await (_db.update(_db.paperAttemptItems)
+              ..where((t) => t.attemptId.isIn(attemptIds)))
+            .write(const db.PaperAttemptItemsCompanion(
+          attemptId: Value(null),
+        ));
+      }
+      final partRows = await (_db.select(_db.questionParts)
+            ..where((t) => t.questionId.equals(id)))
+          .get();
+      final partIds = <String>[for (final row in partRows) row.id];
+      if (partIds.isNotEmpty) {
+        await (_db.delete(_db.questionPartKnowledgePoints)
+              ..where((t) => t.questionPartId.isIn(partIds)))
+            .go();
+        await (_db.delete(_db.questionParts)
+              ..where((t) => t.id.isIn(partIds)))
+            .go();
+      }
+      await (_db.delete(_db.questionKnowledgePoints)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.questionTags)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.questionAttachments)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.analyses)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.reviewLogs)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.aiConversationMessages)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.generatedExercises)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.attempts)
+            ..where((t) => t.questionId.equals(id)))
+          .go();
+      await (_db.delete(_db.analysisJobs)
+            ..where((t) => t.parentQuestionId.equals(id)))
+          .go();
+      await (_db.update(_db.paperItems)
+            ..where((t) => t.questionId.equals(id)))
+          .write(const db.PaperItemsCompanion(questionId: Value(null)));
+      await (_db.delete(_db.settingsEntries)
+            ..where((t) => t.key.equals('pending_classification_$id')))
+          .go();
+      await (_db.delete(_db.questionRecords)
+            ..where((t) => t.id.equals(id)))
+          .go();
+      if (materialId.isNotEmpty) {
+        final remaining = await (_db.select(_db.questionRecords)
+              ..where((t) =>
+                  t.materialId.equals(materialId) & t.deletedAt.isNull()))
+            .get();
+        if (remaining.isEmpty) {
+          final pages = await (_db.select(_db.materialPages)
+                ..where((t) => t.materialId.equals(materialId)))
+              .get();
+          final pageIds = <String>[for (final page in pages) page.id];
+          await (_db.delete(_db.questionAttachments)
+                ..where((t) => t.materialId.equals(materialId)))
+              .go();
+          if (pageIds.isNotEmpty) {
+            await (_db.delete(_db.questionAttachments)
+                  ..where((t) => t.pageId.isIn(pageIds)))
+                .go();
+          }
+          await (_db.delete(_db.materialPages)
+                ..where((t) => t.materialId.equals(materialId)))
+              .go();
+          await (_db.delete(_db.stimulusMaterials)
+                ..where((t) => t.id.equals(materialId)))
+              .go();
+        }
+      }
+      for (final pointId in affectedPoints) {
+        await mastery.recomputePoint(pointId);
+      }
+    });
+  }
+
+  /// 普通题目更新只写题目表，不触碰练习题（P0-3）。
+  @override
+  Future<void> update(domain.QuestionRecord record) async {
+    try {
+      await _saveRecord(record, includeExercises: false);
+    } on QuestionSaveException {
+      rethrow;
+    } catch (error) {
+      throw QuestionSaveException(
+        '题目更新失败（${record.id}）：${_briefError(error)}',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<int> updateCustomTags(String id, List<String> customTags) async {
+    return (_db.update(_db.questionRecords)..where((t) => t.id.equals(id)))
+        .write(
+      db.QuestionRecordsCompanion(
+        customTags: Value(customTags.join(',')),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  @override
+  Future<int> updateReviewState(
+    String id, {
+    required MasteryLevel masteryLevel,
+    required int reviewCount,
+  }) async {
+    return (_db.update(_db.questionRecords)..where((t) => t.id.equals(id)))
+        .write(
+      db.QuestionRecordsCompanion(
+        masteryLevel: Value(masteryLevel.name),
+        reviewCount: Value(reviewCount),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> _saveRecord(
+    domain.QuestionRecord record, {
+    required bool includeExercises,
+  }) async {
     // 新题分配短 ID 序号；同时写入分类/学段快照。
     int? seqNo = record.seqNo;
     if (seqNo == null && record.parentQuestionId == null) {
@@ -157,7 +329,10 @@ class DriftQuestionRepository implements QuestionRepository {
             rootQuestionId: Value(record.rootQuestionId),
             splitOrder: Value(record.splitOrder),
             subjectId: Value(record.subjectId ??
-                _subjectIdFromSubject(record.subject)),
+                taxonomySubjectIdFor(
+                  record.subject,
+                  grade: record.grade ?? term?.grade,
+                )),
             materialId: Value(record.materialId),
             shortId: Value(record.shortId ??
                 (seqNo != null ? shortIdFor(seqNo) : null)),
@@ -182,68 +357,74 @@ class DriftQuestionRepository implements QuestionRepository {
           ),
         );
 
-    await (_db.delete(_db.generatedExercises)
-          ..where((t) => t.questionId.equals(record.id)))
-        .go();
-    if (record.savedExercises.isNotEmpty) {
-      await _db.batch((batch) {
-        batch.insertAll(
+    if (!includeExercises) return;
+    // P0-3：不再先删除再重建练习题；只对传入的练习题做保留元数据的 upsert。
+    // 空列表不会清空数据库已有练习题。
+    await _saveExercises(record.id, record.savedExercises);
+  }
+
+  Future<void> _saveExercises(
+    String questionId,
+    List<GeneratedExercise> exercises,
+  ) async {
+    if (exercises.isEmpty) return;
+    final existingRows = await (_db.select(_db.generatedExercises)
+          ..where((t) => t.questionId.equals(questionId)))
+        .get();
+    final existingById = <String, db.GeneratedExercise>{
+      for (final row in existingRows) row.id: row,
+    };
+    await _db.batch((batch) {
+      for (final exercise in exercises) {
+        final roundIndex = exercise.roundIndex ?? 1;
+        final normalizedId =
+            '$questionId-round-$roundIndex-exercise-${(exercise.order ?? 0) + 1}';
+        final existing = existingById[normalizedId];
+        batch.insert(
           _db.generatedExercises,
-          record.savedExercises.map((exercise) {
-            final roundIndex = exercise.roundIndex ?? 1;
-            final normalized = exercise.copyWith(
-              id: '${record.id}-round-$roundIndex-exercise-${(exercise.order ?? 0) + 1}',
-              questionId: record.id,
-            );
-            return db.GeneratedExercisesCompanion.insert(
-              id: normalized.id,
-              questionId: normalized.questionId,
-              generationMode: Value(normalized.generationMode.name),
-              orderIndex: Value(normalized.order),
-              difficulty: normalized.difficulty,
-              question: normalized.question,
-              answer: normalized.answer,
-              explanation: Value(normalized.explanation),
-              optionsJson: Value(normalized.options == null
-                  ? null
-                  : jsonEncode(normalized.options)),
-              userAnswer: Value(normalized.userAnswer),
-              isCorrect: Value(normalized.isCorrect),
-              roundIndex: Value(normalized.roundIndex),
-              roundTotal: Value(normalized.roundTotal),
-              roundGroupId: Value(normalized.roundGroupId),
-              sourceExerciseId: Value(normalized.sourceExerciseId),
-              diagramDataJson: Value(normalized.diagramData == null
-                  ? null
-                  : jsonEncode(normalized.diagramData)),
-              createdAt: normalized.createdAt,
-            );
-          }).toList(),
+          db.GeneratedExercisesCompanion(
+            id: Value(normalizedId),
+            questionId: Value(questionId),
+            generationMode: Value(exercise.generationMode.name),
+            orderIndex: Value(exercise.order),
+            difficulty: Value(exercise.difficulty),
+            question: Value(exercise.question),
+            answer: Value(exercise.answer),
+            explanation: Value(exercise.explanation),
+            optionsJson: Value(exercise.options == null
+                ? existing?.optionsJson
+                : jsonEncode(exercise.options)),
+            userAnswer: Value(exercise.userAnswer ?? existing?.userAnswer),
+            isCorrect: Value(exercise.isCorrect ?? existing?.isCorrect),
+            roundIndex: Value(exercise.roundIndex),
+            roundTotal: Value(exercise.roundTotal),
+            roundGroupId: Value(exercise.roundGroupId ?? existing?.roundGroupId),
+            sourceExerciseId:
+                Value(exercise.sourceExerciseId ?? existing?.sourceExerciseId),
+            diagramDataJson: Value(exercise.diagramData == null
+                ? existing?.diagramDataJson
+                : jsonEncode(exercise.diagramData)),
+            createdAt: Value(existing?.createdAt ?? exercise.createdAt),
+            knowledgePointId: Value(
+                exercise.knowledgePointId ?? existing?.knowledgePointId),
+            source: Value(exercise.source ?? existing?.source ?? 'ai'),
+            seedQuestionId:
+                Value(exercise.seedQuestionId ?? existing?.seedQuestionId),
+            analysisVersion:
+                Value(exercise.analysisVersion ?? existing?.analysisVersion),
+            qualityStatus:
+                Value(exercise.qualityStatus ?? existing?.qualityStatus),
+          ),
+          mode: InsertMode.insertOrReplace,
         );
-      });
-    }
+      }
+    });
   }
 
-  @override
-  Future<void> saveDrafts(List<domain.QuestionRecord> records) async {
-    for (final record in records) {
-      await saveDraft(record);
-    }
+  static String _briefError(Object error) {
+    final text = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+    return text.length > 200 ? '${text.substring(0, 200)}…' : text;
   }
-
-  @override
-  Future<void> delete(String id) async {
-    await (_db.delete(_db.aiConversationMessages)
-          ..where((t) => t.questionId.equals(id)))
-        .go();
-    await (_db.delete(_db.generatedExercises)
-          ..where((t) => t.questionId.equals(id)))
-        .go();
-    await (_db.delete(_db.questionRecords)..where((t) => t.id.equals(id))).go();
-  }
-
-  @override
-  Future<void> update(domain.QuestionRecord record) => saveDraft(record);
 
   Future<domain.QuestionRecord> _toModel(db.QuestionRecord row) async {
     AnalysisResult? analysisResult;
@@ -366,6 +547,11 @@ class DriftQuestionRepository implements QuestionRepository {
       roundGroupId: row.roundGroupId,
       sourceExerciseId: row.sourceExerciseId,
       diagramData: diagramData,
+      knowledgePointId: row.knowledgePointId,
+      source: row.source,
+      seedQuestionId: row.seedQuestionId,
+      analysisVersion: row.analysisVersion,
+      qualityStatus: row.qualityStatus,
     );
   }
 }

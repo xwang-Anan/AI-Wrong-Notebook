@@ -126,7 +126,26 @@ flutter run
 flutter build apk --release
 ```
 
-发布构建需要在本地创建并妥善保管 `android/key.properties` 和签名 keystore；两者均已被 Git 忽略，不应提交到仓库。若本机没有 `key.properties`，release 包会自动回退使用 debug 签名，不影响安装与使用。
+发布构建必须使用项目自己的正式签名证书：在本地创建并妥善保管 `android/key.properties` 和签名 keystore（两者均已被 Git 忽略，不应提交到仓库），或通过 GitHub Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`、`ANDROID_CERT_SHA256`）注入。若本机没有 `key.properties`，release 构建会回退使用 debug 签名并启用 release 压缩混淆；该产物仅用于本机验证构建，**不能用于对外发布**。
+
+本机生成项目自有正式签名证书（把路径与密码放在仓库之外的安全位置）：
+
+```bash
+keytool -genkeypair -v -keystore /path/secure/ai-wrong-notebook-release.jks \
+  -alias aiwrongnotebook -keyalg RSA -keysize 2048 -validity 10000 \
+  -dname "CN=AI Wrong Notebook, O=xwang-Anan, C=CN"
+```
+
+然后创建 `android/key.properties`：
+
+```properties
+storePassword=你的store密码
+keyPassword=你的key密码
+keyAlias=aiwrongnotebook
+storeFile=/path/secure/ai-wrong-notebook-release.jks
+```
+
+`ANDROID_CERT_SHA256` 用 `keytool -list -v -keystore ... -alias aiwrongnotebook` 输出的证书 SHA-256 指纹（不含冒号或含冒号均可）。
 
 #### 一键构建（Windows，本机离线工具链）
 
@@ -137,6 +156,8 @@ build_apk.bat
 ```
 
 构建产物：`build\app\outputs\flutter-apk\app-release.apk`（arm64，BOOX Tab10C Pro 可直接安装）。
+
+CI 的 Android 构建任务会固定使用 JDK 17，并仅生成一个临时的 CI 校验签名证书来验证 release 构建（压缩、混淆、资源裁剪）能够通过；它不是正式发布证书。打 `v*` tag 触发的 Release 流程则使用上面配置的正式签名 secrets，并校验 APK 签名证书 SHA-256 与 `ANDROID_CERT_SHA256` 一致。
 
 
 ### 测试
@@ -163,7 +184,7 @@ flutter test
 - 在「生成参数」中可开关思考模式并选择推理强度（快速 / 标准 / 更稳）。拍照识题的解析任务默认关闭思考模式以保证速度与输出稳定；追问类请求默认开启。
 - 保存并测试时，应用会先做一次连接探测，再保存配置；若返回 401/402/429/5xx，页面会给出对应提示（Key 无效、余额不足、请求过于频繁、服务商繁忙）。
 
-API Key 在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 创建，密钥形如 `sk-...`，不会上传到除你配置的服务地址以外的任何地方。
+API Key 在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 创建，密钥形如 `sk-...`，不会上传到除你配置的服务地址以外的任何地方。API Key 只保存在系统加密存储（flutter_secure_storage）中；首次升级会自动把旧版本保存在本地数据库或 SharedPreferences 中的明文 Key 迁移到加密存储并删除全部明文副本。备份、日志和诊断导出不包含 API Key。
 
 ## 彩色墨水屏（BOOX Tab10C Pro）适配
 

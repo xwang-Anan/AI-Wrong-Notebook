@@ -76,12 +76,11 @@ class InboxService {
       if (row.value.trim().isEmpty) continue;
       final questionId = row.key.substring('pending_classification_'.length);
       final question = questionById[questionId];
-      String title = '（题目已删除） $questionId';
+      // 已删除/不存在的题目不进入待整理（避免孤儿待整理残留）。
+      if (question == null) continue;
+      String title = _titleOf(question);
       String legacyText = '';
-      if (question != null) {
-        title = _titleOf(question);
-        legacyText = question.aiKnowledgePoints;
-      }
+      legacyText = question.aiKnowledgePoints;
       List<String> reasons = const <String>[];
       String? primary;
       List<String> secondary = const <String>[];
@@ -142,11 +141,13 @@ class InboxService {
       }
       for (final entry in byQuestion.entries) {
         final question = questionById[entry.key];
+        // 已软删/不存在的题目不再进入待整理，避免孤儿条目。
+        if (question == null) continue;
         items.add(InboxItem(
           questionId: entry.key,
           kind: InboxKind.migrationPending,
-          title: question != null ? _titleOf(question) : '（题目已删除） ${entry.key}',
-          legacyText: question?.aiKnowledgePoints ?? '',
+          title: _titleOf(question),
+          legacyText: question.aiKnowledgePoints,
           reasons: const <String>['老数据迁移：中置信度知识点关联待确认'],
           migrationPointIds: entry.value,
         ));

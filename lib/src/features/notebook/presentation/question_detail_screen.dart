@@ -1095,31 +1095,10 @@ class _KnowledgePointEditorSheetState
   String? _subjectId() {
     final id = widget.question.subjectId;
     if (id != null && id.isNotEmpty) return id;
-    switch (widget.question.subject) {
-      case Subject.chinese:
-        return 'chinese';
-      case Subject.math:
-        return 'math';
-      case Subject.english:
-        return 'english';
-      case Subject.physics:
-        return 'physics';
-      case Subject.chemistry:
-        return 'chemistry';
-      case Subject.biology:
-        return 'biology';
-      case Subject.history:
-        return 'history';
-      case Subject.geography:
-        return 'geography';
-      case Subject.politics:
-        return 'politics';
-      case Subject.science:
-        return 'science';
-      case Subject.unknown:
-      case Subject.custom:
-        return null;
-    }
+    return taxonomySubjectIdFor(
+      widget.question.subject,
+      grade: widget.question.grade,
+    );
   }
 
   Future<void> _load() async {

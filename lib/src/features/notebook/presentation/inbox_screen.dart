@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -88,6 +89,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         );
         await ref.read(questionRepositoryProvider).saveDraft(record);
         await service.complete(task.id);
+        // 后台解析任务重试落库后与其它保存入口一致触发知识点分类。
+        unawaited(ref.read(questionClassificationRunnerProvider)([record]));
       } catch (e) {
         await service.fail(task.id, errorCode: 'save_$e');
         rethrow;

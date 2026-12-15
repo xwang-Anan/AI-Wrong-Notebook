@@ -79,13 +79,19 @@ class _SubjectKnowledgeMapScreenState
             semester: semester,
           ),
           db.select(db.questionKnowledgePoints).get(),
+          (db.select(db.questionRecords)
+                ..where((t) => t.deletedAt.isNull()))
+              .map((t) => t.id)
+              .get(),
         ]);
         final units = results[0] as List<CurriculumUnitRow>;
         final points = results[1] as List<KnowledgePointRow>;
         final links = results[2] as List<QuestionKnowledgePointRow>;
+        final activeIds = (results[3] as List<String>).toSet();
         final counts = <String, int>{};
         final idsByPoint = <String, Set<String>>{};
         for (final link in links) {
+          if (!activeIds.contains(link.questionId)) continue;
           counts[link.knowledgePointId] =
               (counts[link.knowledgePointId] ?? 0) + 1;
           idsByPoint

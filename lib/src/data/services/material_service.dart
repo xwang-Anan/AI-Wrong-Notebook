@@ -330,7 +330,9 @@ class MaterialService {
 
   Future<int> linkedQuestionCount(String materialId) async {
     final rows = await (db.select(db.questionRecords)
-          ..where((t) => t.materialId.equals(materialId)))
+          ..where(
+            (t) => t.materialId.equals(materialId) & t.deletedAt.isNull(),
+          ))
         .get();
     return rows.length;
   }

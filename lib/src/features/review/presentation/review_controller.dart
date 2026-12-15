@@ -33,7 +33,11 @@ class ReviewController {
       masteryLevel: MasteryLevel.mastered,
       reviewCount: question.reviewCount + 1,
     );
-    await _repository.update(updated);
+    await _repository.updateReviewState(
+      id,
+      masteryLevel: MasteryLevel.mastered,
+      reviewCount: updated.reviewCount,
+    );
     await _writeLog(id, 'mastered', MasteryLevel.mastered);
     await _recordAttempt(id, isCorrect: true);
     return updated;
@@ -48,7 +52,11 @@ class ReviewController {
       masteryLevel: MasteryLevel.reviewing,
       reviewCount: question.reviewCount + 1,
     );
-    await _repository.update(updated);
+    await _repository.updateReviewState(
+      id,
+      masteryLevel: MasteryLevel.reviewing,
+      reviewCount: updated.reviewCount,
+    );
     await _writeLog(id, 'reviewing', MasteryLevel.reviewing);
     await _recordAttempt(id, isCorrect: false);
     return updated;
@@ -78,7 +86,11 @@ class ReviewController {
     final updated = question.copyWith(
       masteryLevel: MasteryLevel.newQuestion,
     );
-    await _repository.update(updated);
+    await _repository.updateReviewState(
+      id,
+      masteryLevel: MasteryLevel.newQuestion,
+      reviewCount: question.reviewCount,
+    );
     await _writeLog(id, 'reset', MasteryLevel.newQuestion);
     return updated;
   }

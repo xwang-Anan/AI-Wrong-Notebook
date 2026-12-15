@@ -38,7 +38,10 @@ void main() {
           ('q1', '数学', '代数, 函数', '函数', ''),
           ('q2', '政治', '', '', ''),
           ('q3', '物理', '', '', ''),
-          ('q4', '未知科目', '', '', '')
+          ('q4', '未知科目', '', '', ''),
+          ('q5', 'math', '', '', ''),
+          ('q6', '道德与法治', '', '', ''),
+          ('q7', '思想政治', '', '', '')
       ''');
       raw.execute('''
         CREATE TABLE generated_exercises (
@@ -81,6 +84,10 @@ void main() {
     expect(byId['q2']!.data['subject_id'], isNull);
     expect(byId['q3']!.read<String>('subject_id'), 'physics');
     expect(byId['q4']!.data['subject_id'], isNull);
+    // 2.1/2.4：枚举名（math）与明确科目名的历史数据也要映射。
+    expect(byId['q5']!.read<String>('subject_id'), 'math');
+    expect(byId['q6']!.read<String>('subject_id'), 'morality');
+    expect(byId['q7']!.read<String>('subject_id'), 'politics');
     for (final r in rows) {
       expect(r.read<String>('source'), 'capture');
       expect(r.read<int>('normalized_length'), 0);
@@ -107,7 +114,8 @@ void main() {
 
     // 旧题科目映射写入 subjects（自定义 is_seed=0）。
     final subjects = await db.select(db.subjects).get();
-    expect(subjects.map((s) => s.id).toSet(), {'math', 'physics'});
+    expect(subjects.map((s) => s.id).toSet(),
+        {'math', 'physics', 'morality', 'politics'});
     expect(subjects.every((s) => s.isSeed), isFalse);
     expect(subjects.firstWhere((s) => s.id == 'math').name, '数学');
 

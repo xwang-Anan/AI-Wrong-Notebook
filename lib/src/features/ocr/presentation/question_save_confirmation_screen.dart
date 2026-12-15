@@ -251,20 +251,20 @@ class _QuestionSaveConfirmationScreenState
                   invalidateQuestionList(ref);
                   ref.invalidate(scanTaskCountProvider);
                   // 保存成功后异步触发知识点分类；真实实现仅在 App 运行时注入，测试默认空操作。
-                  try {
-                    final classify =
-                        ref.read(questionClassificationRunnerProvider);
-                    unawaited(() async {
-                      try {
-                        await classify([updated]);
-                        if (mounted) invalidateQuestionList(ref);
-                      } catch (_) {
-                        // 分类失败不影响已保存的错题。
+                  final classify =
+                      ref.read(questionClassificationRunnerProvider);
+                  unawaited(() async {
+                    try {
+                      await classify([updated]);
+                      if (mounted) invalidateQuestionList(ref);
+                    } catch (error) {
+                      if (mounted) {
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('知识点分类待处理：$error')),
+                        );
                       }
-                    }());
-                  } catch (_) {
-                    // 分类钩子不可用时忽略。
-                  }
+                    }
+                  }());
                   ref.read(currentQuestionProvider.notifier).state = null;
                   if (!mounted) return;
                   messenger.showSnackBar(
