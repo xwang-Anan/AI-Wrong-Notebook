@@ -49,9 +49,11 @@
 
 - 静态分析：`flutter analyze` 0 error / 0 warning（144 条 info）。
 - 自动化测试：`flutter test` 612 通过 / 4 跳过 / 0 失败。
-- 构建：`build_apk.bat` 成功，release APK 34,346,496 字节（约 32.8MB），
-  `dist/ai-wrong-notebook-1.0.0-eink-arm64-20261215-2347.apk`，
-  SHA-256 `7BB3991E2A410B42CE8AA2E418FA27114C7289F362E81E4B167C7A86045FBC87`。
+- 构建：`build_apk.bat` 成功，release APK 34,573,174 字节（约 33.0MB），
+  `dist/ai-wrong-notebook-1.0.0-eink-arm64-20261216-0010.apk`，
+  SHA-256 `C9443482E24EA68EBC6222F74C60DE08D2B6528267F413D3383D33277454F050`。
+- 实机安装修复：`versionCode` 提升至 7（`1.0.0+7`），避免覆盖旧版 1.0.5（versionCode 6）时被系统按版本降级拒绝；
+  显式开启 v2/v3 APK 签名（`enableV2Signing`/`enableV3Signing`，v1 因 minSdk 24 未生成）。
 
 ## 回滚说明
 
