@@ -45,9 +45,9 @@ jobs:
         run: |
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/ci-release.jks" -alias ci \
             -keyalg RSA -keysize 2048 -validity 3650 \
-            -storepass ci-store-password -keypass ci-key-password \
+            -storepass ci-store-password -keypass ci-store-password \
             -dname "CN=CI Verification, O=AI Wrong Notebook, C=CN"
-          printf 'storePassword=ci-store-password\nkeyPassword=ci-key-password\nkeyAlias=ci\nstoreFile=%s\n' \
+          printf 'storePassword=ci-store-password\nkeyPassword=ci-store-password\nkeyAlias=ci\nstoreFile=%s\n' \
             "$RUNNER_TEMP/ci-release.jks" > android/key.properties
 
       - run: flutter pub get
