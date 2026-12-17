@@ -20,6 +20,7 @@ class KnowledgeLinkEditor {
     required String questionId,
     required String primaryId,
     List<String> secondaryIds = const <String>[],
+    Map<String, bool> mistakeRelatedById = const <String, bool>{},
     int analysisVersion = 1,
     String? errorType,
   }) async {
@@ -41,6 +42,7 @@ class KnowledgeLinkEditor {
                 confidence: const Value(1),
                 source: const Value('manual'),
                 locked: const Value(true),
+                mistakeRelated: Value(mistakeRelatedById[pointId] ?? true),
                 analysisVersion: Value(analysisVersion),
                 createdAt: now,
                 updatedAt: now,

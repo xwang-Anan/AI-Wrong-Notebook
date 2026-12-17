@@ -6,6 +6,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/analysis_knowledge_point.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
@@ -319,16 +320,37 @@ class FollowUpRevisionService {
         proposal.primaryKnowledgePointName,
       ...proposal.secondaryKnowledgePointNames,
     ];
-    final knowledgeNames = existingKnowledgeNames.isNotEmpty
-        ? existingKnowledgeNames
-        : old.knowledgePoints;
+    final previousByName = <String, AnalysisKnowledgePoint>{
+      for (final point in old.resolvedKnowledgePointDetails)
+        if (point.name.isNotEmpty) point.name: point,
+    };
+    final revisedDetails = <AnalysisKnowledgePoint>[];
+    if (existingKnowledgeNames.isNotEmpty) {
+      for (var i = 0; i < existingKnowledgeNames.length; i++) {
+        final name = existingKnowledgeNames[i].trim();
+        if (name.isEmpty) continue;
+        final previous = previousByName[name];
+        revisedDetails.add(AnalysisKnowledgePoint(
+          name: name,
+          note: previous?.note ?? '',
+          role: i == 0
+              ? AnalysisKnowledgePointRole.primary
+              : AnalysisKnowledgePointRole.secondary,
+          mistakeRelated: previous?.mistakeRelated ?? true,
+        ));
+      }
+    } else {
+      revisedDetails.addAll(old.resolvedKnowledgePointDetails);
+    }
     final revised = old.copyWith(
       finalAnswer: proposal.newFinalAnswer.trim().isEmpty
           ? old.finalAnswer
           : proposal.newFinalAnswer,
       steps: proposal.newSteps,
       aiTags: proposal.newTags,
-      knowledgePoints: knowledgeNames,
+      knowledgePointDetails: revisedDetails,
+      knowledgePoints:
+          revisedDetails.map((point) => point.displayText).toList(),
       mistakeReason: proposal.newMistakeReason,
       studyAdvice: proposal.newStudyAdvice,
     );

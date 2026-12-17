@@ -137,7 +137,7 @@ class QuestionAnalysisPipeline {
       savedExercises: const [],
       subject: analysis.subject ?? working.subject,
       aiTags: analysis.aiTags,
-      aiKnowledgePoints: analysis.knowledgePoints,
+      aiKnowledgePoints: analysis.knowledgePointNames,
       candidateAnalyses: candidatePayloads.map((payload) {
         return CandidateAnalysisSnapshot(
           candidateId: payload.candidateId,

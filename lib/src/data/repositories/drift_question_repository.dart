@@ -11,6 +11,7 @@ import 'package:smart_wrong_notebook/src/data/repositories/question_repository.d
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -456,8 +457,9 @@ class DriftQuestionRepository implements QuestionRepository {
                 ? jsonEncode(record.analysisResult!.toJson())
                 : existingRecord?.aiAnalysisJson),
             tags: Value(record.tags.join(',')),
-            aiTags: Value(record.aiTags.join(',')),
-            aiKnowledgePoints: Value(record.aiKnowledgePoints.join(',')),
+            aiTags: Value(encodeStoredStringList(record.aiTags)),
+            aiKnowledgePoints:
+                Value(encodeStoredStringList(record.aiKnowledgePoints)),
             customTags: Value(record.customTags.join(',')),
             parentQuestionId: Value(record.parentQuestionId),
             rootQuestionId: Value(record.rootQuestionId),
@@ -645,10 +647,8 @@ class DriftQuestionRepository implements QuestionRepository {
           orElse: () => MasteryLevel.newQuestion),
       analysisResult: analysisResult,
       savedExercises: savedExercises,
-      aiTags: row.aiTags.isNotEmpty ? row.aiTags.split(',') : <String>[],
-      aiKnowledgePoints: row.aiKnowledgePoints.isNotEmpty
-          ? row.aiKnowledgePoints.split(',')
-          : <String>[],
+      aiTags: decodeStoredStringList(row.aiTags),
+      aiKnowledgePoints: decodeStoredStringList(row.aiKnowledgePoints),
       customTags:
           row.customTags.isNotEmpty ? row.customTags.split(',') : <String>[],
       parentQuestionId: row.parentQuestionId,

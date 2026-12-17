@@ -214,6 +214,8 @@ class QuestionKnowledgePoints extends Table {
   RealColumn get confidence => real().withDefault(const Constant(1))();
   TextColumn get source => text().withDefault(const Constant('analysis'))();
   BoolColumn get locked => boolean().withDefault(const Constant(false))();
+  /// 该知识点是否与本题错因相关（J8）；false 时不计入错因知识点与薄弱点。
+  BoolColumn get mistakeRelated => boolean().withDefault(const Constant(true))();
   IntColumn get analysisVersion => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();

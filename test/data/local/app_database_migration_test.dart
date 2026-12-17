@@ -82,7 +82,7 @@ void main() {
           'normalized_length, deleted_at, source FROM question_records ORDER BY id',
         )
         .get();
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
 
     final byId = {for (final r in rows) r.read<String>('id'): r};
     expect(byId['q1']!.read<String>('subject_id'), 'math');
@@ -259,7 +259,7 @@ void main() {
     final items = await db.select(db.paperItems).get();
     expect(items.single.id, 'pi1');
     expect(items.single.sortOrder, 2);
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
   });
 
   test('v9 → v12：组卷、作答、展示图列累进补齐，已有数据保留', () async {
@@ -388,7 +388,7 @@ void main() {
         .getSingle();
     expect(question.data['id'], 'q1');
     expect(question.data['display_image_path'], isNull);
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
   });
 
   test('v12 → v13：import_tasks 按 client_request_id 去重并建立唯一索引', () async {
@@ -417,7 +417,7 @@ void main() {
             'SELECT id, client_request_id FROM import_tasks ORDER BY id')
         .get();
     expect(rows.map((r) => r.read<String>('id')).toList(), ['t1', 't3']);
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
     final indexes = await db
         .customSelect("PRAGMA index_list('import_tasks')")
         .get();
@@ -456,7 +456,7 @@ void main() {
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
     expect(
       names,
       containsAll(<String>[
@@ -497,7 +497,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
     final columns = await db
         .customSelect("PRAGMA table_info('knowledge_prerequisites')")
         .get();
@@ -515,6 +515,47 @@ void main() {
     expect(rows.single.read<String>('prerequisite_id'), 'kp-base');
     expect(rows.single.read<String>('reason'), '旧版先修边');
     expect(rows.single.read<String>('source'), 'seed');
+  });
+
+  test('v15 → v16：错因关联标记补列，旧关联默认与错因相关', () async {
+    final file = File(p.join(tempDir.path, 'legacy_v15.db'));
+    final executor = NativeDatabase(file, setup: (raw) {
+      raw.execute('''
+        CREATE TABLE question_knowledge_points (
+          question_id TEXT NOT NULL,
+          knowledge_point_id TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'primary',
+          created_at INTEGER NOT NULL DEFAULT 0,
+          updated_at INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (question_id, knowledge_point_id)
+        )
+      ''');
+      raw.execute('''
+        INSERT INTO question_knowledge_points
+          (question_id, knowledge_point_id, role)
+        VALUES ('q-old', 'kp-old', 'primary')
+      ''');
+      raw.execute('PRAGMA user_version = 15');
+    });
+
+    final db = AppDatabase.forTesting(executor);
+    addTearDown(db.close);
+
+    expect(db.schemaVersion, 16);
+    expect(
+      await _columns(db, 'question_knowledge_points'),
+      contains('mistake_related'),
+    );
+    final rows = await db
+        .customSelect(
+            'SELECT question_id, knowledge_point_id, role, mistake_related '
+            'FROM question_knowledge_points')
+        .get();
+    expect(rows, hasLength(1));
+    expect(rows.single.read<String>('question_id'), 'q-old');
+    expect(rows.single.read<String>('knowledge_point_id'), 'kp-old');
+    expect(rows.single.read<String>('role'), 'primary');
+    expect(rows.single.read<int>('mistake_related'), 1);
   });
 
   test('user_version 已是 15 但缺少 display_image_path 时，打开连接会自动补齐', () async {
@@ -540,6 +581,14 @@ void main() {
           PRIMARY KEY (knowledge_point_id, prerequisite_id)
         )
       ''');
+      raw.execute('''
+        CREATE TABLE question_knowledge_points (
+          question_id TEXT NOT NULL,
+          knowledge_point_id TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'primary',
+          PRIMARY KEY (question_id, knowledge_point_id)
+        )
+      ''');
       raw.execute('PRAGMA user_version = 15');
     });
 
@@ -558,6 +607,10 @@ void main() {
     expect(
       await _columns(db, 'knowledge_prerequisites'),
       contains('source'),
+    );
+    expect(
+      await _columns(db, 'question_knowledge_points'),
+      contains('mistake_related'),
     );
   });
 }

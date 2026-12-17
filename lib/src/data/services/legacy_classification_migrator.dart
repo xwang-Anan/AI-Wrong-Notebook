@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
 
 /// 2.14：老 `aiKnowledgePoints` 文本在对应科目、相邻年级内模糊召回候选。
 /// - 高置信度（>= 0.75）：自动关联，source = migration。
@@ -78,8 +79,7 @@ class LegacyClassificationMigrator {
         }
         final candidates = await candidatesQuery.get();
         if (candidates.isEmpty) continue;
-        final legacyTexts = q.aiKnowledgePoints
-            .split(',')
+        final legacyTexts = decodeStoredStringList(q.aiKnowledgePoints)
             .map((e) => e.trim())
             .where((e) => e.isNotEmpty)
             .toList();

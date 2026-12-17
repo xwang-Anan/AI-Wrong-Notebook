@@ -42,7 +42,8 @@ class AiJsonException implements Exception {
 ///   5xx / 网络错误 / 发送或接收超时均不自动重试，避免重复计费。
 /// - 429 优先遵守 Retry-After，其余指数退避并加入随机抖动。
 /// - baseUrl 允许用户填写完整 `/chat/completions`，内部规范化为 API 根地址。
-/// - 按服务商能力发送 response_format=json_object；400 不自动降级重发。
+/// - 按服务商能力发送 response_format=json_object；分类请求可通过
+///   [chatJson] 的 allowJsonModeFallback 开启一次 400 去参数重试。
 class AiJsonClient {
   AiJsonClient({
     required this.settingsRepository,
@@ -70,6 +71,36 @@ class AiJsonClient {
 
   static const connectTimeout = Duration(seconds: 30);
   static const receiveTimeout = Duration(seconds: 180);
+
+  /// 最近一次 JSON mode 400 降级结果；非空表示发生过降级，供界面/日志查看。
+  static String? lastJsonModeFallbackNotice;
+
+  /// 清理诊断状态，测试/重置诊断时调用。
+  static void resetDiagnostics() {
+    lastJsonModeFallbackNotice = null;
+  }
+
+  static bool _isResponseFormatUnsupported(DioException error) {
+    if (error.response?.statusCode != 400) return false;
+    final data = error.response?.data;
+    String message;
+    if (data is Map) {
+      final errorBody = data['error'];
+      if (errorBody is Map && errorBody['message'] is String) {
+        message = errorBody['message'] as String;
+      } else {
+        message = data.toString();
+      }
+    } else {
+      message = data?.toString() ?? '';
+    }
+    final lower = message.toLowerCase();
+    return lower.contains('response_format') ||
+        lower.contains('response format') ||
+        lower.contains('json_object') ||
+        lower.contains('json mode') ||
+        lower.contains('json_mode');
+  }
 
   Dio _client(AiProviderConfig config) {
     final override = _dioOverride;
@@ -148,6 +179,7 @@ class AiJsonClient {
     double temperature = 0.2,
     bool json = true,
     bool thinking = false,
+    bool allowJsonModeFallback = false,
   }) async {
     _validateConfig(config);
     final dio = _client(config);
@@ -173,9 +205,50 @@ class AiJsonClient {
       );
       content = _extractContent(response.data);
     } on DioException catch (e) {
-      final kind = _classify(e);
-      throw AiJsonException(kind, _describeDio(e, kind),
-          statusCode: e.response?.statusCode);
+      if (allowJsonModeFallback &&
+          payload.containsKey('response_format') &&
+          _isResponseFormatUnsupported(e)) {
+        final fallbackPayload = Map<String, dynamic>.from(payload)
+          ..remove('response_format');
+        try {
+          // 降级请求只发一次，避免与 429/连接超时重试叠乘。
+          final fallbackResponse = await AiRetryPolicy.post(
+            dio,
+            '/chat/completions',
+            data: fallbackPayload,
+            maxRetries: 0,
+            baseDelay: retryDelay,
+            random: _random,
+            sleep: _sleep,
+            now: _now,
+          );
+          content = _extractContent(fallbackResponse.data);
+          final notice = 'AI 服务不支持 response_format，已去掉该参数重试成功'
+              '（${config.displayName}/${config.model}）';
+          lastJsonModeFallbackNotice = notice;
+          debugPrint('[AiJsonClient] $notice');
+        } on DioException catch (fallbackError) {
+          final kind = _classify(fallbackError);
+          final message = 'JSON 模式 400 降级重试失败：${_describeDio(fallbackError, kind)}';
+          lastJsonModeFallbackNotice = message;
+          debugPrint('[AiJsonClient] $message');
+          throw AiJsonException(
+            kind,
+            message,
+            statusCode: fallbackError.response?.statusCode,
+          );
+        } catch (fallbackError) {
+          if (fallbackError is AiJsonException) rethrow;
+          final message = 'JSON 模式 400 降级重试失败：$fallbackError';
+          lastJsonModeFallbackNotice = message;
+          debugPrint('[AiJsonClient] $message');
+          throw AiJsonException(AiJsonErrorKind.unknown, message);
+        }
+      } else {
+        final kind = _classify(e);
+        throw AiJsonException(kind, _describeDio(e, kind),
+            statusCode: e.response?.statusCode);
+      }
     } catch (e) {
       if (e is AiJsonException) rethrow;
       throw AiJsonException(AiJsonErrorKind.unknown, 'AI 调用失败：$e');
@@ -294,6 +367,7 @@ class AiJsonClient {
     required List<Map<String, dynamic>> messages,
     int? maxTokens,
     double temperature = 0.2,
+    bool allowJsonModeFallback = false,
   }) async {
     final text = await chatText(
       config,
@@ -301,6 +375,7 @@ class AiJsonClient {
       maxTokens: maxTokens,
       temperature: temperature,
       json: true,
+      allowJsonModeFallback: allowJsonModeFallback,
     );
     return parseJsonObject(text);
   }

@@ -9981,6 +9981,16 @@ class $QuestionKnowledgePointsTable extends QuestionKnowledgePoints
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("locked" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _mistakeRelatedMeta =
+      const VerificationMeta('mistakeRelated');
+  @override
+  late final GeneratedColumn<bool> mistakeRelated = GeneratedColumn<bool>(
+      'mistake_related', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("mistake_related" IN (0, 1))'),
+      defaultValue: const Constant(true));
   static const VerificationMeta _analysisVersionMeta =
       const VerificationMeta('analysisVersion');
   @override
@@ -10009,6 +10019,7 @@ class $QuestionKnowledgePointsTable extends QuestionKnowledgePoints
         confidence,
         source,
         locked,
+        mistakeRelated,
         analysisVersion,
         createdAt,
         updatedAt
@@ -10058,6 +10069,12 @@ class $QuestionKnowledgePointsTable extends QuestionKnowledgePoints
       context.handle(_lockedMeta,
           locked.isAcceptableOrUnknown(data['locked']!, _lockedMeta));
     }
+    if (data.containsKey('mistake_related')) {
+      context.handle(
+          _mistakeRelatedMeta,
+          mistakeRelated.isAcceptableOrUnknown(
+              data['mistake_related']!, _mistakeRelatedMeta));
+    }
     if (data.containsKey('analysis_version')) {
       context.handle(
           _analysisVersionMeta,
@@ -10098,6 +10115,8 @@ class $QuestionKnowledgePointsTable extends QuestionKnowledgePoints
           .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
       locked: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}locked'])!,
+      mistakeRelated: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}mistake_related'])!,
       analysisVersion: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}analysis_version'])!,
       createdAt: attachedDatabase.typeMapping
@@ -10121,6 +10140,9 @@ class QuestionKnowledgePointRow extends DataClass
   final double confidence;
   final String source;
   final bool locked;
+
+  /// 该知识点是否与本题错因相关（J8）；false 时不计入错因知识点与薄弱点。
+  final bool mistakeRelated;
   final int analysisVersion;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -10131,6 +10153,7 @@ class QuestionKnowledgePointRow extends DataClass
       required this.confidence,
       required this.source,
       required this.locked,
+      required this.mistakeRelated,
       required this.analysisVersion,
       required this.createdAt,
       required this.updatedAt});
@@ -10143,6 +10166,7 @@ class QuestionKnowledgePointRow extends DataClass
     map['confidence'] = Variable<double>(confidence);
     map['source'] = Variable<String>(source);
     map['locked'] = Variable<bool>(locked);
+    map['mistake_related'] = Variable<bool>(mistakeRelated);
     map['analysis_version'] = Variable<int>(analysisVersion);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -10157,6 +10181,7 @@ class QuestionKnowledgePointRow extends DataClass
       confidence: Value(confidence),
       source: Value(source),
       locked: Value(locked),
+      mistakeRelated: Value(mistakeRelated),
       analysisVersion: Value(analysisVersion),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -10173,6 +10198,7 @@ class QuestionKnowledgePointRow extends DataClass
       confidence: serializer.fromJson<double>(json['confidence']),
       source: serializer.fromJson<String>(json['source']),
       locked: serializer.fromJson<bool>(json['locked']),
+      mistakeRelated: serializer.fromJson<bool>(json['mistakeRelated']),
       analysisVersion: serializer.fromJson<int>(json['analysisVersion']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -10188,6 +10214,7 @@ class QuestionKnowledgePointRow extends DataClass
       'confidence': serializer.toJson<double>(confidence),
       'source': serializer.toJson<String>(source),
       'locked': serializer.toJson<bool>(locked),
+      'mistakeRelated': serializer.toJson<bool>(mistakeRelated),
       'analysisVersion': serializer.toJson<int>(analysisVersion),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -10201,6 +10228,7 @@ class QuestionKnowledgePointRow extends DataClass
           double? confidence,
           String? source,
           bool? locked,
+          bool? mistakeRelated,
           int? analysisVersion,
           DateTime? createdAt,
           DateTime? updatedAt}) =>
@@ -10211,6 +10239,7 @@ class QuestionKnowledgePointRow extends DataClass
         confidence: confidence ?? this.confidence,
         source: source ?? this.source,
         locked: locked ?? this.locked,
+        mistakeRelated: mistakeRelated ?? this.mistakeRelated,
         analysisVersion: analysisVersion ?? this.analysisVersion,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -10228,6 +10257,9 @@ class QuestionKnowledgePointRow extends DataClass
           data.confidence.present ? data.confidence.value : this.confidence,
       source: data.source.present ? data.source.value : this.source,
       locked: data.locked.present ? data.locked.value : this.locked,
+      mistakeRelated: data.mistakeRelated.present
+          ? data.mistakeRelated.value
+          : this.mistakeRelated,
       analysisVersion: data.analysisVersion.present
           ? data.analysisVersion.value
           : this.analysisVersion,
@@ -10245,6 +10277,7 @@ class QuestionKnowledgePointRow extends DataClass
           ..write('confidence: $confidence, ')
           ..write('source: $source, ')
           ..write('locked: $locked, ')
+          ..write('mistakeRelated: $mistakeRelated, ')
           ..write('analysisVersion: $analysisVersion, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -10253,8 +10286,17 @@ class QuestionKnowledgePointRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(questionId, knowledgePointId, role,
-      confidence, source, locked, analysisVersion, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+      questionId,
+      knowledgePointId,
+      role,
+      confidence,
+      source,
+      locked,
+      mistakeRelated,
+      analysisVersion,
+      createdAt,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10265,6 +10307,7 @@ class QuestionKnowledgePointRow extends DataClass
           other.confidence == this.confidence &&
           other.source == this.source &&
           other.locked == this.locked &&
+          other.mistakeRelated == this.mistakeRelated &&
           other.analysisVersion == this.analysisVersion &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -10278,6 +10321,7 @@ class QuestionKnowledgePointsCompanion
   final Value<double> confidence;
   final Value<String> source;
   final Value<bool> locked;
+  final Value<bool> mistakeRelated;
   final Value<int> analysisVersion;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -10289,6 +10333,7 @@ class QuestionKnowledgePointsCompanion
     this.confidence = const Value.absent(),
     this.source = const Value.absent(),
     this.locked = const Value.absent(),
+    this.mistakeRelated = const Value.absent(),
     this.analysisVersion = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -10301,6 +10346,7 @@ class QuestionKnowledgePointsCompanion
     this.confidence = const Value.absent(),
     this.source = const Value.absent(),
     this.locked = const Value.absent(),
+    this.mistakeRelated = const Value.absent(),
     this.analysisVersion = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -10316,6 +10362,7 @@ class QuestionKnowledgePointsCompanion
     Expression<double>? confidence,
     Expression<String>? source,
     Expression<bool>? locked,
+    Expression<bool>? mistakeRelated,
     Expression<int>? analysisVersion,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -10328,6 +10375,7 @@ class QuestionKnowledgePointsCompanion
       if (confidence != null) 'confidence': confidence,
       if (source != null) 'source': source,
       if (locked != null) 'locked': locked,
+      if (mistakeRelated != null) 'mistake_related': mistakeRelated,
       if (analysisVersion != null) 'analysis_version': analysisVersion,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -10342,6 +10390,7 @@ class QuestionKnowledgePointsCompanion
       Value<double>? confidence,
       Value<String>? source,
       Value<bool>? locked,
+      Value<bool>? mistakeRelated,
       Value<int>? analysisVersion,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -10353,6 +10402,7 @@ class QuestionKnowledgePointsCompanion
       confidence: confidence ?? this.confidence,
       source: source ?? this.source,
       locked: locked ?? this.locked,
+      mistakeRelated: mistakeRelated ?? this.mistakeRelated,
       analysisVersion: analysisVersion ?? this.analysisVersion,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -10381,6 +10431,9 @@ class QuestionKnowledgePointsCompanion
     if (locked.present) {
       map['locked'] = Variable<bool>(locked.value);
     }
+    if (mistakeRelated.present) {
+      map['mistake_related'] = Variable<bool>(mistakeRelated.value);
+    }
     if (analysisVersion.present) {
       map['analysis_version'] = Variable<int>(analysisVersion.value);
     }
@@ -10405,6 +10458,7 @@ class QuestionKnowledgePointsCompanion
           ..write('confidence: $confidence, ')
           ..write('source: $source, ')
           ..write('locked: $locked, ')
+          ..write('mistakeRelated: $mistakeRelated, ')
           ..write('analysisVersion: $analysisVersion, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -25218,6 +25272,7 @@ typedef $$QuestionKnowledgePointsTableCreateCompanionBuilder
   Value<double> confidence,
   Value<String> source,
   Value<bool> locked,
+  Value<bool> mistakeRelated,
   Value<int> analysisVersion,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -25231,6 +25286,7 @@ typedef $$QuestionKnowledgePointsTableUpdateCompanionBuilder
   Value<double> confidence,
   Value<String> source,
   Value<bool> locked,
+  Value<bool> mistakeRelated,
   Value<int> analysisVersion,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -25264,6 +25320,10 @@ class $$QuestionKnowledgePointsTableFilterComposer
 
   ColumnFilters<bool> get locked => $composableBuilder(
       column: $table.locked, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get mistakeRelated => $composableBuilder(
+      column: $table.mistakeRelated,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<int> get analysisVersion => $composableBuilder(
       column: $table.analysisVersion,
@@ -25304,6 +25364,10 @@ class $$QuestionKnowledgePointsTableOrderingComposer
   ColumnOrderings<bool> get locked => $composableBuilder(
       column: $table.locked, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get mistakeRelated => $composableBuilder(
+      column: $table.mistakeRelated,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get analysisVersion => $composableBuilder(
       column: $table.analysisVersion,
       builder: (column) => ColumnOrderings(column));
@@ -25341,6 +25405,9 @@ class $$QuestionKnowledgePointsTableAnnotationComposer
 
   GeneratedColumn<bool> get locked =>
       $composableBuilder(column: $table.locked, builder: (column) => column);
+
+  GeneratedColumn<bool> get mistakeRelated => $composableBuilder(
+      column: $table.mistakeRelated, builder: (column) => column);
 
   GeneratedColumn<int> get analysisVersion => $composableBuilder(
       column: $table.analysisVersion, builder: (column) => column);
@@ -25389,6 +25456,7 @@ class $$QuestionKnowledgePointsTableTableManager extends RootTableManager<
             Value<double> confidence = const Value.absent(),
             Value<String> source = const Value.absent(),
             Value<bool> locked = const Value.absent(),
+            Value<bool> mistakeRelated = const Value.absent(),
             Value<int> analysisVersion = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -25401,6 +25469,7 @@ class $$QuestionKnowledgePointsTableTableManager extends RootTableManager<
             confidence: confidence,
             source: source,
             locked: locked,
+            mistakeRelated: mistakeRelated,
             analysisVersion: analysisVersion,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -25413,6 +25482,7 @@ class $$QuestionKnowledgePointsTableTableManager extends RootTableManager<
             Value<double> confidence = const Value.absent(),
             Value<String> source = const Value.absent(),
             Value<bool> locked = const Value.absent(),
+            Value<bool> mistakeRelated = const Value.absent(),
             Value<int> analysisVersion = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
@@ -25425,6 +25495,7 @@ class $$QuestionKnowledgePointsTableTableManager extends RootTableManager<
             confidence: confidence,
             source: source,
             locked: locked,
+            mistakeRelated: mistakeRelated,
             analysisVersion: analysisVersion,
             createdAt: createdAt,
             updatedAt: updatedAt,

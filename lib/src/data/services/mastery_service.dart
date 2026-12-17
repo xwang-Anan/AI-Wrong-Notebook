@@ -178,7 +178,9 @@ class MasteryService {
     DateTime? createdAt,
   }) async {
     final rows = await (db.select(db.questionKnowledgePoints)
-          ..where((t) => t.questionId.equals(questionId)))
+          ..where((t) =>
+              t.questionId.equals(questionId) &
+              t.mistakeRelated.equals(true)))
         .get();
     final links = <AttemptKnowledgeLink>[
       for (final row in rows)
@@ -303,7 +305,8 @@ class MasteryService {
       for (final row in await dueForReview(now: at)) row.knowledgePointId,
     };
     final links = await (db.select(db.questionKnowledgePoints)
-          ..where((t) => t.questionId.isIn(ids)))
+          ..where((t) =>
+              t.questionId.isIn(ids) & t.mistakeRelated.equals(true)))
         .get();
     if (links.isEmpty) {
       return ids.where(nonMasteredFallback.contains).toSet();

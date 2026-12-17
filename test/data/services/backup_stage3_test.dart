@@ -226,7 +226,7 @@ void main() {
     final envelope = _decodeEnvelope(exported.bytes);
     final manifest = envelope['manifest'] as Map<String, dynamic>;
     expect(manifest['formatVersion'], BackupService.formatVersion);
-    expect(manifest['schemaVersion'], 15);
+    expect(manifest['schemaVersion'], 16);
     expect(
       manifest['tableCount'],
       BackupService.userTables.length +

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/design_tokens.dart';
 import '../../../core/diagnostics/ai_timing.dart';
+import '../../../data/remote/ai/ai_json_client.dart';
 import '../../../data/services/seed_importer.dart';
 
 /// 「关于与数据来源」：种子数据版本/来源/许可、基座项目与参考项目许可证说明。
@@ -432,6 +433,14 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                 ]),
                 const SizedBox(height: 24),
                 section('AI 分段耗时（最近）', <Widget>[
+                  if (AiJsonClient.lastJsonModeFallbackNotice != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: SelectableText(
+                        '接口降级：${AiJsonClient.lastJsonModeFallbackNotice}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
                   if (AiTiming.recent.isEmpty)
                     Text('暂无记录；拍照解析后会自动记录各阶段耗时（仅阶段名与毫秒数）。',
                         style: theme.textTheme.bodyMedium)

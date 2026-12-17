@@ -16,6 +16,7 @@ import 'package:smart_wrong_notebook/src/domain/services/classification_validato
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_candidate_recall.dart';
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_point_normalizer.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
 
 class ClassificationOutcome {
   const ClassificationOutcome({
@@ -177,6 +178,8 @@ class QuestionClassificationService {
     List<String> tags = const <String>[],
     List<String> steps = const <String>[],
     String? errorType,
+    List<AnalysisKnowledgePoint> knowledgePointDetails =
+        const <AnalysisKnowledgePoint>[],
     bool apply = true,
     int analysisVersion = 1,
   }) async {
@@ -237,6 +240,7 @@ class QuestionClassificationService {
             <String, dynamic>{'role': 'user', 'content': prompt},
           ],
           maxTokens: 1500,
+          allowJsonModeFallback: true,
         ),
       );
     } on AiJsonException catch (e) {
@@ -261,6 +265,7 @@ class QuestionClassificationService {
         semester: semester,
         aiResult: aiResult,
         baseValidation: validation,
+        knowledgePointDetails: knowledgePointDetails,
       );
     }
     if (apply) {
@@ -270,6 +275,7 @@ class QuestionClassificationService {
         aiResult: aiResult,
         analysisVersion: analysisVersion,
         error: error,
+        knowledgePointDetails: knowledgePointDetails,
         candidateSources: <String, String>{
           for (final c in candidates) c.point.id: c.point.source,
         },
@@ -347,21 +353,23 @@ class QuestionClassificationService {
     }
 
     final aiKnowledgePoints = <String>[];
-    for (final part in row.aiKnowledgePoints.split(',')) {
-      final value = part.trim();
-      if (value.isNotEmpty && !aiKnowledgePoints.contains(value)) {
-        aiKnowledgePoints.add(value);
-      }
+    for (final value in decodeStoredStringList(row.aiKnowledgePoints)) {
+      if (!aiKnowledgePoints.contains(value)) aiKnowledgePoints.add(value);
     }
     final tags = <String>[];
-    for (final raw in <String>[row.tags, row.aiTags, row.customTags]) {
-      for (final part in raw.split(',')) {
-        final value = part.trim();
+    for (final raw in <String?>[
+      row.tags,
+      row.aiTags,
+      row.customTags,
+    ]) {
+      for (final part in decodeStoredStringList(raw)) {
+        final value = part;
         if (value.isNotEmpty && !tags.contains(value)) tags.add(value);
       }
     }
     var steps = const <String>[];
     String? mistakeReason;
+    var knowledgePointDetails = const <AnalysisKnowledgePoint>[];
     final rawAnalysis = row.aiAnalysisJson;
     if (rawAnalysis != null && rawAnalysis.trim().isNotEmpty) {
       Object? decoded;
@@ -374,11 +382,12 @@ class QuestionClassificationService {
         final parsed =
             AnalysisResult.fromJson(Map<String, dynamic>.from(decoded));
         steps = parsed.steps;
+        knowledgePointDetails = parsed.resolvedKnowledgePointDetails;
         if (parsed.mistakeReason.trim().isNotEmpty) {
           mistakeReason = parsed.mistakeReason.trim();
         }
-        for (final point in parsed.knowledgePoints) {
-          final value = point.trim();
+        for (final point in knowledgePointDetails) {
+          final value = point.name.trim();
           if (value.isNotEmpty && !aiKnowledgePoints.contains(value)) {
             aiKnowledgePoints.add(value);
           }
@@ -408,6 +417,7 @@ class QuestionClassificationService {
       tags: tags,
       steps: steps,
       errorType: errorType,
+      knowledgePointDetails: knowledgePointDetails,
       analysisVersion: analysisVersion,
     );
   }
@@ -536,11 +546,22 @@ class QuestionClassificationService {
     required String expectedSubjectId,
     int? currentGrade,
     String? currentSemester,
+    List<AnalysisKnowledgePoint> knowledgePointDetails =
+        const <AnalysisKnowledgePoint>[],
   }) {
     if (aiResult.isOutOfScope) return null;
     if (aiResult.confidence < 0.7) return null;
+    final primaryDetail = knowledgePointDetails.isEmpty
+        ? null
+        : knowledgePointDetails.firstWhere(
+            (point) => point.role == 'primary',
+            orElse: () => knowledgePointDetails.first,
+          );
     for (final raw in aiResult.newKnowledgePointSuggestions) {
-      final name = (raw['name'] ?? '').toString().trim();
+      final rawName = (raw['name'] ?? '').toString().trim();
+      final name = primaryDetail != null && primaryDetail.name.trim().isNotEmpty
+          ? primaryDetail.name.trim()
+          : rawName;
       if (!KnowledgePointNormalizer.isReusableSuggestion(name)) continue;
       final rawSubject = (raw['subjectId'] ?? '').toString().trim();
       if (rawSubject.isEmpty) continue;
@@ -590,12 +611,15 @@ class QuestionClassificationService {
     required String? semester,
     required AiClassificationResult aiResult,
     required ClassificationValidationResult baseValidation,
+    List<AnalysisKnowledgePoint> knowledgePointDetails =
+        const <AnalysisKnowledgePoint>[],
   }) async {
     final suggestion = _trustedSuggestion(
       aiResult: aiResult,
       expectedSubjectId: subjectId,
       currentGrade: grade,
       currentSemester: semester,
+      knowledgePointDetails: knowledgePointDetails,
     );
     if (suggestion != null) {
       final result = await governance.findOrCreate(
@@ -667,6 +691,8 @@ class QuestionClassificationService {
     required int analysisVersion,
     String? error,
     Map<String, String> candidateSources = const <String, String>{},
+    List<AnalysisKnowledgePoint> knowledgePointDetails =
+        const <AnalysisKnowledgePoint>[],
   }) async {
     final now = DateTime.now();
     final effectiveValidation = _withErrorReason(validation, error);
@@ -692,6 +718,8 @@ class QuestionClassificationService {
           knowledgePointId: primary,
           role: 'primary',
           source: await _linkSourceFor(primary),
+          mistakeRelated:
+              await _mistakeRelatedFor(primary, knowledgePointDetails),
           analysisVersion: analysisVersion,
           now: now,
         );
@@ -703,6 +731,8 @@ class QuestionClassificationService {
             knowledgePointId: id,
             role: 'secondary',
             source: await _linkSourceFor(id),
+            mistakeRelated:
+                await _mistakeRelatedFor(id, knowledgePointDetails),
             analysisVersion: analysisVersion,
             now: now,
           );
@@ -766,6 +796,7 @@ class QuestionClassificationService {
     required String knowledgePointId,
     required String role,
     required String source,
+    required bool mistakeRelated,
     required int analysisVersion,
     required DateTime now,
   }) async {
@@ -775,12 +806,33 @@ class QuestionClassificationService {
             knowledgePointId: knowledgePointId,
             role: Value(role),
             source: Value(source),
+            mistakeRelated: Value(mistakeRelated),
             analysisVersion: Value(analysisVersion),
             createdAt: now,
             updatedAt: now,
           ),
           mode: InsertMode.insertOrIgnore,
         );
+  }
+
+  /// 根据 AI 解析结果中同名知识点的 mistakeRelated 决定关联是否计入错因链路。
+  Future<bool> _mistakeRelatedFor(
+    String knowledgePointId,
+    List<AnalysisKnowledgePoint> details,
+  ) async {
+    if (details.isEmpty) return true;
+    final point = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(knowledgePointId)))
+        .getSingleOrNull();
+    if (point == null) return true;
+    final key = KnowledgePointNormalizer.matchKey(point.name);
+    for (final detail in details) {
+      if (detail.name.isNotEmpty &&
+          KnowledgePointNormalizer.matchKey(detail.name) == key) {
+        return detail.mistakeRelated;
+      }
+    }
+    return true;
   }
 
   /// 关联来源：自建/兜底点保留可区分来源，种子点沿用 'ai'。

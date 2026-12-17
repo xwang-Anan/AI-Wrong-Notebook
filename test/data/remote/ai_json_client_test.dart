@@ -36,6 +36,8 @@ AiJsonClient _client(MockAiServer server) => AiJsonClient(
     );
 
 void main() {
+  setUp(() => AiJsonClient.resetDiagnostics());
+
   group('buildPayload', () {
     test('DeepSeek 关闭思考时按能力发送 JSON mode', () {
       final server = MockAiServer((_) => MockAiServer.completion('{}'));
@@ -70,6 +72,78 @@ void main() {
   });
 
   group('chatJson', () {
+    test('分类请求 400 疑似 response_format 不兼容时去掉参数重试一次', () async {
+      var calls = 0;
+      final server = MockAiServer((options) {
+        calls++;
+        if (calls == 1) {
+          return MockAiServer.error(400, 'response_format is not supported');
+        }
+        return MockAiServer.completion('{"ok":true}');
+      });
+      final result = await _client(server).chatJson(
+        _deepseek,
+        messages: _messages,
+        allowJsonModeFallback: true,
+      );
+      expect(result['ok'], true);
+      expect(calls, 2);
+      final first = server.requests[0].data as Map<String, dynamic>;
+      final second = server.requests[1].data as Map<String, dynamic>;
+      expect(first.containsKey('response_format'), isTrue);
+      expect(second.containsKey('response_format'), isFalse);
+      expect(AiJsonClient.lastJsonModeFallbackNotice, contains('response_format'));
+    });
+
+    test('正常路径即使允许降级也不多发请求', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.completion('{"ok":true}');
+      });
+      await _client(server).chatJson(
+        _deepseek,
+        messages: _messages,
+        allowJsonModeFallback: true,
+      );
+      expect(calls, 1);
+      expect(AiJsonClient.lastJsonModeFallbackNotice, isNull);
+    });
+
+    test('400 与 response_format 无关时不降级', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.error(400, 'invalid messages');
+      });
+      await expectLater(
+        _client(server).chatJson(
+          _deepseek,
+          messages: _messages,
+          allowJsonModeFallback: true,
+        ),
+        throwsA(isA<AiJsonException>()),
+      );
+      expect(calls, 1);
+    });
+
+    test('降级请求只发送一次，不与自动重试叠乘', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.error(400, 'response_format is not supported');
+      });
+      await expectLater(
+        _client(server).chatJson(
+          _deepseek,
+          messages: _messages,
+          allowJsonModeFallback: true,
+        ),
+        throwsA(isA<AiJsonException>()),
+      );
+      expect(calls, 2);
+    });
+
     test('正常返回 JSON 对象', () async {
       final server = MockAiServer((_) =>
           MockAiServer.completion('{"subject":"math","candidates":["cnm_p001"]}'));

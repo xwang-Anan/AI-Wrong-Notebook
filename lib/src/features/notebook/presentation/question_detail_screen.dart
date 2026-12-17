@@ -1213,6 +1213,7 @@ class _KnowledgePointEditorSheetState
   final TextEditingController _searchController = TextEditingController();
   List<KnowledgePointRow> _points = const <KnowledgePointRow>[];
   List<String> _selected = <String>[];
+  final Map<String, bool> _mistakeRelated = <String, bool>{};
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -1260,6 +1261,10 @@ class _KnowledgePointEditorSheetState
       setState(() {
         _points = points;
         _selected = links.map((e) => e.knowledgePointId).toList();
+        _mistakeRelated
+          ..clear()
+          ..addEntries(links.map(
+              (link) => MapEntry(link.knowledgePointId, link.mistakeRelated)));
         _loading = false;
       });
     } catch (e) {
@@ -1282,6 +1287,13 @@ class _KnowledgePointEditorSheetState
     });
   }
 
+  String _pointName(String id) {
+    for (final point in _points) {
+      if (point.id == id) return point.name;
+    }
+    return id;
+  }
+
   Future<void> _save() async {
     if (_selected.isEmpty) {
       setState(() => _error = '请至少选择一个知识点');
@@ -1296,6 +1308,7 @@ class _KnowledgePointEditorSheetState
             questionId: widget.question.id,
             primaryId: _selected.first,
             secondaryIds: _selected.skip(1).toList(),
+            mistakeRelatedById: _mistakeRelated,
           );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -1374,9 +1387,28 @@ class _KnowledgePointEditorSheetState
               else if (!_errorSafe(_error)) ...[
                 const SizedBox(height: 4),
                 Text(
-                  '第一个勾选的知识点为主考点，其余为次考点。',
+                  '第一个勾选的知识点为主考点，其余为次考点。关闭“计入错因链路”后仅展示，不计入掌握度与薄弱统计，仍保留归属并可用于组卷。',
                   style: theme.textTheme.bodySmall,
                 ),
+                if (_selected.any(_mistakeRelated.containsKey))
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 170),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: <Widget>[
+                        for (final id in _selected)
+                          if (_mistakeRelated.containsKey(id))
+                            SwitchListTile(
+                              value: _mistakeRelated[id] ?? true,
+                              onChanged: (value) => setState(
+                                  () => _mistakeRelated[id] = value),
+                              title: Text(_pointName(id)),
+                              subtitle: const Text('计入错因链路（掌握度/薄弱统计）'),
+                              dense: true,
+                            ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 Flexible(
                   child: ListView.builder(

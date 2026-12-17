@@ -100,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -182,6 +182,13 @@ class AppDatabase extends _$AppDatabase {
                 knowledgePrerequisites.source,
               );
             }
+          }
+          if (from < 16) {
+            await _addColumnIfMissing(
+              migrator,
+              questionKnowledgePoints,
+              questionKnowledgePoints.mistakeRelated,
+            );
           }
         },
       );
@@ -319,6 +326,7 @@ class AppDatabase extends _$AppDatabase {
     final rows = await m.database
         .customSelect('PRAGMA table_info(${table.actualTableName})')
         .get();
+    if (rows.isEmpty) return;
     final existing =
         rows.map((row) => row.read<String>('name')).toSet();
     if (!existing.contains(column.name)) {
@@ -336,6 +344,11 @@ class AppDatabase extends _$AppDatabase {
       'knowledge_prerequisites',
       'source',
       "TEXT NOT NULL DEFAULT 'seed'",
+    );
+    await _ensureRuntimeColumn(
+      'question_knowledge_points',
+      'mistake_related',
+      'INTEGER NOT NULL DEFAULT 1',
     );
   }
 

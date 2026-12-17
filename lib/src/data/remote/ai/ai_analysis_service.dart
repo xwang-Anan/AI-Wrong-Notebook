@@ -20,6 +20,7 @@ import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_prompt_guard.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/shared/utils/composite_worksheet_detector.dart';
 
@@ -665,7 +666,7 @@ class AiAnalysisService {
       savedExercises: const <GeneratedExercise>[],
       subject: analysis.subject,
       aiTags: analysis.aiTags,
-      aiKnowledgePoints: analysis.knowledgePoints,
+      aiKnowledgePoints: analysis.knowledgePointNames,
     );
   }
 
@@ -691,10 +692,13 @@ class AiAnalysisService {
           subjectName,
           imagePath: imagePath,
         );
+    final profileSuffix =
+        await buildStudentProfilePromptSuffix(subjectName: subjectName);
     final prompt = _buildAnalysisPrompt(
       correctedText,
       subjectName,
       isGraphicalQuestion: shouldAnalyzeImageFirst,
+      studentProfileSuffix: profileSuffix,
     );
     final systemPrompt = await _loadAnalysisSystemPrompt();
     final isCompositeLanguageAnalysis =
@@ -730,6 +734,7 @@ class AiAnalysisService {
               ? 'high'
               : 'auto',
           allowThinking: isCompositeLanguageAnalysis || shouldAnalyzeImageFirst,
+          temperature: 0.3,
           onPartialResponse: onPartialResponse,
         );
         final analysis = _parseAnalysisResponse(content);
@@ -749,6 +754,7 @@ class AiAnalysisService {
         prompt: prompt,
         maxTokens: isCompositeLanguageAnalysis ? 2400 : 1600,
         allowThinking: isCompositeLanguageAnalysis,
+        temperature: 0.3,
         onPartialResponse: onPartialResponse,
       );
       final analysis = _parseAnalysisResponse(content);
@@ -1019,7 +1025,7 @@ class AiAnalysisService {
       }
     }
     if (points.isEmpty) return '';
-    final wanted = (question.analysisResult?.knowledgePoints ?? const <String>[])
+    final wanted = (question.analysisResult?.knowledgePointNames ?? const <String>[])
         .map((point) => point.trim())
         .where((point) => point.isNotEmpty)
         .toList();
@@ -2627,11 +2633,12 @@ class AiAnalysisService {
 - 优先使用用户已确认的题目文本；如果输入包含图片且文本不足，必须直接根据图片理解题目并解题
 - reconstructedQuestionText 必须整理出完整题干；图形题应基于读图理解补全已知条件和求解目标
 - 答案必须准确、有条理
+- steps 必须 2-6 步（简单题 2-3 步，复杂题不超过 8 步）；每步写“做什么：为什么或依据”，一步一个动作；写清关键转折与依据，只用本年级方法（超纲须注明），带单位、不提前四舍五入；末步结论必须与 finalAnswer 一致；阅读题按定位→证据→推断→作答并引用原文；不复述题干、不混入错因；有分叉时点明易错处；输出前静默自检
 - finalAnswer 只能填写题目最终要求的答案，不要填写中间量；必须与 steps 最后一条最终结论一致
 - finalAnswerDerivation 必须用一句话说明最终答案来源，且必须与 finalAnswer 一致；如果 steps、mistakeReason 中出现其他中间答案，不得把中间答案写入 finalAnswer
 - 输出 JSON 前必须自检 finalAnswer、finalAnswerDerivation、steps、mistakeReason 是否一致；若不一致，以重新验算后的最终结论同步修正
-- aiTags 要求简短精炼（2-8个字），数量 2-4 个，如 ["压强", "力学", "公式"]
-- knowledgePoints 可以详细描述，长度不限，如 ["压强公式p=f/s，压强与压力的关系", "受力面积相同时，压力越大压强越大"]
+- aiTags 只保留题型、方法、材料词，数量 2-3 个、每词 2-6 字，例如 ["选择题", "数形结合", "图像法"]；禁止知识点类词、科目名、年级/学期词，不得与知识点名称重复
+- knowledgePoints 必须输出 1-3 个对象数组，格式为 {"name":"可复用的主题/课文/单元级名称","note":"针对本题的一句说明","role":"primary|secondary","mistakeRelated":true}；核心知识点放第一位且 role=primary，其余为 secondary；名称不得带题号、数字、答案、考点情境、年级/学期/题型后缀；阅读题写技能/主题名，生字写课文/单元级；同一主题不重复、宁缺毋滥；mistakeRelated 仅在本题错误确与该知识点掌握相关时为 true，否则为 false
 - 如果内容包含 LaTeX，必须先生成合法 JSON：所有 LaTeX 反斜杠都写成 JSON 转义形式，例如 \\frac、\\times、\\(x\\)、\\[x\\]
 - 方程组或多行公式必须使用 KaTeX 兼容的 aligned 或 cases 环境，例如 \\begin{cases} x+y=5 \\\\ x-y=1 \\end{cases}，不要使用 \\newline
 - 不要在 JSON 字符串内部直接换行；换行必须写成 \\n
@@ -2663,8 +2670,8 @@ class AiAnalysisService {
   "finalAnswer": "正确答案或解题要点",
   "finalAnswerDerivation": "最终答案来源说明，必须与 finalAnswer 一致",
   "steps": ["解题步骤1", "解题步骤2"],
-  "aiTags": ["短标签1", "短标签2", "短标签3"],
-  "knowledgePoints": ["知识点1详细描述", "知识点2详细描述"],
+  "aiTags": ["题型/方法/材料词1", "题型/方法/材料词2"],
+  "knowledgePoints": [{"name":"主题级知识点名称","note":"针对本题的一句说明","role":"primary","mistakeRelated":true}],
   "mistakeReason": "错误原因分析",
   "studyAdvice": "学习建议"
 }''';
@@ -2825,6 +2832,7 @@ class AiAnalysisService {
   /// 未设置入学年份时，可用题目快照的年级/学期兜底；两者都没有时返回空串。
   Future<String> buildStudentProfilePromptSuffix({
     QuestionRecord? question,
+    String? subjectName,
   }) async {
     final profile = StudentProfile.parse(
       await settingsRepository.getString(StudentProfile.settingsKey),
@@ -2834,7 +2842,10 @@ class AiAnalysisService {
       final textbook = profile.textbookVersions.entries.isEmpty
           ? ''
           : '教材版本：${profile.textbookVersions.entries.map((e) => '${e.key}:${e.value}').join('、')}。';
-      return '\n\n【学生档案】${term.promptLine}'
+      final subjectLine = (subjectName ?? '').trim().isEmpty
+          ? ''
+          : '\n科目：${subjectName!.trim()}。';
+      return '\n\n【学生档案】${term.promptLine}$subjectLine'
           '$textbook'
           '请严格按该学段的课标范围、术语与难度作答，不得使用超纲知识或更高学段表述；'
           '知识梳理要体现学段衔接，避免用本学段尚未学习的概念解释。';
@@ -2844,16 +2855,23 @@ class AiAnalysisService {
       if ((question?.semester ?? '').trim().isNotEmpty)
         question!.semester!.trim(),
     ];
-    if (gradeParts.isEmpty) return '';
-    return '\n\n【学生档案】年级：${gradeParts.join(' ')}。'
+    final subjectLine = (subjectName ?? '').trim().isEmpty
+        ? ''
+        : ' 科目：${subjectName!.trim()}';
+    if (gradeParts.isEmpty && subjectLine.isEmpty) return '';
+    final gradeLine = gradeParts.isEmpty
+        ? ''
+        : '年级：${gradeParts.join(' ')}。';
+    return '\n\n【学生档案】$gradeLine$subjectLine。'
         '请严格按该学段的课标范围、术语与难度作答，不得使用超纲知识或更高学段表述；'
         '知识梳理要体现学段衔接，避免用本学段尚未学习的概念解释。';
   }
 
   Future<String> _loadAnalysisSystemPrompt() async {
     final custom = await settingsRepository.getString('system_prompt');
-    final base =
+    final rawBase =
         custom?.isNotEmpty == true ? custom! : _defaultAnalysisSystemPrompt;
+    final base = AnalysisPromptGuard.ensureRequiredFieldRequirements(rawBase);
     return '$base${await buildStudentProfilePromptSuffix()}';
   }
 
@@ -2982,6 +3000,7 @@ class AiAnalysisService {
     String correctedText,
     String subjectName, {
     bool isGraphicalQuestion = false,
+    String studentProfileSuffix = '',
   }) {
     final buffer = StringBuffer();
     if (_parseSubject(subjectName) == Subject.unknown) {
@@ -3029,6 +3048,9 @@ class AiAnalysisService {
     if (_parseSubject(subjectName) == Subject.chinese) {
       buffer.writeln(
           '语文题额外返回 wrongWords 数组：只记录本题确证的字词书写错误，每条 {"word":"字或词","errorType":"形近|同音|笔画|漏写|多写"}；没有确证错误返回空数组，不得臆造或把正确答案当作错误。');
+    }
+    if (studentProfileSuffix.trim().isNotEmpty) {
+      buffer.writeln(studentProfileSuffix.trim());
     }
     return buffer.toString();
   }
@@ -3533,6 +3555,7 @@ class AiAnalysisService {
     }
 
     final visualAssumptions = _parseVisualAssumptions(map['visualAssumptions']);
+    final knowledgePointDetails = _parseKnowledgePointDetails(map);
 
     return ParsedAnalysisResult(
       rawContent: content,
@@ -3551,11 +3574,12 @@ class AiAnalysisService {
       steps: List<String>.from(map['steps'] as List? ?? <String>[])
           .map(_normalizeExtractedQuestionText)
           .toList(),
-      aiTags: List<String>.from(map['aiTags'] as List? ?? <String>[]),
-      knowledgePoints:
-          List<String>.from(map['knowledgePoints'] as List? ?? <String>[])
-              .map(_normalizeExtractedQuestionText)
-              .toList(),
+      aiTags: _normalizedAiTagsFor(map, subject, knowledgePointDetails),
+      knowledgePoints: knowledgePointDetails
+          .map((point) => _normalizeExtractedQuestionText(point.displayText))
+          .where((text) => text.isNotEmpty)
+          .toList(),
+      knowledgePointDetails: knowledgePointDetails,
       mistakeReason: _normalizeExtractedQuestionText(
         map['mistakeReason'] as String? ?? '',
       ),
@@ -4072,9 +4096,11 @@ class AiAnalysisService {
     }
 
     final visualAssumptions = _parseVisualAssumptions(map['visualAssumptions']);
+    final subject = _parseSubject(map['subject']?.toString() ?? '');
+    final knowledgePointDetails = _parseKnowledgePointDetails(map);
 
     return AnalysisResult(
-      subject: _parseSubject(map['subject']?.toString() ?? ''),
+      subject: subject,
       finalAnswer: map['finalAnswer']?.toString() ?? '',
       finalAnswerDerivation: map['finalAnswerDerivation']?.toString() ?? '',
       reconstructedQuestionText:
@@ -4082,10 +4108,35 @@ class AiAnalysisService {
       visualAssumptions: visualAssumptions,
       visualAssumptionStatus: _visualAssumptionStatus(visualAssumptions),
       steps: listField('steps'),
-      aiTags: listField('aiTags'),
-      knowledgePoints: listField('knowledgePoints'),
+      aiTags: _normalizedAiTagsFor(map, subject, knowledgePointDetails),
+      knowledgePoints: knowledgePointDetails
+          .map((point) => point.displayText)
+          .where((text) => text.isNotEmpty)
+          .toList(),
+      knowledgePointDetails: knowledgePointDetails,
       mistakeReason: map['mistakeReason']?.toString() ?? '',
       studyAdvice: map['studyAdvice']?.toString() ?? '',
+    );
+  }
+
+  /// 兼容新旧 knowledgePoints：对象数组走结构化模型，字符串数组走旧冒号格式。
+  List<AnalysisKnowledgePoint> _parseKnowledgePointDetails(
+    Map<String, dynamic> map,
+  ) {
+    return AnalysisKnowledgePoint.parseList(map['knowledgePoints']);
+  }
+
+  List<String> _normalizedAiTagsFor(
+    Map<String, dynamic> map,
+    Subject? subject,
+    List<AnalysisKnowledgePoint> details,
+  ) {
+    return AnalysisKnowledgePoint.normalizeAiTags(
+      map['aiTags'],
+      knowledgePointNames: details
+          .where((point) => point.name.isNotEmpty)
+          .map((point) => point.name),
+      subject: subject,
     );
   }
 
@@ -6888,6 +6939,7 @@ class ParsedAnalysisResult extends AnalysisResult {
     super.consistencyNote,
     super.wasVerifierUsed,
     super.wrongWords = const <WrongWordRecord>[],
+    super.knowledgePointDetails = const <AnalysisKnowledgePoint>[],
   });
 
   final String rawContent;
@@ -6909,6 +6961,7 @@ class ParsedAnalysisResult extends AnalysisResult {
     String? consistencyNote,
     bool? wasVerifierUsed,
     List<WrongWordRecord>? wrongWords,
+    List<AnalysisKnowledgePoint>? knowledgePointDetails,
   }) {
     return ParsedAnalysisResult(
       rawContent: rawContent,
@@ -6924,6 +6977,10 @@ class ParsedAnalysisResult extends AnalysisResult {
       steps: steps ?? this.steps,
       aiTags: aiTags ?? this.aiTags,
       knowledgePoints: knowledgePoints ?? this.knowledgePoints,
+      knowledgePointDetails: knowledgePointDetails ??
+          (knowledgePoints != null
+              ? const <AnalysisKnowledgePoint>[]
+              : this.knowledgePointDetails),
       mistakeReason: mistakeReason ?? this.mistakeReason,
       studyAdvice: studyAdvice ?? this.studyAdvice,
       consistencyStatus: consistencyStatus ?? this.consistencyStatus,

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_prompt_guard.dart';
 import '../../../app/theme/design_tokens.dart';
 
 class PromptSettingsScreen extends ConsumerStatefulWidget {
@@ -41,13 +42,22 @@ class _PromptSettingsScreenState extends ConsumerState<PromptSettingsScreen> {
 
   Future<void> _save() async {
     setState(() => _loading = true);
+    final raw = _systemPromptController.text.trim();
+    final guarded = raw.isEmpty
+        ? ''
+        : AnalysisPromptGuard.ensureRequiredFieldRequirements(raw);
+    final autoAppended = guarded != raw;
     await ref
         .read(settingsRepositoryProvider)
-        .setString('system_prompt', _systemPromptController.text);
+        .setString('system_prompt', guarded);
     if (mounted) {
+      _systemPromptController.text = guarded;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('提示词已保存')));
+          .showSnackBar(SnackBar(
+              content: Text(autoAppended
+                  ? '提示词已保存，已自动补全缺失的必需字段要求'
+                  : '提示词已保存')));
     }
   }
 

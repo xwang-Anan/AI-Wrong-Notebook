@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_link_editor.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
 
 /// 3.7：「待整理」收件箱条目的来源。
 enum InboxKind {
@@ -90,8 +91,8 @@ class InboxService {
         continue;
       }
       String title = _titleOf(question);
-      String legacyText = '';
-      legacyText = question.aiKnowledgePoints;
+      final legacyText =
+          decodeStoredStringList(question.aiKnowledgePoints).join('、');
       List<String> reasons = const <String>[];
       String? primary;
       List<String> secondary = const <String>[];
@@ -163,7 +164,8 @@ class InboxService {
           questionId: entry.key,
           kind: InboxKind.migrationPending,
           title: _titleOf(question),
-          legacyText: question.aiKnowledgePoints,
+          legacyText:
+              decodeStoredStringList(question.aiKnowledgePoints).join('、'),
           reasons: const <String>['老数据迁移：中置信度知识点关联待确认'],
           migrationPointIds: entry.value,
         ));
@@ -178,7 +180,7 @@ class InboxService {
         questionId: q.id,
         kind: InboxKind.subjectPending,
         title: _titleOf(q),
-        legacyText: q.aiKnowledgePoints,
+        legacyText: decodeStoredStringList(q.aiKnowledgePoints).join('、'),
         reasons: const <String>['科目无法确定，请指定所属科目'],
       ));
     }

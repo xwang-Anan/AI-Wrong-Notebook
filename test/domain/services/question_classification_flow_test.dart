@@ -641,4 +641,32 @@ void main() {
       {'cnm_morality_split'},
     );
   });
+
+  test('J1 分类遇到 400 response_format 不兼容时去参数重试一次并成功落库', () async {
+    AiJsonClient.resetDiagnostics();
+    final repo = DriftQuestionRepository(db);
+    await repo.saveDraft(_record('q_format', subject: Subject.math, grade: 3));
+    var calls = 0;
+    final server = await configuredServer((_) {
+      calls++;
+      if (calls == 1) {
+        return MockAiServer.error(400, 'response_format is not supported');
+      }
+      return MockAiServer.completion(_aiJson());
+    });
+    final outcome = await buildService(server).classifySavedQuestion('q_format');
+    expect(outcome.applied, isTrue);
+    expect(calls, 2);
+    expect(server.requests, hasLength(2));
+    final first = server.requests[0].data as Map<String, dynamic>;
+    final second = server.requests[1].data as Map<String, dynamic>;
+    expect(first.containsKey('response_format'), isTrue);
+    expect(second.containsKey('response_format'), isFalse);
+    expect(AiJsonClient.lastJsonModeFallbackNotice, isNotNull);
+
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q_format')))
+        .get();
+    expect(links.map((e) => e.knowledgePointId), contains('cnm_g3_mul'));
+  });
 }

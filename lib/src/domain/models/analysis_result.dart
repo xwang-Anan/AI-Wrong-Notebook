@@ -1,5 +1,8 @@
 import 'subject.dart';
+import 'analysis_knowledge_point.dart';
 import 'wrong_word_record.dart';
+
+export 'analysis_knowledge_point.dart';
 
 enum AnalysisConsistencyStatus {
   unchecked,
@@ -128,6 +131,7 @@ class AnalysisResult {
     this.consistencyNote = '',
     this.wasVerifierUsed = false,
     this.wrongWords = const <WrongWordRecord>[],
+    this.knowledgePointDetails = const <AnalysisKnowledgePoint>[],
   });
 
   factory AnalysisResult.fromJson(Map<String, dynamic> json) {
@@ -136,6 +140,13 @@ class AnalysisResult {
     if (subjectStr != null && subjectStr.isNotEmpty) {
       subject = _parseSubject(subjectStr);
     }
+
+    final knowledgePointDetails =
+        AnalysisKnowledgePoint.parseList(json['knowledgePoints']);
+    final displayKnowledgePoints = knowledgePointDetails
+        .map((point) => point.displayText)
+        .where((text) => text.isNotEmpty)
+        .toList();
 
     return AnalysisResult(
       subject: subject,
@@ -148,9 +159,15 @@ class AnalysisResult {
         json['visualAssumptionStatus'] as String?,
       ),
       steps: List<String>.from(json['steps'] as List? ?? []),
-      aiTags: List<String>.from(json['aiTags'] as List? ?? []),
-      knowledgePoints:
-          List<String>.from(json['knowledgePoints'] as List? ?? []),
+      aiTags: AnalysisKnowledgePoint.normalizeAiTags(
+        json['aiTags'],
+        knowledgePointNames: knowledgePointDetails
+            .where((point) => point.name.isNotEmpty)
+            .map((point) => point.name),
+        subject: subject,
+      ),
+      knowledgePoints: displayKnowledgePoints,
+      knowledgePointDetails: knowledgePointDetails,
       mistakeReason: json['mistakeReason'] as String? ?? '',
       studyAdvice: json['studyAdvice'] as String? ?? '',
       consistencyStatus: _parseConsistencyStatus(
@@ -246,7 +263,9 @@ class AnalysisResult {
       'visualAssumptionStatus': visualAssumptionStatus.name,
       'steps': steps,
       'aiTags': aiTags,
-      'knowledgePoints': knowledgePoints,
+      'knowledgePoints': knowledgePointDetails.isEmpty
+          ? knowledgePoints
+          : knowledgePointDetails.map((point) => point.toJson()).toList(),
       'mistakeReason': mistakeReason,
       'studyAdvice': studyAdvice,
       'consistencyStatus': consistencyStatus.name,
@@ -265,12 +284,24 @@ class AnalysisResult {
   final List<String> steps;
   final List<String> aiTags;
   final List<String> knowledgePoints;
+  final List<AnalysisKnowledgePoint> knowledgePointDetails;
   final String mistakeReason;
   final String studyAdvice;
   final AnalysisConsistencyStatus consistencyStatus;
   final String consistencyNote;
   final bool wasVerifierUsed;
   final List<WrongWordRecord> wrongWords;
+
+  /// 兼容只填了旧字符串 knowledgePoints 的结果；新解析结果直接使用详情。
+  List<AnalysisKnowledgePoint> get resolvedKnowledgePointDetails {
+    if (knowledgePointDetails.isNotEmpty) return knowledgePointDetails;
+    return AnalysisKnowledgePoint.parseList(knowledgePoints);
+  }
+
+  List<String> get knowledgePointNames => resolvedKnowledgePointDetails
+      .where((point) => point.name.isNotEmpty)
+      .map((point) => point.name)
+      .toList(growable: false);
 
   AnalysisResult copyWith({
     Subject? subject,
@@ -288,6 +319,7 @@ class AnalysisResult {
     String? consistencyNote,
     bool? wasVerifierUsed,
     List<WrongWordRecord>? wrongWords,
+    List<AnalysisKnowledgePoint>? knowledgePointDetails,
   }) {
     return AnalysisResult(
       subject: subject ?? this.subject,
@@ -302,6 +334,8 @@ class AnalysisResult {
       steps: steps ?? this.steps,
       aiTags: aiTags ?? this.aiTags,
       knowledgePoints: knowledgePoints ?? this.knowledgePoints,
+      knowledgePointDetails: knowledgePointDetails ??
+          (knowledgePoints != null ? const <AnalysisKnowledgePoint>[] : this.knowledgePointDetails),
       mistakeReason: mistakeReason ?? this.mistakeReason,
       studyAdvice: studyAdvice ?? this.studyAdvice,
       consistencyStatus: consistencyStatus ?? this.consistencyStatus,
