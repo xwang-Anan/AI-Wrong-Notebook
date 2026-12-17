@@ -16,7 +16,6 @@ import 'package:smart_wrong_notebook/src/app/theme/app_theme.dart';
 import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
 import 'package:smart_wrong_notebook/src/app/theme/display_settings.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
-import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/core/diagnostics/analysis_stream_hub.dart';
 import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
@@ -360,14 +359,16 @@ class _AppRootState extends State<AppRoot> {
       ),
     );
     final aiConversationRepo = DriftAiConversationRepository(db);
+    final taxonomyRepo = TaxonomyRepository(db);
     final aiService = AiAnalysisService(
       settingsRepository: settingsRepo,
+      taxonomy: taxonomyRepo,
       materialContextLoader: (materialId) =>
           MaterialService(db).contextText(materialId),
     );
     final classificationService = QuestionClassificationService(
       db: db,
-      taxonomy: TaxonomyRepository(db),
+      taxonomy: taxonomyRepo,
       settingsRepository: settingsRepo,
     );
     final analysisJobRepo = DriftAnalysisJobRepository(db);
@@ -377,16 +378,6 @@ class _AppRootState extends State<AppRoot> {
         aiService,
         questionRepository: questionRepo,
         analysisJobRepository: analysisJobRepo,
-        // 6.7：识题文本返回后分类与解析并行；分类失败只记日志不阻断解析。
-        onTextExtracted: (extracted) async {
-          final classificationWatch = Stopwatch()..start();
-          try {
-            await classificationService.classifySavedQuestion(extracted.id);
-            AiTiming.recordSince('classificationDone', classificationWatch);
-          } catch (error) {
-            debugPrint('[Classification] 并行分类失败（不阻断解析）: $error');
-          }
-        },
         onPartialAnalysis: (questionId, partial) {
           AnalysisStreamHub.partial(questionId, partial);
         },
@@ -594,18 +585,28 @@ class _AppRootState extends State<AppRoot> {
             .overrideWithValue(aiLearningTaskCoordinator),
         imageStorageServiceProvider.overrideWithValue(ImageStorageService()),
         questionClassificationRunnerProvider.overrideWith((ref) {
+          final imagePostProcessor =
+              ref.read(questionImagePostProcessorProvider);
           return (List<QuestionRecord> records) async {
             for (final record in records) {
+              final existing = await (db.select(db.questionKnowledgePoints)
+                    ..where((t) => t.questionId.equals(record.id)))
+                  .get();
+              if (existing.isEmpty) {
+                try {
+                  // 保存后从数据库读取 subjectId（含刚回填的值）与完整解析上下文再分类。
+                  await classificationService.classifySavedQuestion(record.id);
+                } catch (error) {
+                  // 分类异常必须进入用户可见的待整理，不允许静默丢失。
+                  await classificationService.recordFailure(record.id, error);
+                }
+              }
+              // C1：图片后处理统一放在分类/待整理状态确定之后。
+              // 分类异常（含待整理）由后处理器检查数据库状态决定是否保留原图。
               try {
-                final existing = await (db.select(db.questionKnowledgePoints)
-                      ..where((t) => t.questionId.equals(record.id)))
-                    .get();
-                if (existing.isNotEmpty) continue;
-                // 保存后从数据库读取 subjectId（含刚回填的值）与完整解析上下文再分类。
-                await classificationService.classifySavedQuestion(record.id);
+                await imagePostProcessor.processQuestion(record.id);
               } catch (error) {
-                // 分类异常必须进入用户可见的待整理，不允许静默丢失。
-                await classificationService.recordFailure(record.id, error);
+                debugPrint('图片后处理失败 ${record.id}: $error');
               }
             }
           };

@@ -27,9 +27,11 @@ import 'package:smart_wrong_notebook/src/features/notebook/presentation/question
 class _ExerciseGeneratingAiService extends AiAnalysisService {
   _ExerciseGeneratingAiService({
     this.overrideExercises,
+    this.generateError,
   }) : super(settingsRepository: InMemorySettingsRepository());
 
   final List<GeneratedExercise>? overrideExercises;
+  final Object? generateError;
   int generateCallCount = 0;
   int followUpCallCount = 0;
   String? lastFollowUpQuestion;
@@ -39,6 +41,9 @@ class _ExerciseGeneratingAiService extends AiAnalysisService {
     QuestionRecord question,
   ) async {
     generateCallCount++;
+    if (generateError != null) {
+      throw generateError!;
+    }
     if (overrideExercises != null) {
       return overrideExercises!;
     }
@@ -566,12 +571,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.generateCallCount, 1);
-    expect(find.text('这次没有生成可用练习，可以稍后重试。'), findsOneWidget);
+    expect(
+      find.text('举一反三生成失败：AI 未返回可用练习题或全部未通过质量校验'),
+      findsWidgets,
+    );
     expect(find.text('生成举一反三'), findsOneWidget);
     expect(find.text('继续练习'), findsNothing);
 
     final saved = await repository.getById(question.id);
     expect(saved?.savedExercises, isEmpty);
+  });
+
+  testWidgets('question detail shows concrete exercise generation error',
+      (tester) async {
+    final repository = InMemoryQuestionRepository();
+    final question = _buildSavedSplitQuestion(
+      savedExercises: const <GeneratedExercise>[],
+    );
+    await repository.saveDraft(question);
+    final service = _ExerciseGeneratingAiService(
+      generateError:
+          Exception('AI 生成举一反三失败：low 档（8192 tokens）失败（全部未通过质量校验）'),
+    );
+    final container = ProviderContainer(
+      overrides: <Override>[
+        questionRepositoryProvider.overrideWithValue(repository),
+        aiAnalysisServiceProvider.overrideWithValue(service),
+        currentQuestionProvider.overrideWith((ref) => question),
+      ],
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: '/notebook/question/${question.id}',
+      routes: <GoRoute>[
+        GoRoute(
+          path: '/notebook/question/:id',
+          builder: (_, __) => const QuestionDetailScreen(),
+        ),
+      ],
+    );
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('生成举一反三'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生成举一反三'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('举一反三生成失败：low 档（8192 tokens）失败（全部未通过质量校验）'),
+      findsWidgets,
+    );
   });
 
   testWidgets('question detail generates a new round after latest round done',

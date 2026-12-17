@@ -398,20 +398,39 @@ class DataManagementScreen extends ConsumerWidget {
       final list = jsonDecode(content) as List;
       final repo = ref.read(questionRepositoryProvider);
       int imported = 0;
+      final importedRecords = <QuestionRecord>[];
 
       for (final item in list) {
         final map = item as Map<String, dynamic>;
         final record = _jsonToQuestion(map);
         if (record != null) {
           await repo.saveDraft(record);
-          try {
-            await ref
-                .read(questionImagePostProcessorProvider)
-                .processQuestion(record.id);
-          } catch (_) {
-            // 导入题图片后处理失败不影响已导入的错题。
-          }
+          importedRecords.add(record);
           imported++;
+        }
+      }
+      if (importedRecords.isNotEmpty) {
+        for (final record in importedRecords) {
+          try {
+            await ref.read(wrongWordsServiceProvider).saveForQuestion(record);
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('导入题错字记录保存失败：$e')),
+              );
+            }
+          }
+        }
+        try {
+          // 与其它保存入口一致：分类/待整理确定后再做图片后处理。
+          await ref
+              .read(questionClassificationRunnerProvider)(importedRecords);
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('导入题知识点分类待处理：$e')),
+            );
+          }
         }
       }
 
@@ -479,8 +498,14 @@ class DataManagementScreen extends ConsumerWidget {
     final repo = ref.read(questionRepositoryProvider);
     final all = await repo.listAll();
     await ref.read(scanTaskLifecycleServiceProvider).clearAllTasks();
+    final failures = <String>[];
     for (final q in all) {
-      await repo.delete(q.id);
+      try {
+        // C5：每题独立事务，图片与导入草稿由仓库删除流程清理。
+        await repo.delete(q.id);
+      } catch (e) {
+        failures.add('${q.id}：$e');
+      }
     }
     await ref.read(reviewLogRepositoryProvider).clear();
     invalidateQuestionList(ref);
@@ -488,17 +513,15 @@ class DataManagementScreen extends ConsumerWidget {
     ref.read(currentQuestionProvider.notifier).state = null;
     ref.read(currentQuestionSplitSessionProvider.notifier).state = null;
 
-    try {
-      for (final q in all) {
-        final file = File(q.imagePath);
-        if (await file.exists()) await file.delete();
-      }
-    } catch (_) {}
-
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('已清空 ${all.length} 道错题和 $taskCount 条扫题记录'),
+          content: Text(
+            failures.isEmpty
+                ? '已清空 ${all.length} 道错题和 $taskCount 条扫题记录'
+                : '已清空 ${all.length - failures.length} 道，'
+                    '${failures.length} 道失败：${failures.join('；')}',
+          ),
         ),
       );
     }

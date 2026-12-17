@@ -230,7 +230,7 @@ void main() {
     expect(row.value, contains('无法确定'));
   });
 
-  test('P0-1 分类无候选/调用失败写入待整理，收件箱可见原因', () async {
+  test('P0-1 分类调用失败写入待整理；无候选走兜底归属', () async {
     final repo = DriftQuestionRepository(db);
     await repo.saveDraft(_record('q_math', subject: Subject.math, grade: 3));
     // 数学有候选，但 AI 返回非 JSON → 待整理且原因含错误信息。
@@ -258,18 +258,27 @@ void main() {
     final item = items.firstWhere((e) => e.questionId == 'q_math');
     expect(item.reasons, isNotEmpty);
 
-    // 英语科目没有任何候选知识点 → 也要进入待整理。
+    // 英语科目没有任何候选知识点 → 阶段 F 自动兜底归属，不再进待整理。
     await repo.saveDraft(_record('q_eng', subject: Subject.english, grade: 3));
     final noCandidateService = buildService(
       await configuredServer((_) => MockAiServer.completion(_aiJson())),
     );
     final noCandidate =
         await noCandidateService.classifySavedQuestion('q_eng');
-    expect(noCandidate.applied, isFalse);
+    expect(noCandidate.applied, isTrue);
+    final linkEng = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q_eng')))
+        .getSingle();
+    expect(linkEng.source, 'fallback');
+    final pointEng = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(linkEng.knowledgePointId)))
+        .getSingle();
+    expect(pointEng.source, 'fallback');
+    expect(pointEng.type, 'fallback');
     final pendingEng = await (db.select(db.settingsEntries)
           ..where((t) => t.key.equals('pending_classification_q_eng')))
-        .getSingle();
-    expect(pendingEng.value, contains('候选知识点'));
+        .getSingleOrNull();
+    expect(pendingEng?.value ?? '', isEmpty);
   });
 
   test('P0-1 分类输入包含阅读材料上下文', () async {
@@ -435,6 +444,108 @@ void main() {
           ..where((t) => t.questionId.equals('q_legacy')))
         .get();
     expect(linksAfter, isEmpty);
+  });
+
+  test('B6 种子未就绪时不写迁移标记，种子就绪后可迁移老题', () async {
+    await db.delete(db.knowledgePoints).go();
+    final now = DateTime.now();
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'q_seed_missing',
+            subject: '数学',
+            originalText: '计算 23×12',
+            correctedText: '计算 23×12',
+            masteryLevel: 'newQuestion',
+            contentStatus: 'ready',
+            createdAt: now,
+            updatedAt: now,
+            subjectId: const Value('math'),
+            grade: const Value(3),
+            aiKnowledgePoints: const Value('两位数乘两位数'),
+          ),
+        );
+
+    final first = await LegacyClassificationMigrator(db).migrate();
+    expect(first, 0);
+    final markerBefore = await (db.select(db.settingsEntries)
+          ..where(
+              (t) => t.key.equals(LegacyClassificationMigrator.settingsKey)))
+        .getSingleOrNull();
+    expect(markerBefore, isNull);
+
+    await _insertPoint(db, id: 'kp_seed_mul', name: '两位数乘两位数', grade: 3);
+    final second = await LegacyClassificationMigrator(db).migrate();
+    expect(second, 1);
+    final markerAfter = await (db.select(db.settingsEntries)
+          ..where(
+              (t) => t.key.equals(LegacyClassificationMigrator.settingsKey)))
+        .getSingleOrNull();
+    expect(markerAfter?.value, LegacyClassificationMigrator.migrationVersion);
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q_seed_missing')))
+        .get();
+    expect(links.map((e) => e.knowledgePointId), contains('kp_seed_mul'));
+  });
+
+  test('B6 migration_pending 题纳入补分类并成功替换为 AI 链接', () async {
+    final repo = DriftQuestionRepository(db);
+    await repo.saveDraft(_record('q_mig_pending',
+        subject: Subject.math, grade: 3, text: '甲题：计算 23×12。'));
+    final now = DateTime.now();
+    await db.into(db.questionKnowledgePoints).insert(
+          QuestionKnowledgePointsCompanion.insert(
+            questionId: 'q_mig_pending',
+            knowledgePointId: 'cnm_g3_add',
+            role: const Value('secondary'),
+            source: const Value('migration_pending'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final server = await configuredServer((options) {
+      return MockAiServer.completion(_aiJson(primary: 'cnm_g3_mul'));
+    });
+    final report = await buildService(server).classifyUnlinkedQuestions();
+    expect(report.total, 1);
+    expect(report.succeeded, 1);
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q_mig_pending')))
+        .get();
+    expect(links, hasLength(1));
+    expect(links.single.knowledgePointId, 'cnm_g3_mul');
+    expect(links.single.source, 'ai');
+    expect(links.single.role, 'primary');
+  });
+
+  test('B3 未落库时分类明确抛题不存在；落库后触发失败写入可见待整理',
+      () async {
+    final server = await configuredServer(
+      (_) => MockAiServer.completion(_aiJson()),
+    );
+    final service = buildService(server);
+    await expectLater(
+      service.classifySavedQuestion('q_not_saved'),
+      throwsA(isA<StateError>()),
+    );
+    expect(server.requests, isEmpty);
+
+    final repo = DriftQuestionRepository(db);
+    await repo.saveDraft(_record('q_b3', subject: Subject.math, grade: 3));
+    await service.recordFailure('q_b3', StateError('题目不存在：q_b3'));
+    final pending = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals('pending_classification_q_b3')))
+        .getSingle();
+    expect(pending.value, contains('题目不存在：q_b3'));
+    final inbox = InboxService(
+      db,
+      links: KnowledgeLinkEditor(db),
+      taxonomy: TaxonomyRepository(db),
+    );
+    final items = await inbox.list();
+    expect(
+      items.firstWhere((e) => e.questionId == 'q_b3').reasons.join(' '),
+      contains('题目不存在：q_b3'),
+    );
   });
 
   test('2.4 小学道德与法治题目的候选知识点来自 morality 体系', () async {

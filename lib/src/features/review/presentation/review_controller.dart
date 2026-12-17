@@ -62,20 +62,17 @@ class ReviewController {
     return updated;
   }
 
-  /// 阶段 6.1：把复习判定同步写入统一 attempts 事件表（知识点掌握度随之重算）。
+  /// 把复习时的自评同步写入统一 attempts 事件表。
+  /// D2：自评按 self_assess 记录（权重 0.3），不推进复习计划。
   Future<void> _recordAttempt(String questionId,
       {required bool isCorrect}) async {
     final service = _masteryService;
     if (service == null) return;
-    try {
-      await service.recordAttemptForQuestion(
-        questionId: questionId,
-        isCorrect: isCorrect,
-        context: 'review',
-      );
-    } catch (_) {
-      // 事件记录失败不应阻断复习标记本身。
-    }
+    await service.recordAttemptForQuestion(
+      questionId: questionId,
+      isCorrect: isCorrect,
+      context: 'self_assess',
+    );
   }
 
   Future<QuestionRecord> resetToNew(String id) async {

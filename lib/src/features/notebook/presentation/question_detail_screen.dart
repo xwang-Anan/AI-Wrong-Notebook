@@ -20,6 +20,7 @@ import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/models/wrong_word_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/exercise_round_service.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
@@ -189,6 +190,46 @@ class QuestionDetailScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (result != null &&
+                    (current.subject == Subject.chinese ||
+                        current.subjectId == 'chinese')) ...<Widget>[
+                  const SizedBox(height: 8),
+                  GestureDetector(
+                    key: const Key('edit-wrong-words-button'),
+                    onTap: () => _showWrongWordsDialog(context, ref, current),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withValues(alpha: 0.5),
+                            style: BorderStyle.solid),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(CupertinoIcons.pencil,
+                              size: 14,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Text('错字记录（${result.wrongWords.length}）',
+                              style: TextStyle(
+                                  fontSize: AppFontSizes.caption,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -879,11 +920,20 @@ class QuestionDetailScreen extends ConsumerWidget {
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
           TextButton(
-            onPressed: () async {
-              await ref.read(questionRepositoryProvider).delete(question.id);
-              invalidateQuestionList(ref);
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (context.mounted) context.go('/notebook');
+              onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await ref.read(questionRepositoryProvider).delete(question.id);
+                invalidateQuestionList(ref);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (context.mounted) context.go('/notebook');
+              } catch (e) {
+                // 数据库可能已删除但图片清理失败：仍返回列表并显示错误。
+                invalidateQuestionList(ref);
+                if (ctx.mounted) Navigator.pop(ctx);
+                messenger.showSnackBar(SnackBar(content: Text('删除失败：$e')));
+                if (context.mounted) context.go('/notebook');
+              }
             },
             child: const Text('删除', style: TextStyle(color: Colors.red)),
           ),
@@ -975,6 +1025,132 @@ class QuestionDetailScreen extends ConsumerWidget {
       ),
       child: Text(label, style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
     );
+  }
+
+  Future<void> _showWrongWordsDialog(
+      BuildContext context, WidgetRef ref, QuestionRecord question) async {
+    final analysis = question.analysisResult;
+    if (analysis == null) return;
+    final words = <WrongWordRecord>[...analysis.wrongWords];
+    final controller = TextEditingController();
+    var selectedType = WrongWordRecord.errorTypes.first;
+    final saved = await showDialog<List<WrongWordRecord>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('编辑错字/错词记录'),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                TextField(
+                  key: const Key('wrong-word-input'),
+                  controller: controller,
+                  decoration: const InputDecoration(
+                    hintText: '输入错字或错词',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButton<String>(
+                  value: selectedType,
+                  isExpanded: true,
+                  items: <DropdownMenuItem<String>>[
+                    for (final type in WrongWordRecord.errorTypes)
+                      DropdownMenuItem<String>(
+                        value: type,
+                        child: Text(type),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => selectedType = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  key: const Key('add-wrong-word-button'),
+                  onPressed: () {
+                    final word = controller.text.trim();
+                    if (word.isEmpty) return;
+                    if (words.any((w) =>
+                        w.word == word && w.errorType == selectedType)) {
+                      return;
+                    }
+                    setDialogState(() {
+                      words.add(WrongWordRecord(
+                        word: word,
+                        errorType: selectedType,
+                      ));
+                      controller.clear();
+                    });
+                  },
+                  icon: const Icon(CupertinoIcons.add, size: 16),
+                  label: const Text('添加'),
+                ),
+                const SizedBox(height: 12),
+                if (words.isEmpty)
+                  const Text('暂无错字记录')
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: <Widget>[
+                      for (var i = 0; i < words.length; i++)
+                        InputChip(
+                          label: Text('${words[i].word} · ${words[i].errorType}'),
+                          onDeleted: () =>
+                              setDialogState(() => words.removeAt(i)),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              key: const Key('save-wrong-words-button'),
+              onPressed: () =>
+                  Navigator.pop(ctx, List<WrongWordRecord>.from(words)),
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == null) return;
+    try {
+      final updated = question.copyWith(
+        analysisResult: analysis.copyWith(wrongWords: saved),
+      );
+      await ref.read(questionRepositoryProvider).update(updated);
+      await ref.read(wrongWordsServiceProvider).replaceForQuestion(
+            question.id,
+            saved,
+            subjectId: updated.subjectId ?? '',
+            grade: updated.grade ?? 0,
+          );
+      ref.read(currentQuestionProvider.notifier).state = updated;
+      invalidateQuestionList(ref);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('错字记录已更新')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('保存错字记录失败：$e')),
+        );
+      }
+    }
   }
 
   void _showFullImage(BuildContext context, String imagePath) {
@@ -2166,12 +2342,13 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
 
       if (exercises.isEmpty ||
           (forceNew && exercises.length <= current.savedExercises.length)) {
+        const message = '举一反三生成失败：AI 未返回可用练习题或全部未通过质量校验';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('暂未生成可用练习，请稍后重试')),
+          const SnackBar(content: Text(message)),
         );
         setState(() {
           _isGenerating = false;
-          _statusMessage = '这次没有生成可用练习，可以稍后重试。';
+          _statusMessage = message;
           _statusIsError = true;
         });
         return;
@@ -2180,7 +2357,10 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
       final latest =
           await ref.read(questionRepositoryProvider).getById(current.id);
       final updated = (latest ?? current).copyWith(savedExercises: exercises);
-      await ref.read(questionRepositoryProvider).update(updated);
+      await ref.read(questionRepositoryProvider).saveExercises(
+            current.id,
+            exercises,
+          );
       if (!mounted) return;
 
       ref.read(currentQuestionProvider.notifier).state = updated;
@@ -2199,15 +2379,39 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
       );
     } catch (e) {
       if (!mounted) return;
+      final message = _exerciseFailureMessage(e);
       setState(() {
         _isGenerating = false;
-        _statusMessage = '生成失败，请检查网络或稍后重试。';
+        _statusMessage = message;
         _statusIsError = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('举一反三生成失败：$e')),
+        SnackBar(content: Text(message)),
       );
     }
+  }
+
+  String _exerciseFailureMessage(Object? error) {
+    var detail = (error ?? '').toString().trim();
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final prefix in const <String>[
+        'Exception: ',
+        'AI 生成材料题举一反三失败：',
+        'AI 生成举一反三失败：',
+        '举一反三生成失败：',
+        '再生成一组失败：',
+      ]) {
+        if (detail.startsWith(prefix)) {
+          detail = detail.substring(prefix.length).trim();
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (detail.isEmpty) detail = '未记录具体错误，请稍后重试';
+    return '举一反三生成失败：$detail';
   }
 
   Future<ExerciseGenerationMode?> _chooseMaterialExerciseMode() {
@@ -2502,8 +2706,10 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
     return switch (job.status) {
       AnalysisJobStatus.queued => '已加入 AI 队列，会在前面的任务完成后继续；你可以先返回首页继续使用。',
       AnalysisJobStatus.running => '正在生成练习题，请稍等...',
-      AnalysisJobStatus.completed => hasExercises ? null : '这次没有生成可用练习，可以稍后重试。',
-      AnalysisJobStatus.failed => '生成失败，请检查网络或稍后重试。',
+      AnalysisJobStatus.completed => hasExercises
+          ? null
+          : '举一反三生成失败：AI 未返回可用练习题或全部未通过质量校验',
+      AnalysisJobStatus.failed => _exerciseFailureMessage(job.errorMessage),
       AnalysisJobStatus.cancelled => '生成任务已取消，可以重新生成。',
     };
   }

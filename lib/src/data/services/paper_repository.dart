@@ -52,7 +52,14 @@ class PaperRepository {
                 seedQuestionId: Value(c.seedQuestionId),
                 source: Value(c.source),
                 sortOrder: Value(i + 1),
-                questionSnapshotJson: Value(jsonEncode(c.snapshot)),
+                questionSnapshotJson: Value(jsonEncode(<String, dynamic>{
+                  ...c.snapshot,
+                  'source': c.source,
+                  'knowledgePointName': c.snapshot['knowledgePointName'] ??
+                      c.knowledgePointId,
+                  'selectionReason': item.reason,
+                  'selectionReasonLabel': _selectionReasonLabel(item, now),
+                })),
                 answerSnapshot: Value(c.answer),
                 knowledgePointId: Value(c.knowledgePointId),
                 unitId: Value(c.unitId),
@@ -112,7 +119,14 @@ class PaperRepository {
             questionId: Value(candidate.questionId),
             seedQuestionId: Value(candidate.seedQuestionId),
             source: Value(candidate.source),
-            questionSnapshotJson: Value(jsonEncode(candidate.snapshot)),
+            questionSnapshotJson: Value(jsonEncode(<String, dynamic>{
+              ...candidate.snapshot,
+              'source': candidate.source,
+              'knowledgePointName': candidate.snapshot['knowledgePointName'] ??
+                  candidate.knowledgePointId,
+              'selectionReason': 'replaced',
+              'selectionReasonLabel': '手动换题',
+            })),
             answerSnapshot: Value(candidate.answer),
             knowledgePointId: Value(candidate.knowledgePointId),
             unitId: Value(candidate.unitId),
@@ -195,5 +209,34 @@ class PaperRepository {
         totalScore: totalScore == null ? const Value.absent() : Value(totalScore),
       ),
     );
+  }
+
+  /// G6：把技术性入选原因转成学生能读懂的理由（只使用真实信号）。
+  static String _selectionReasonLabel(PaperSelectedItem item, DateTime at) {
+    final reason = item.reason;
+    final c = item.candidate;
+    if (reason == 'originalMinRatio') return '原题保底比例';
+    if (reason == 'blueprint:difficulty+source') return '同时满足难度与来源目标';
+    if (reason.startsWith('difficulty:')) {
+      return '难度目标（${reason.substring('difficulty:'.length)}）';
+    }
+    if (reason.startsWith('source:')) {
+      return '来源目标（${reason.substring('source:'.length)}）';
+    }
+    if (reason.startsWith('questionType:')) {
+      return '题型目标（${reason.substring('questionType:'.length)}）';
+    }
+    final signals = <String>[];
+    if (c.nextReviewAt != null && !c.nextReviewAt!.isAfter(at)) {
+      signals.add('复习到期');
+    }
+    if (c.masteryScore >= 0 && c.masteryScore < 0.6) {
+      signals.add('掌握度偏低');
+    }
+    if (c.lastCorrect == false) signals.add('最近出错');
+    if (c.wrongCount > 0) signals.add('错题 ${c.wrongCount} 次');
+    if (c.paperUseCount == 0) signals.add('尚未组卷');
+    if (signals.isEmpty) return '综合优先级';
+    return '综合优先级：${signals.join('、')}';
   }
 }

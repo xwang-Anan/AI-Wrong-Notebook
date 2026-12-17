@@ -43,6 +43,25 @@ void main() {
     expect(all.length, 1);
   });
 
+  test('数据库唯一约束兜底：直接写入重复 clientRequestId 被拒绝', () async {
+    final first = await service.enqueue(clientRequestId: 'req-unique');
+    await expectLater(
+      db.into(db.importTasks).insert(
+            ImportTasksCompanion.insert(
+              id: 'duplicate',
+              clientRequestId: first.clientRequestId,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ),
+      throwsA(anything),
+    );
+    final all = await db
+        .select(db.importTasks)
+        .get();
+    expect(all.where((t) => t.clientRequestId == 'req-unique').length, 1);
+  });
+
   test('auto 模式仅作为任务记录，不改变幂等与状态流转', () async {
     final task = await service.enqueue(
       clientRequestId: 'req-auto',

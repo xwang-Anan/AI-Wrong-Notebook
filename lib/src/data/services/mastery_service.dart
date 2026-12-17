@@ -366,6 +366,7 @@ class MasteryService {
           hintUsed: attempt.hintUsed,
           weight: link.weight * (attempt.context == 'self_assess' ? 0.3 : 1.0),
           errorType: attempt.errorType,
+          automated: attempt.context != 'self_assess',
         ),
       );
     }

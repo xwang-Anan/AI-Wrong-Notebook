@@ -366,7 +366,7 @@ void main() {
 
     final session = container.read(currentQuestionSplitSessionProvider);
     expect(session?.drafts.map((draft) => draft.selected).toList(),
-        <bool>[false, true]);
+        <bool>[true, true]);
   });
 
   testWidgets(

@@ -220,13 +220,13 @@ void main() {
     expect(exported.summary.missingImagePaths, isEmpty);
     expect(exported.summary.questionCount, 1);
     expect(exported.summary.imageCount, 1);
-    expect(exported.summary.tableCount, 28);
+    expect(exported.summary.tableCount, 31);
     expect(exported.summary.recordCount, 1);
 
     final envelope = _decodeEnvelope(exported.bytes);
     final manifest = envelope['manifest'] as Map<String, dynamic>;
     expect(manifest['formatVersion'], BackupService.formatVersion);
-    expect(manifest['schemaVersion'], 12);
+    expect(manifest['schemaVersion'], 15);
     expect(
       manifest['tableCount'],
       BackupService.userTables.length +

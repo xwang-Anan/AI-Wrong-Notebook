@@ -92,6 +92,7 @@ void main() {
           reason: '',
           taxonomyVersion: 'v1',
           depth: 1,
+          source: 'seed',
         ),
         KnowledgePrerequisiteRow(
           knowledgePointId: 'p2',
@@ -100,6 +101,7 @@ void main() {
           reason: '',
           taxonomyVersion: 'v1',
           depth: 1,
+          source: 'seed',
         ),
         KnowledgePrerequisiteRow(
           knowledgePointId: 'p1',
@@ -108,6 +110,7 @@ void main() {
           reason: '',
           taxonomyVersion: 'v1',
           depth: 1,
+          source: 'seed',
         ),
       ]);
     });
@@ -183,4 +186,3 @@ void main() {
     expect(subjects.any((s) => s.id == 'custom' && !s.isSeed), isTrue);
   });
 }
-

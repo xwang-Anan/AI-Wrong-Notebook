@@ -194,8 +194,10 @@ class SubjectAnalysisService {
       }
     }
 
-    // 3) 作答统计：attempts × attempt_knowledge_points，按知识点聚合。
-    final attemptsByPoint = <String, _PointAttempts>{};
+    // 3) 作答统计：attempts × attempt_knowledge_points，按 attempt 去重聚合。
+    // 作答必须归属当前筛选范围内且未软删除的题目（D1）。
+    final attemptCorrect = <String, bool>{};
+    final attemptIdsByPoint = <String, Set<String>>{};
     if (pointIds.isNotEmpty) {
       final rows = await (db.select(db.attemptKnowledgePoints).join([
         innerJoin(
@@ -211,28 +213,29 @@ class SubjectAnalysisService {
         if (attempt.result == 'pending' || attempt.result == 'skipped') {
           continue;
         }
+        final qid = attempt.questionId;
+        if (qid == null || !questionById.containsKey(qid)) {
+          continue;
+        }
         final correct = attempt.isCorrect ??
-            (attempt.score != null && attempt.score! >= 0.6);
-        final stat = attemptsByPoint.putIfAbsent(
-          link.knowledgePointId,
-          () => _PointAttempts(),
-        );
-        stat.total += 1;
-        if (correct) stat.correct += 1;
+            (attempt.scoreRate != null && attempt.scoreRate! >= 0.6);
+        attemptCorrect[attempt.id] = correct;
+        attemptIdsByPoint
+            .putIfAbsent(link.knowledgePointId, () => <String>{})
+            .add(attempt.id);
       }
     }
 
-    int attemptCount = 0;
-    int correctAttemptCount = 0;
-    for (final stat in attemptsByPoint.values) {
-      attemptCount += stat.total;
-      correctAttemptCount += stat.correct;
-    }
+    final attemptIds = attemptCorrect.keys.toSet();
+    final attemptCount = attemptIds.length;
+    final correctAttemptCount =
+        attemptIds.where((id) => attemptCorrect[id] == true).length;
 
     // 4) 薄弱排行：薄弱分综合掌握度、近 30 天正确率与未练习，无数据不当 0%。
     final inputs = (await mastery.weakPointInputsForSubject(
       subjectId,
       now: reference,
+      allowedQuestionIds: questionById.keys.toSet(),
     ))
         .where((i) =>
             pointSet.contains(i.knowledgePointId) &&
@@ -264,13 +267,14 @@ class SubjectAnalysisService {
       }
       int total = 0;
       int correct = 0;
+      final unitAttemptIds = <String>{};
       for (final point in points) {
         if (point.unitId != unit.id) continue;
-        final stat = attemptsByPoint[point.id];
-        if (stat != null) {
-          total += stat.total;
-          correct += stat.correct;
-        }
+        unitAttemptIds.addAll(attemptIdsByPoint[point.id] ?? const <String>{});
+      }
+      for (final id in unitAttemptIds) {
+        total += 1;
+        if (attemptCorrect[id] == true) correct += 1;
       }
       chapters.add(
         ChapterHeatCell(
@@ -287,19 +291,14 @@ class SubjectAnalysisService {
 
     // 未归入任何当前单元的知识点：单独聚合，避免错题丢失。
     int orphanQuestions = 0;
-    int orphanAttempts = 0;
-    int orphanCorrect = 0;
+    final orphanAttemptIds = <String>{};
     final orphanQuestionIds = <String>{};
     for (final p in points) {
       final inUnit = p.unitId != null &&
           p.unitId!.isNotEmpty &&
           unitsById.containsKey(p.unitId);
       if (inUnit) continue;
-      final stat = attemptsByPoint[p.id];
-      if (stat != null) {
-        orphanAttempts += stat.total;
-        orphanCorrect += stat.correct;
-      }
+      orphanAttemptIds.addAll(attemptIdsByPoint[p.id] ?? const <String>{});
       final linkRows = totalQuestionsByPoint[p.id];
       if (linkRows != null) {
         // 统计归属于该知识点的题目（去重）。
@@ -313,6 +312,9 @@ class SubjectAnalysisService {
         }
       }
     }
+    final orphanAttempts = orphanAttemptIds.length;
+    final orphanCorrect =
+        orphanAttemptIds.where((id) => attemptCorrect[id] == true).length;
     orphanQuestions = orphanQuestionIds.length;
     if (orphanQuestions > 0 || orphanAttempts > 0) {
       chapters.add(
@@ -340,9 +342,4 @@ class SubjectAnalysisService {
       chapters: chapters,
     );
   }
-}
-
-class _PointAttempts {
-  int total = 0;
-  int correct = 0;
 }

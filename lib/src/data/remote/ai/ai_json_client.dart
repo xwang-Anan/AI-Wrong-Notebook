@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_http_client.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_retry_policy.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 
@@ -37,11 +38,11 @@ class AiJsonException implements Exception {
 /// 统一负责：请求构造、DeepSeek 思考模式开关、重试、错误归类与 JSON 解析。
 ///
 /// 6.6 可靠性约定：
-/// - 仅对可能未计费的成功路径重试：429 / 5xx / 连接错误 / 连接超时。
-///   一旦请求已发出（sendTimeout / receiveTimeout）不再重试，避免重复计费。
+/// - 统一使用 [AiRetryPolicy]：仅重试 429 与连接超时（请求未送达）。
+///   5xx / 网络错误 / 发送或接收超时均不自动重试，避免重复计费。
 /// - 429 优先遵守 Retry-After，其余指数退避并加入随机抖动。
 /// - baseUrl 允许用户填写完整 `/chat/completions`，内部规范化为 API 根地址。
-/// - 按服务商能力发送 response_format=json_object，不支持时回退纯提示词 JSON。
+/// - 按服务商能力发送 response_format=json_object；400 不自动降级重发。
 class AiJsonClient {
   AiJsonClient({
     required this.settingsRepository,
@@ -150,46 +151,34 @@ class AiJsonClient {
   }) async {
     _validateConfig(config);
     final dio = _client(config);
-    var allowJsonMode = true;
-    var attempt = 0;
     late String content;
-    while (true) {
-      final payload = buildPayload(
-        config,
-        messages: messages,
-        maxTokens: maxTokens,
-        temperature: temperature,
-        json: json,
-        thinking: thinking,
-        allowJsonMode: allowJsonMode,
+    final payload = buildPayload(
+      config,
+      messages: messages,
+      maxTokens: maxTokens,
+      temperature: temperature,
+      json: json,
+      thinking: thinking,
+    );
+    try {
+      final response = await AiRetryPolicy.post(
+        dio,
+        '/chat/completions',
+        data: payload,
+        maxRetries: maxRetries,
+        baseDelay: retryDelay,
+        random: _random,
+        sleep: _sleep,
+        now: _now,
       );
-      try {
-        final response = await dio.post<dynamic>('/chat/completions', data: payload);
-        content = _extractContent(response.data);
-        break;
-      } on DioException catch (e) {
-        final status = e.response?.statusCode;
-        // 6.6：部分兼容服务不支持 response_format，400 时回退纯提示词 JSON 重试一次。
-        if (status == 400 &&
-            allowJsonMode &&
-            payload.containsKey('response_format') &&
-            _mentionsResponseFormat(e)) {
-          allowJsonMode = false;
-          continue;
-        }
-        final kind = _classify(e);
-        final retryable = _isRetryable(e, kind);
-        if (retryable && attempt < maxRetries) {
-          attempt++;
-          await _sleep(_delayFor(attempt, e));
-          continue;
-        }
-        throw AiJsonException(kind, _describeDio(e, kind),
-            statusCode: status);
-      } catch (e) {
-        if (e is AiJsonException) rethrow;
-        throw AiJsonException(AiJsonErrorKind.unknown, 'AI 调用失败：$e');
-      }
+      content = _extractContent(response.data);
+    } on DioException catch (e) {
+      final kind = _classify(e);
+      throw AiJsonException(kind, _describeDio(e, kind),
+          statusCode: e.response?.statusCode);
+    } catch (e) {
+      if (e is AiJsonException) rethrow;
+      throw AiJsonException(AiJsonErrorKind.unknown, 'AI 调用失败：$e');
     }
     if (content.trim().isEmpty) {
       throw const AiJsonException(AiJsonErrorKind.invalidJson, 'AI 返回内容为空');
@@ -320,24 +309,24 @@ class AiJsonClient {
   Future<List<String>> fetchModels(AiProviderConfig config) async {
     _validateConfig(config);
     final dio = _client(config);
-    var attempt = 0;
-    while (true) {
-      try {
-        final response = await dio.get<dynamic>('/models');
-        return parseModelIds(response.data);
-      } on DioException catch (e) {
-        final kind = _classify(e);
-        if (_isRetryable(e, kind) && attempt < maxRetries) {
-          attempt++;
-          await _sleep(_delayFor(attempt, e));
-          continue;
-        }
-        throw AiJsonException(kind, _describeDio(e, kind),
-            statusCode: e.response?.statusCode);
-      } catch (e) {
-        if (e is AiJsonException) rethrow;
-        throw AiJsonException(AiJsonErrorKind.unknown, '获取模型列表失败：$e');
-      }
+    try {
+      final response = await AiRetryPolicy.get(
+        dio,
+        '/models',
+        maxRetries: maxRetries,
+        baseDelay: retryDelay,
+        random: _random,
+        sleep: _sleep,
+        now: _now,
+      );
+      return parseModelIds(response.data);
+    } on DioException catch (e) {
+      final kind = _classify(e);
+      throw AiJsonException(kind, _describeDio(e, kind),
+          statusCode: e.response?.statusCode);
+    } catch (e) {
+      if (e is AiJsonException) rethrow;
+      throw AiJsonException(AiJsonErrorKind.unknown, '获取模型列表失败：$e');
     }
   }
 
@@ -415,16 +404,6 @@ class AiJsonClient {
       AiJsonErrorKind.invalidJson,
       'AI 返回的不是有效 JSON 对象',
     );
-  }
-
-  static bool _mentionsResponseFormat(DioException e) {
-    final data = e.response?.data;
-    final text = data is String ? data : jsonEncode(data ?? '');
-    final lower = text.toLowerCase();
-    return lower.contains('response_format') ||
-        lower.contains('json_object') ||
-        lower.contains('json mode') ||
-        lower.contains('json_mode');
   }
 
   static String _extractContent(dynamic data) {
@@ -509,53 +488,6 @@ class AiJsonClient {
       return AiJsonErrorKind.network;
     }
     return AiJsonErrorKind.unknown;
-  }
-
-  /// 6.6：区分安全重试与可能已计费的 POST 超时。
-  static bool _isRetryable(DioException e, AiJsonErrorKind kind) {
-    if (kind == AiJsonErrorKind.rateLimited ||
-        kind == AiJsonErrorKind.server ||
-        kind == AiJsonErrorKind.network) {
-      return true;
-    }
-    // 连接超时表示请求尚未送达服务端，重试安全；发送/接收超时可能已产生计费。
-    return kind == AiJsonErrorKind.timeout &&
-        e.type == DioExceptionType.connectionTimeout;
-  }
-
-  Duration _delayFor(int attempt, DioException e) {
-    final retryAfter = _parseRetryAfter(e);
-    Duration base;
-    if (retryAfter != null) {
-      base = retryAfter;
-    } else {
-      final exp = retryDelay * (1 << (attempt - 1).clamp(0, 5));
-      // 抖动 0.75x ~ 1.25x，避免多设备同时重试造成新的尖峰。
-      final factor = 0.75 + _random.nextDouble() * 0.5;
-      base = Duration(microseconds: (exp.inMicroseconds * factor).round());
-    }
-    return base;
-  }
-
-  Duration? _parseRetryAfter(DioException e) {
-    final headers = e.response?.headers;
-    if (headers == null) return null;
-    final raw = headers.value('retry-after')?.trim();
-    if (raw == null || raw.isEmpty) return null;
-    final seconds = int.tryParse(raw);
-    if (seconds != null) {
-      return Duration(seconds: seconds.clamp(0, 120));
-    }
-    try {
-      final date = HttpDate.parse(raw);
-      final diff = date.difference(_now());
-      if (diff.isNegative) return Duration.zero;
-      return diff > const Duration(seconds: 120)
-          ? const Duration(seconds: 120)
-          : diff;
-    } catch (_) {
-      return null;
-    }
   }
 
   static String _describeDio(DioException e, AiJsonErrorKind kind) {

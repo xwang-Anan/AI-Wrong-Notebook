@@ -17,11 +17,14 @@ class PaperGenerationResult {
     required this.paper,
     required this.selection,
     required this.candidates,
+    this.errors = const <String>[],
   });
 
   final PaperRow paper;
   final PaperSelection selection;
   final List<PaperCandidate> candidates;
+  /// G5：补题/生成过程中的可见失败（不静默丢弃）。
+  final List<String> errors;
 
   List<PaperSelectedItem> get items => selection.items;
 }
@@ -31,7 +34,7 @@ class PaperGenerationResult {
 /// 当蓝图要求变式题（`sourceRatios['variant'] > 0`），而本地已有变式题不足时，
 /// 对薄弱知识点 / 所选知识点下的原题调用 AI 举一反三生成，经过 AI 服务内部的
 /// 校验（答案完整性、去重、自相矛盾过滤等）后转为题目快照进入候选集。
-/// 生成失败时静默跳过，由后续选题按缺失原因提示，不阻塞原题/种子题组卷。
+/// 生成失败时把原因写入 [failures] 并由页面展示，不静默丢弃；已生成的题仍可入选。
 class PaperVariantFiller {
   PaperVariantFiller({
     required this.db,
@@ -47,21 +50,44 @@ class PaperVariantFiller {
     PaperBlueprint blueprint,
     List<PaperCandidate> existing, {
     bool force = false,
+    int? shortfall,
+    List<String>? failures,
+    void Function(int completed, int total)? onProgress,
   }) async {
     final ratio = blueprint.sourceRatios['variant'] ?? 0;
-    final target = force ? blueprint.totalQuestions : (blueprint.totalQuestions * ratio).ceil();
+    final ratioTarget =
+        force ? blueprint.totalQuestions : (blueprint.totalQuestions * ratio).ceil();
+    final existingVariants = existing.where((c) => c.source == 'variant').length;
+    final shortage = shortfall ??
+        (blueprint.totalQuestions - existing.length).clamp(0, blueprint.totalQuestions);
+    // G5：比例目标与候选缺口取较大值，候选不足时自动补足变式题。
+    final target = ratioTarget > existingVariants + shortage
+        ? ratioTarget
+        : existingVariants + shortage;
     if (target <= 0) return const <PaperCandidate>[];
-    var need = target - existing.where((c) => c.source == 'variant').length;
+    var need = target - existingVariants;
     if (need <= 0) return const <PaperCandidate>[];
+    final totalNeed = need;
     final pointIds = <String>{
-      ...blueprint.weakPointIds,
       ...blueprint.knowledgePointIds,
+      ...existing.map((c) => c.knowledgePointId),
     }.toList();
-    if (pointIds.isEmpty) return const <PaperCandidate>[];
+    pointIds.removeWhere((id) => id == 'pending_classification');
+    if (pointIds.isEmpty) {
+      failures?.add('无法自动补题：没有可用的知识点');
+      return const <PaperCandidate>[];
+    }
+    final ai = aiService;
+    if (ai == null) {
+      failures?.add('无法自动补题：AI 未配置');
+      return const <PaperCandidate>[];
+    }
     final added = <PaperCandidate>[];
     final triedQuestions = <String>{};
-    final ai = aiService;
-    if (ai == null) return const <PaperCandidate>[];
+    final seenPrompts = <String>{
+      for (final c in existing)
+        if (c.prompt.trim().isNotEmpty) c.prompt.trim(),
+    };
     for (final kpId in pointIds) {
       if (need <= 0) break;
       final links = await (db.select(db.questionKnowledgePoints)
@@ -81,12 +107,13 @@ class PaperVariantFiller {
                   mode: ExerciseGenerationMode.materialRequestion,
                 )
               : await ai.generateExercisesForQuestion(question);
-          var produced = 0;
           for (final exercise in generated) {
             if (need <= 0) break;
             final prompt = exercise.question.trim();
             final answer = exercise.answer.trim();
             if (prompt.isEmpty || answer.isEmpty) continue;
+            // G5：与候选池已有题目去重，避免同一题干重复入选。
+            if (!seenPrompts.add(prompt)) continue;
             final options = _optionsFromExercise(exercise.options);
             final questionType = options.isNotEmpty
                 ? 'choice'
@@ -116,16 +143,19 @@ class PaperVariantFiller {
               prompt: prompt,
               answer: answer,
               snapshot: snapshot,
-              masteryScore: 0.5,
+              masteryScore: -1,
             ));
-            produced++;
             need--;
           }
-          if (produced > 0) break; // 该知识点已生成，换下一个知识点。
-        } catch (_) {
-          // AI 未配置 / 网络失败 / 校验未通过：跳过该题，继续尝试其它题。
+        } catch (e) {
+          // G5：失败可见，继续尝试其它题，不静默吞掉。
+          failures?.add('知识点 $kpId 的题目 ${link.questionId} 举一反三失败：$e');
         }
       }
+      onProgress?.call(totalNeed - need, totalNeed);
+    }
+    if (added.length < totalNeed) {
+      failures?.add('自动补题未完成：还需 $totalNeed 题，实际生成 ${added.length} 题');
     }
     return added;
   }
@@ -175,14 +205,30 @@ class PaperGenerationService {
     required PaperBlueprint blueprint,
     PaperVariantFiller? variantFiller,
     Random? random,
+    void Function(String stage, int completed, int total, String? detail)?
+        onProgress,
   }) async {
+    final errors = <String>[];
+    onProgress?.call('loading', 0, blueprint.totalQuestions, '加载候选题目');
     var pool = await _candidates.loadCandidates(blueprint);
     if (variantFiller != null) {
-      final added = await variantFiller.fill(blueprint, pool);
+      onProgress?.call('filling', 0, blueprint.totalQuestions, '自动补齐缺口题目');
+      final added = await variantFiller.fill(
+        blueprint,
+        pool,
+        failures: errors,
+        onProgress: (done, total) => onProgress
+            ?.call('filling', done, total, '正在自动补题 $done/$total'),
+      );
       if (added.isNotEmpty) pool = <PaperCandidate>[...pool, ...added];
+      if (errors.isNotEmpty) {
+        onProgress?.call('filling', 0, blueprint.totalQuestions, errors.first);
+      }
     }
+    onProgress?.call('selecting', 0, blueprint.totalQuestions, '按掌握度与覆盖选题');
     final selection =
         PaperItemSelector.select(blueprint, pool, now: _clock(), random: random);
+    onProgress?.call('saving', selection.items.length, blueprint.totalQuestions, '保存试卷');
     final paper = await _repository.createPaper(
       blueprint: blueprint,
       items: selection.items,
@@ -194,6 +240,7 @@ class PaperGenerationService {
       paper: paper,
       selection: selection,
       candidates: pool,
+      errors: errors,
     );
   }
 
@@ -203,24 +250,68 @@ class PaperGenerationService {
     required PaperBlueprint blueprint,
     PaperVariantFiller? variantFiller,
     Random? random,
+    void Function(String stage, int completed, int total, String? detail)?
+        onProgress,
   }) async {
+    final errorsA = <String>[];
+    final errorsB = <String>[];
+    final total = blueprint.totalQuestions;
+    onProgress?.call('loading', 0, total, '加载候选题目');
     var pool = await _candidates.loadCandidates(blueprint);
     if (variantFiller != null) {
-      final added = await variantFiller.fill(blueprint, pool);
+      onProgress?.call('filling', 0, total, 'A 卷自动补齐缺口题目');
+      final added = await variantFiller.fill(
+        blueprint,
+        pool,
+        failures: errorsA,
+        onProgress: (done, need) =>
+            onProgress?.call('filling', done, need, 'A 卷自动补题 $done/$need'),
+      );
       if (added.isNotEmpty) pool = <PaperCandidate>[...pool, ...added];
     }
+    onProgress?.call('selecting', 0, total, 'A 卷按掌握度与覆盖选题');
     final selectionA =
         PaperItemSelector.select(blueprint, pool, now: _clock(), random: random);
     final usedIdentity = <String>{
       for (final item in selectionA.items) item.candidate.identity,
     };
+    final usedPrompts = <String>{
+      for (final item in selectionA.items)
+        if (item.candidate.prompt.trim().isNotEmpty)
+          item.candidate.prompt.trim(),
+    };
     final poolB = pool
-        .where((c) => !usedIdentity.contains(c.identity))
+        .where((c) =>
+            !usedIdentity.contains(c.identity) &&
+            !usedPrompts.contains(c.prompt.trim()))
         .toList(growable: false);
+    var effectivePoolB = poolB;
+    if (variantFiller != null && poolB.length < blueprint.totalQuestions) {
+      onProgress?.call('filling', 0, total, 'B 卷自动补齐缺口题目');
+      final addedB = await variantFiller.fill(
+        blueprint,
+        poolB,
+        failures: errorsB,
+        onProgress: (done, need) =>
+            onProgress?.call('filling', done, need, 'B 卷自动补题 $done/$need'),
+      );
+      if (addedB.isNotEmpty) {
+        // G5：B 卷补题后再次剔除与 A 卷题目身份或题干相同的题。
+        effectivePoolB = <PaperCandidate>[
+          ...poolB,
+          ...addedB.where((c) =>
+              !usedIdentity.contains(c.identity) &&
+              !usedPrompts.contains(c.prompt.trim())),
+        ];
+      }
+    }
+    onProgress?.call('selecting', 0, total, 'B 卷按掌握度与覆盖选题');
     final selectionB =
-        PaperItemSelector.select(blueprint, poolB, now: _clock(), random: random);
+        PaperItemSelector.select(blueprint, effectivePoolB,
+            now: _clock(), random: random);
     final blueprintA = _withTitle(blueprint, '${blueprint.title}（A 卷）');
     final blueprintB = _withTitle(blueprint, '${blueprint.title}（B 卷）');
+    onProgress?.call('saving', 0, total, '保存 A/B 卷');
     final paperA = await _repository.createPaper(
       blueprint: blueprintA,
       items: selectionA.items,
@@ -240,11 +331,13 @@ class PaperGenerationService {
         paper: paperA,
         selection: selectionA,
         candidates: pool,
+        errors: errorsA,
       ),
       PaperGenerationResult(
         paper: paperB,
         selection: selectionB,
-        candidates: poolB,
+        candidates: effectivePoolB,
+        errors: errorsB,
       ),
     ];
   }

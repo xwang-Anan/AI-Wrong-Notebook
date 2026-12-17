@@ -33,3 +33,4 @@ android/key.properties
 
 # 本地构建产物
 dist/
+evidence/apk/

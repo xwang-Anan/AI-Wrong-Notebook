@@ -197,6 +197,9 @@ class MaterialService {
           recognitionStatus: const Value('pending'),
         ),
       );
+      // 手动校对保存的是整份材料正文；重拍该页后正文已与实际页面不一致，
+      // 清除手动覆盖并由剩余页面的 OCR 重新汇总，避免保留已失效的正文。
+      await _clearManualOverride(page.materialId);
       await _refreshMaterialOcr(page.materialId);
     });
   }
@@ -215,6 +218,12 @@ class MaterialService {
   }
 
   static const _manualOcrKeyPrefix = 'material_manual_ocr:';
+
+  Future<void> _clearManualOverride(String materialId) async {
+    await (db.delete(db.settingsEntries)
+          ..where((t) => t.key.equals('$_manualOcrKeyPrefix$materialId')))
+        .go();
+  }
 
   Future<String?> _manualOverride(String materialId) async {
     final key = '$_manualOcrKeyPrefix$materialId';
@@ -247,12 +256,10 @@ class MaterialService {
     } else if (combined.isNotEmpty) {
       text = combined;
       status = anyPending || anyFailed ? 'partial' : 'done';
-    } else if (material.ocrText.trim().isNotEmpty) {
+    } else if (pages.isEmpty && material.ocrText.trim().isNotEmpty) {
       // 兼容既有仅保存材料级 OCR 文本、页面尚无文本的数据。
       text = material.ocrText.trim();
-      status = (pages.isEmpty || anyPending || anyFailed) && pages.isNotEmpty
-          ? 'partial'
-          : 'done';
+      status = 'done';
     } else {
       text = '';
       status = 'pending';
@@ -330,6 +337,23 @@ class MaterialService {
     if (page == null) return;
     await db.transaction(() async {
       await (db.delete(db.materialPages)..where((t) => t.id.equals(pageId))).go();
+      // 手动校对正文覆盖整份材料；删页后旧正文可能包含已删除页内容，
+      // 必须丢弃旧覆盖再按剩余页重建，避免“材料手写正文”与页面脱节。
+      await _clearManualOverride(page.materialId);
+      final remaining = await pagesOf(page.materialId);
+      if (remaining.isEmpty) {
+        // 删到 0 页时不能继续显示 done 和旧正文，清空材料文本并置为待识别。
+        await (db.update(db.stimulusMaterials)
+              ..where((t) => t.id.equals(page.materialId)))
+            .write(
+          StimulusMaterialsCompanion(
+            ocrText: const Value(''),
+            ocrStatus: const Value('pending'),
+            updatedAt: Value(_clock()),
+          ),
+        );
+        return;
+      }
       await _refreshMaterialOcr(page.materialId);
     });
   }

@@ -1,11 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/design_tokens.dart';
 import '../../../core/diagnostics/ai_timing.dart';
+import '../../../data/services/seed_importer.dart';
 
 /// 「关于与数据来源」：种子数据版本/来源/许可、基座项目与参考项目许可证说明。
 class AboutScreen extends ConsumerStatefulWidget {
@@ -39,6 +41,18 @@ class AboutScreen extends ConsumerStatefulWidget {
 
 class _AboutScreenState extends ConsumerState<AboutScreen> {
   bool _repairing = false;
+  bool _upgrading = false;
+  bool _checkingUpgrade = false;
+  SeedUpgradePlan? _upgradePlan;
+  final Set<String> _selectedUpgradeKeys = <String>{};
+
+  Future<void> _copyTiming() async {
+    await Clipboard.setData(ClipboardData(text: AiTiming.exportText()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已复制 ${AiTiming.recent.length} 行耗时记录')),
+    );
+  }
 
   Future<void> _repair() async {
     if (_repairing) return;
@@ -63,6 +77,76 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
       );
     } finally {
       if (mounted) setState(() => _repairing = false);
+    }
+  }
+
+  Future<void> _checkUpgrade() async {
+    if (_checkingUpgrade) return;
+    setState(() => _checkingUpgrade = true);
+    try {
+      final plan = await ref.read(seedImporterProvider).upgradeDiff();
+      if (!mounted) return;
+      setState(() {
+        _upgradePlan = plan;
+        _selectedUpgradeKeys
+          ..clear()
+          ..addAll(plan?.items.map((i) => i.key) ?? const <String>[]);
+      });
+      if (plan == null || plan.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('当前已是最新种子数据版本，无升级差异')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('检查种子升级失败：$e')),
+      );
+    } finally {
+      if (mounted) setState(() => _checkingUpgrade = false);
+    }
+  }
+
+  Future<void> _applyUpgrade({required bool all}) async {
+    if (_upgrading) return;
+    final plan = _upgradePlan;
+    if (plan == null) return;
+    final keys = all
+        ? plan.items.map((i) => i.key).toSet()
+        : Set<String>.from(_selectedUpgradeKeys);
+    if (keys.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请先勾选要采纳的升级项')),
+      );
+      return;
+    }
+    setState(() => _upgrading = true);
+    try {
+      final result = await ref
+          .read(seedImporterProvider)
+          .applyUpgrade(selectedKeys: keys);
+      ref.invalidate(seedStatusProvider);
+      ref.invalidate(seedLicenseInfoProvider);
+      ref.invalidate(subjectsProvider);
+      if (!mounted) return;
+      setState(() {
+        _upgradePlan = null;
+        _selectedUpgradeKeys.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.imported
+              ? '已采纳 ${keys.length} 项种子升级（${result.version}）'
+              : '没有可采纳的升级项'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('采纳种子升级失败：$e')),
+      );
+    } finally {
+      if (mounted) setState(() => _upgrading = false);
     }
   }
 
@@ -195,6 +279,100 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
+                  if (status != null && status.upgradeAvailable)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '· 有可用升级：${status.importedVersion ?? '无'} → ${status.version ?? '未知'}，请检查差异后采纳',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('seed-upgrade-check-button'),
+                    onPressed: _checkingUpgrade || _upgrading ? null : _checkUpgrade,
+                    icon: const Icon(CupertinoIcons.arrow_up_circle, size: 18),
+                    label: Text(
+                      _checkingUpgrade ? '正在检查升级…' : '检查种子升级（仅提示差异）',
+                      style: const TextStyle(fontSize: AppFontSizes.label),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      alignment: Alignment.centerLeft,
+                    ),
+                  ),
+                  if (_upgradePlan != null)
+                    Container(
+                      margin: const EdgeInsets.only(top: 8, bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: colorScheme.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            '种子升级差异：${_upgradePlan!.fromVersion ?? '无'} → ${_upgradePlan!.toVersion}（共 ${_upgradePlan!.items.length} 项）',
+                            style: theme.textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '采纳前旧版本继续可用；未勾选的项保持现状，可下次继续采纳。',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          if (_upgradePlan!.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Text('内容无差异'),
+                            )
+                          else
+                            for (final item in _upgradePlan!.items)
+                              CheckboxListTile(
+                                key: Key('seed-upgrade-item-${item.key}'),
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity: ListTileControlAffinity.leading,
+                                value: _selectedUpgradeKeys.contains(item.key),
+                                onChanged: _upgrading
+                                    ? null
+                                    : (checked) {
+                                        setState(() {
+                                          if (checked == true) {
+                                            _selectedUpgradeKeys.add(item.key);
+                                          } else {
+                                            _selectedUpgradeKeys.remove(item.key);
+                                          }
+                                        });
+                                      },
+                                title: Text(item.title),
+                                subtitle: Text(item.detail),
+                              ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              OutlinedButton(
+                                key: const Key('seed-upgrade-apply-selected'),
+                                onPressed: _upgrading || _selectedUpgradeKeys.isEmpty
+                                    ? null
+                                    : () => _applyUpgrade(all: false),
+                                child: Text('采纳选中（${_selectedUpgradeKeys.length}）'),
+                              ),
+                              FilledButton(
+                                key: const Key('seed-upgrade-apply-all'),
+                                onPressed: _upgrading
+                                    ? null
+                                    : () => _applyUpgrade(all: true),
+                                child: Text(_upgrading ? '正在采纳…' : '整批采纳'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     key: const Key('seed-repair-button'),
@@ -267,7 +445,9 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                         ),
                       ),
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
                     children: <Widget>[
                       OutlinedButton.icon(
                         key: const Key('ai-timing-refresh'),
@@ -290,8 +470,26 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                         label: const Text('清空',
                             style: TextStyle(fontSize: AppFontSizes.label)),
                       ),
+                      OutlinedButton.icon(
+                        key: const Key('ai-timing-copy-all'),
+                        onPressed: AiTiming.recent.isEmpty
+                            ? null
+                            : () => _copyTiming(),
+                        icon: const Icon(CupertinoIcons.doc_on_doc, size: 18),
+                        label: const Text('复制全部',
+                            style: TextStyle(fontSize: AppFontSizes.label)),
+                      ),
                     ],
                   ),
+                  if (AiTiming.recent.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        '共 ${AiTiming.recent.length} 行（最多保留 300 行）；'
+                        '“复制全部”后粘贴保存即可提交真机耗时证据。',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
                 ]),
               ],
             ),

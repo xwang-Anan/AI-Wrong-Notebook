@@ -1,4 +1,5 @@
 import 'subject.dart';
+import 'wrong_word_record.dart';
 
 enum AnalysisConsistencyStatus {
   unchecked,
@@ -126,6 +127,7 @@ class AnalysisResult {
     this.consistencyStatus = AnalysisConsistencyStatus.unchecked,
     this.consistencyNote = '',
     this.wasVerifierUsed = false,
+    this.wrongWords = const <WrongWordRecord>[],
   });
 
   factory AnalysisResult.fromJson(Map<String, dynamic> json) {
@@ -156,6 +158,7 @@ class AnalysisResult {
       ),
       consistencyNote: json['consistencyNote'] as String? ?? '',
       wasVerifierUsed: json['wasVerifierUsed'] as bool? ?? false,
+      wrongWords: WrongWordRecord.listFromJson(json['wrongWords']),
     );
   }
 
@@ -249,6 +252,7 @@ class AnalysisResult {
       'consistencyStatus': consistencyStatus.name,
       'consistencyNote': consistencyNote,
       'wasVerifierUsed': wasVerifierUsed,
+      'wrongWords': wrongWords.map((e) => e.toJson()).toList(),
     };
   }
 
@@ -266,6 +270,7 @@ class AnalysisResult {
   final AnalysisConsistencyStatus consistencyStatus;
   final String consistencyNote;
   final bool wasVerifierUsed;
+  final List<WrongWordRecord> wrongWords;
 
   AnalysisResult copyWith({
     Subject? subject,
@@ -282,6 +287,7 @@ class AnalysisResult {
     AnalysisConsistencyStatus? consistencyStatus,
     String? consistencyNote,
     bool? wasVerifierUsed,
+    List<WrongWordRecord>? wrongWords,
   }) {
     return AnalysisResult(
       subject: subject ?? this.subject,
@@ -301,6 +307,7 @@ class AnalysisResult {
       consistencyStatus: consistencyStatus ?? this.consistencyStatus,
       consistencyNote: consistencyNote ?? this.consistencyNote,
       wasVerifierUsed: wasVerifierUsed ?? this.wasVerifierUsed,
+      wrongWords: wrongWords ?? this.wrongWords,
     );
   }
 }

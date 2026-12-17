@@ -241,13 +241,18 @@ class _QuestionSaveConfirmationScreenState
                   final messenger = ScaffoldMessenger.of(context);
                   final router = GoRouter.of(context);
                   await ref.read(questionRepositoryProvider).saveDraft(updated);
-                  final imagePostProcessor =
-                      ref.read(questionImagePostProcessorProvider);
-                  unawaited(() async {
-                    try {
-                      await imagePostProcessor.processQuestion(updated.id);
-                    } catch (_) {}
-                  }());
+                  try {
+                    await ref
+                        .read(wrongWordsServiceProvider)
+                        .saveForQuestion(updated);
+                  } catch (error) {
+                    // 题目与分析结果已保存；错字记录失败可见，再次保存可重试。
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('错字记录保存失败：$error')),
+                      );
+                    }
+                  }
                   try {
                     await ref
                         .read(scanTaskLifecycleServiceProvider)

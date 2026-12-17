@@ -6,15 +6,19 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_snapshot.dart';
-import 'package:smart_wrong_notebook/src/domain/services/seed_answer_judge.dart';
+
+/// G4：未关联知识点 / 兜底点错题使用的显式占位范围。
+class PaperPendingScope {
+  static const String id = 'pending_classification';
+  static const String name = '待整理/通用兜底';
+}
 
 /// 7.8：按蓝图范围从本地数据库构建组卷候选集。
 ///
 /// 候选来源（与任务清单一致）：
 /// - `original`：用户录入的原题（question_records + question_knowledge_points）；
 /// - `variant`：举一反三生成的变式题（generated_exercises）；
-/// - `seed`：内置知识点种子题（seed_questions）；
-/// - `diagnostic`：知识点诊断题（knowledge_points.diagnostic_question_json）。
+/// 不再使用种子题/诊断题（G3）。
 ///
 /// 每道候选都携带一份可离线保存的题目快照，并附带最近作答 / 组卷使用 /
 /// 掌握度 / 复习计划等统计，供 [PaperItemSelector] 计算选题优先级。
@@ -25,10 +29,15 @@ class PaperCandidateService {
 
   Future<List<PaperCandidate>> loadCandidates(PaperBlueprint blueprint) async {
     final scopePoints = await _loadScopePoints(blueprint);
-    if (scopePoints.isEmpty) return const <PaperCandidate>[];
     final pointIds = scopePoints.map((p) => p.id).toSet();
     final pointName = {for (final p in scopePoints) p.id: p.name};
     final pointUnit = {for (final p in scopePoints) p.id: p.unitId};
+    final pendingQuestionIds = blueprint.includePending
+        ? await _loadPendingQuestionIds(blueprint)
+        : const <String>{};
+    if (scopePoints.isEmpty && pendingQuestionIds.isEmpty) {
+      return const <PaperCandidate>[];
+    }
 
     // ---- 掌握度 / 复习计划 ----
     final masteryRows = await (db.select(db.knowledgeMastery)
@@ -59,6 +68,9 @@ class PaperCandidateService {
       }
     }
     var questionIds = linkByQuestion.keys.toList();
+    for (final id in pendingQuestionIds) {
+      if (!questionIds.contains(id)) questionIds.add(id);
+    }
 
     // ---- 变式题（generated_exercises） ----
     final exerciseClauses = <Expression<bool>>[];
@@ -74,12 +86,6 @@ class PaperCandidateService {
     }
     final exercises = await exerciseQuery.get();
     final exerciseIds = exercises.map((e) => e.id).toList();
-
-    // ---- 种子题 ----
-    final seeds = await (db.select(db.seedQuestions)
-          ..where((t) => t.topicId.isIn(pointIds) & t.isActive.equals(true)))
-        .get();
-    final seedIds = seeds.map((s) => s.id).toList();
 
     // ---- 原题记录 ----
     final directQuestions = questionIds.isEmpty
@@ -115,6 +121,9 @@ class PaperCandidateService {
       if (link != null && pointIds.contains(link.knowledgePointId)) {
         materialKp.putIfAbsent(mid, () => link.knowledgePointId);
       }
+      if (pendingQuestionIds.contains(q.id)) {
+        materialKp[mid] = PaperPendingScope.id;
+      }
     }
     final materialIds = <String>{...initialMaterialIds};
     final materials = await _loadMaterialSnapshots(materialIds);
@@ -122,18 +131,13 @@ class PaperCandidateService {
     // ---- 最近作答 / 组卷使用统计 ----
     final attempts = await _loadAttempts(
       questionIds: questionIds,
-      seedIds: seedIds,
       exerciseIds: exerciseIds,
     );
     final attemptsByQuestion = <String, List<AttemptRow>>{};
-    final attemptsBySeed = <String, List<AttemptRow>>{};
     final attemptsByExercise = <String, List<AttemptRow>>{};
     for (final a in attempts) {
       if (a.questionId != null) {
         attemptsByQuestion.putIfAbsent(a.questionId!, () => []).add(a);
-      }
-      if (a.seedQuestionId != null) {
-        attemptsBySeed.putIfAbsent(a.seedQuestionId!, () => []).add(a);
       }
       if (a.exerciseId != null) {
         attemptsByExercise.putIfAbsent(a.exerciseId!, () => []).add(a);
@@ -141,19 +145,13 @@ class PaperCandidateService {
     }
     final paperItems = await _loadPaperItems(
       questionIds: questionIds,
-      seedIds: seedIds,
       pointIds: pointIds,
     );
     final papersByQuestion = <String, int>{};
-    final papersBySeed = <String, int>{};
     for (final item in paperItems) {
       if (item.questionId != null) {
         papersByQuestion[item.questionId!] =
             (papersByQuestion[item.questionId!] ?? 0) + 1;
-      }
-      if (item.seedQuestionId != null) {
-        papersBySeed[item.seedQuestionId!] =
-            (papersBySeed[item.seedQuestionId!] ?? 0) + 1;
       }
     }
 
@@ -167,7 +165,12 @@ class PaperCandidateService {
           ? linked.knowledgePointId
           : null;
       kpId ??= materialKp[mid];
+      if (pendingQuestionIds.contains(question.id) ||
+          kpId == PaperPendingScope.id) {
+        kpId = PaperPendingScope.id;
+      }
       if (kpId == null) continue;
+      final pendingCandidate = kpId == PaperPendingScope.id;
       final analysis = _parseAnalysis(question.aiAnalysisJson);
       final prompt = _originalPrompt(question, analysis);
       if (prompt.isEmpty) continue;
@@ -187,9 +190,12 @@ class PaperCandidateService {
         'questionType': questionType,
         'difficulty': PaperSnapshot.normalizeDifficulty(question.difficulty),
         'knowledgePointId': kpId,
-        'knowledgePointName': pointName[kpId] ?? '',
+        'knowledgePointName': pendingCandidate
+            ? PaperPendingScope.name
+            : pointName[kpId] ?? '',
         'source': 'original',
         'questionId': question.id,
+        if (pendingCandidate) 'pendingClassification': true,
         'imagePath': question.originalImagePath,
         if (mid.isNotEmpty) 'materialId': mid,
         if (material != null) 'material': material,
@@ -207,7 +213,9 @@ class PaperCandidateService {
         attemptCount: stats.count,
         paperUseCount: papersByQuestion[question.id] ?? 0,
         nextReviewAt: schedule?.nextReviewAt,
-        masteryScore: masteryScore[kpId] ?? 0.5,
+        masteryScore: pendingCandidate ? -1 : masteryScore[kpId] ?? -1,
+        wrongCount: stats.wrong,
+        isPending: pendingCandidate,
         unitId: pointUnit[kpId],
         materialId: mid.isEmpty ? null : mid,
         prompt: prompt,
@@ -267,127 +275,12 @@ class PaperCandidateService {
         attemptCount: stats.count,
         paperUseCount: 0,
         nextReviewAt: schedule?.nextReviewAt,
-        masteryScore: masteryScore[kpId] ?? 0.5,
+        masteryScore: masteryScore[kpId] ?? -1,
+        wrongCount: stats.wrong,
         unitId: pointUnit[kpId],
         materialId: isMaterialRequestion ? originMaterialId : null,
         prompt: prompt,
         answer: exercise.answer.trim(),
-        snapshot: snapshot,
-      ));
-    }
-
-    // 3) 种子题
-    for (final seed in seeds) {
-      final kpId = seed.topicId;
-      if (!pointIds.contains(kpId)) continue;
-      final prompt = seed.prompt.trim();
-      if (prompt.isEmpty) continue;
-      final choices = SeedAnswerJudge.decodeChoices(seed.choicesJson);
-      final options = choices
-          .map((c) => <String, String>{'key': c.key, 'text': c.text})
-          .toList();
-      final questionType = _seedQuestionType(seed.type, options.isNotEmpty);
-      final allowAccept = SeedAnswerJudge.decodeAccept(seed.acceptJson);
-      final difficulty = PaperSnapshot.normalizeDifficulty(seed.difficulty);
-      final snapshot = <String, dynamic>{
-        'prompt': prompt,
-        'options': options,
-        'answer': (seed.answer ?? '').trim(),
-        'explanation': seed.explanation.trim(),
-        'questionType': questionType,
-        'difficulty': difficulty,
-        'knowledgePointId': kpId,
-        'knowledgePointName': pointName[kpId] ?? '',
-        'source': 'seed',
-        'seedQuestionId': seed.id,
-        'accept': allowAccept,
-        'unordered': seed.unordered,
-        'verify': seed.verify,
-        'percent': seed.percent,
-      };
-      final stats = _attemptStats(attemptsBySeed[seed.id]);
-      final schedule = scheduleByPoint[kpId];
-      out.add(PaperCandidate(
-        source: 'seed',
-        seedQuestionId: seed.id,
-        knowledgePointId: kpId,
-        difficulty: difficulty,
-        questionType: questionType,
-        lastAttemptAt: stats.lastAt,
-        lastCorrect: stats.lastCorrect,
-        attemptCount: stats.count,
-        paperUseCount: papersBySeed[seed.id] ?? 0,
-        nextReviewAt: schedule?.nextReviewAt,
-        masteryScore: masteryScore[kpId] ?? 0.5,
-        unitId: pointUnit[kpId],
-        prompt: prompt,
-        answer: (seed.answer ?? '').trim(),
-        snapshot: snapshot,
-      ));
-    }
-
-    // 4) 诊断题
-    for (final point in scopePoints) {
-      final raw = point.diagnosticQuestionJson;
-      if (raw == null || raw.trim().isEmpty) continue;
-      Map<String, dynamic> data;
-      try {
-        final decoded = jsonDecode(raw);
-        if (decoded is! Map) continue;
-        data = Map<String, dynamic>.from(decoded);
-      } catch (_) {
-        continue;
-      }
-      final prompt = ((data['question'] ?? data['prompt'] ?? '') as Object?)
-          .toString()
-          .trim();
-      final answer = ((data['answer'] ?? '') as Object?).toString().trim();
-      if (prompt.isEmpty) continue;
-      final rawOptions = data['choices'] ?? data['options'];
-      final options = <Map<String, String>>[];
-      if (rawOptions is List) {
-        for (var i = 0; i < rawOptions.length; i++) {
-          final item = rawOptions[i];
-          if (item is Map) {
-            options.add(<String, String>{
-              'key': (item['key'] ?? String.fromCharCode(65 + i)).toString(),
-              'text': (item['text'] ?? '').toString(),
-            });
-          } else if (item != null) {
-            options.add(<String, String>{
-              'key': String.fromCharCode(65 + i),
-              'text': item.toString(),
-            });
-          }
-        }
-      }
-      final questionType = options.isNotEmpty ? 'choice' : 'fill';
-      final snapshot = <String, dynamic>{
-        'prompt': prompt,
-        'options': options,
-        'answer': answer,
-        'explanation': (data['explanation'] ?? '').toString(),
-        'questionType': questionType,
-        'difficulty': 'basic',
-        'knowledgePointId': point.id,
-        'knowledgePointName': point.name,
-        'source': 'diagnostic',
-      };
-      final schedule = scheduleByPoint[point.id];
-      out.add(PaperCandidate(
-        source: 'diagnostic',
-        knowledgePointId: point.id,
-        difficulty: 'basic',
-        questionType: questionType,
-        lastAttemptAt: null,
-        lastCorrect: null,
-        attemptCount: 0,
-        paperUseCount: 0,
-        nextReviewAt: schedule?.nextReviewAt,
-        masteryScore: masteryScore[point.id] ?? 0.5,
-        unitId: point.unitId,
-        prompt: prompt,
-        answer: answer,
         snapshot: snapshot,
       ));
     }
@@ -435,15 +328,13 @@ class PaperCandidateService {
 
   Future<List<KnowledgePointRow>> _loadScopePoints(
       PaperBlueprint blueprint) async {
-    final scopeIds = <String>{
-      ...blueprint.knowledgePointIds,
-      ...blueprint.weakPointIds,
-    };
+    final scopeIds = blueprint.knowledgePointIds.toSet();
+    final hiddenIds = await _hiddenPointIds();
     final query = db.select(db.knowledgePoints);
-    if (scopeIds.isNotEmpty) {
-      query.where((t) => t.id.isIn(scopeIds));
-    } else {
+    if (blueprint.scopeMode == 'manual') {
+      if (scopeIds.isEmpty) return const <KnowledgePointRow>[];
       query.where((t) => t.subjectId.equals(blueprint.subjectId));
+      query.where((t) => t.id.isIn(scopeIds));
       final grade = blueprint.grade;
       if (grade != null) {
         query.where((t) => t.grade.equals(grade));
@@ -452,21 +343,117 @@ class PaperCandidateService {
       if (semester != null && semester.trim().isNotEmpty) {
         query.where((t) => t.semester.equals(semester));
       }
+      final points = await query.get();
+      return points
+          .where((p) => p.isActive && !hiddenIds.contains(p.id))
+          .toList();
     }
-    return query.get();
+    if (scopeIds.isNotEmpty) {
+      query.where((t) => t.id.isIn(scopeIds));
+      final points = await query.get();
+      return points
+          .where((p) => p.isActive && !hiddenIds.contains(p.id))
+          .toList();
+    }
+    // 默认/全部错题点：只从本科目已有错题涉及的知识点取范围。
+    final questions = await (db.select(db.questionRecords)
+          ..where((t) =>
+              t.subjectId.equals(blueprint.subjectId) & t.deletedAt.isNull()))
+        .get();
+    if (questions.isEmpty) return const <KnowledgePointRow>[];
+    final qids = questions.map((q) => q.id).toList();
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.isIn(qids)))
+        .get();
+    final linkedPointIds = links.map((l) => l.knowledgePointId).toSet();
+    if (linkedPointIds.isEmpty) return const <KnowledgePointRow>[];
+    final points = await (db.select(db.knowledgePoints)
+          ..where((t) =>
+              t.id.isIn(linkedPointIds) &
+              t.subjectId.equals(blueprint.subjectId)))
+        .get();
+    // 兜底点不属于“已有错题涉及知识点”，需通过 includePending 显式选择。
+    final normalPoints = points
+        .where((p) =>
+            p.isActive &&
+            !hiddenIds.contains(p.id) &&
+            p.type != 'fallback' &&
+            p.source != 'fallback')
+        .toList();
+    if (blueprint.scopeMode == 'allWrong') return normalPoints;
+    final pointIds = normalPoints.map((p) => p.id).toList();
+    if (pointIds.isEmpty) return const <KnowledgePointRow>[];
+    final mastery = await (db.select(db.knowledgeMastery)
+          ..where((t) => t.knowledgePointId.isIn(pointIds)))
+        .get();
+    final scores = {for (final m in mastery) m.knowledgePointId: m.score};
+    // G6：未掌握只由真实掌握度判定；无作答记录不参与判断，更不能按 0 默认。
+    return normalPoints
+        .where((p) {
+          final score = scores[p.id];
+          return score != null && score < 0.6;
+        })
+        .toList();
+  }
+
+  Future<Set<String>> _loadPendingQuestionIds(PaperBlueprint blueprint) async {
+    final hiddenIds = await _hiddenPointIds();
+    final questions = await (db.select(db.questionRecords)
+          ..where((t) =>
+              t.subjectId.equals(blueprint.subjectId) & t.deletedAt.isNull()))
+        .get();
+    if (questions.isEmpty) return const <String>{};
+    final qids = questions.map((q) => q.id).toList();
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.isIn(qids)))
+        .get();
+    const roleRank = <String, int>{'primary': 0, 'secondary': 1, 'related': 2};
+    final primary = <String, QuestionKnowledgePointRow>{};
+    for (final link in links) {
+      final existing = primary[link.questionId];
+      if (existing == null || _compareLink(link, existing, roleRank) < 0) {
+        primary[link.questionId] = link;
+      }
+    }
+    final linkedIds = primary.values.map((l) => l.knowledgePointId).toSet();
+    final points = linkedIds.isEmpty
+        ? const <KnowledgePointRow>[]
+        : await (db.select(db.knowledgePoints)
+              ..where((t) => t.id.isIn(linkedIds)))
+            .get();
+    final fallbackIds = points
+        .where((p) =>
+            !p.isActive ||
+            hiddenIds.contains(p.id) ||
+            p.type == 'fallback' ||
+            p.source == 'fallback')
+        .map((p) => p.id)
+        .toSet();
+    final pending = <String>{};
+    for (final q in questions) {
+      final link = primary[q.id];
+      if (link == null || fallbackIds.contains(link.knowledgePointId)) {
+        pending.add(q.id);
+      }
+    }
+    return pending;
+  }
+
+  /// H1：用户隐藏的知识点/合并后失效的知识点不进入候选范围。
+  Future<Set<String>> _hiddenPointIds() async {
+    final rows = await (db.select(db.knowledgePointOverrides)
+          ..where((t) => t.hidden.equals(true)))
+        .get();
+    return <String>{for (final row in rows) row.knowledgePointId};
   }
 
   Future<List<AttemptRow>> _loadAttempts({
     required List<String> questionIds,
-    required List<String> seedIds,
     required List<String> exerciseIds,
   }) async {
     final clauses = <Expression<bool>>[];
     if (questionIds.isNotEmpty) {
       clauses.add(db.attempts.questionId.isIn(questionIds));
-    }
-    if (seedIds.isNotEmpty) {
-      clauses.add(db.attempts.seedQuestionId.isIn(seedIds));
     }
     if (exerciseIds.isNotEmpty) {
       clauses.add(db.attempts.exerciseId.isIn(exerciseIds));
@@ -479,15 +466,11 @@ class PaperCandidateService {
 
   Future<List<PaperItemRow>> _loadPaperItems({
     required List<String> questionIds,
-    required List<String> seedIds,
     required Set<String> pointIds,
   }) async {
     final clauses = <Expression<bool>>[];
     if (questionIds.isNotEmpty) {
       clauses.add(db.paperItems.questionId.isIn(questionIds));
-    }
-    if (seedIds.isNotEmpty) {
-      clauses.add(db.paperItems.seedQuestionId.isIn(seedIds));
     }
     if (pointIds.isNotEmpty) {
       clauses.add(db.paperItems.knowledgePointId.isIn(pointIds));
@@ -499,14 +482,19 @@ class PaperCandidateService {
     return query.get();
   }
 
-  ({DateTime? lastAt, bool? lastCorrect, int count}) _attemptStats(
+  ({DateTime? lastAt, bool? lastCorrect, int count, int wrong}) _attemptStats(
       List<AttemptRow>? rows) {
     if (rows == null || rows.isEmpty) {
-      return (lastAt: null, lastCorrect: null, count: 0);
+      return (lastAt: null, lastCorrect: null, count: 0, wrong: 0);
     }
     final sorted = [...rows]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     final last = sorted.last;
-    return (lastAt: last.createdAt, lastCorrect: last.isCorrect, count: rows.length);
+    return (
+      lastAt: last.createdAt,
+      lastCorrect: last.isCorrect,
+      count: rows.length,
+      wrong: rows.where((r) => r.isCorrect == false).length,
+    );
   }
 
   int _compareLink(QuestionKnowledgePointRow a, QuestionKnowledgePointRow b,
@@ -567,16 +555,6 @@ class PaperCandidateService {
       return 'solution';
     }
     return null;
-  }
-
-  String _seedQuestionType(String type, bool hasOptions) {
-    final normalized = _normalizeQuestionType(type);
-    if (normalized != null) return normalized;
-    if (hasOptions) return 'choice';
-    if (type == 'short' || type == 'self') {
-      return type == 'self' ? 'solution' : 'fill';
-    }
-    return 'fill';
   }
 
   String _guessQuestionType(String prompt, String answer) {

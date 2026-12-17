@@ -24,9 +24,12 @@ class PaperBlueprint {
       'challenge': 0.2,
     },
     this.sourceRatios = const <String, double>{},
-    this.weakPointQuota = const <String, int>{},
-    this.weakPointIds = const <String>[],
     this.maxPerKnowledgePoint = 5,
+    this.scopeMode = 'unmastered',
+    this.includePending = false,
+    this.randomSeed,
+    this.originalMinRatio = 0.5,
+    this.questionTypeRatios = const <String, double>{},
   });
 
   final String title;
@@ -42,10 +45,22 @@ class PaperBlueprint {
   final Map<String, double> difficultyRatios;
   final Map<String, double> sourceRatios;
 
-  /// 每个薄弱知识点的保底题量（按知识点 ID）。
-  final Map<String, int> weakPointQuota;
-  final List<String> weakPointIds;
   final int maxPerKnowledgePoint;
+
+  /// G4：unmastered（默认）/ allWrong / manual。
+  final String scopeMode;
+
+  /// 显式包含未关联知识点 / 兜底点的错题（展示为“待整理/通用兜底”）。
+  final bool includePending;
+
+  /// G6：固定随机种子，写入蓝图后可复现同一份试卷。
+  final int? randomSeed;
+
+  /// G5：原题保底比例（0..1），候选不足时由 AI 自动补变式题。
+  final double originalMinRatio;
+
+  /// G6：题型比例（choice/fill/solution，可调；题型标签不可靠时降级说明）。
+  final Map<String, double> questionTypeRatios;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'title': title,
@@ -58,9 +73,12 @@ class PaperBlueprint {
         'durationMin': durationMin,
         'difficultyRatios': difficultyRatios,
         'sourceRatios': sourceRatios,
-        'weakPointQuota': weakPointQuota,
-        'weakPointIds': weakPointIds,
         'maxPerKnowledgePoint': maxPerKnowledgePoint,
+        'scopeMode': scopeMode,
+        'includePending': includePending,
+        'randomSeed': randomSeed,
+        'originalMinRatio': originalMinRatio,
+        'questionTypeRatios': questionTypeRatios,
       };
 
   factory PaperBlueprint.fromJson(Map<String, dynamic> json) {
@@ -80,12 +98,14 @@ class PaperBlueprint {
       sourceRatios: (json['sourceRatios'] as Map<String, dynamic>? ??
               const <String, dynamic>{})
           .map((k, v) => MapEntry(k, (v as num).toDouble())),
-      weakPointQuota: (json['weakPointQuota'] as Map<String, dynamic>? ??
-              const <String, dynamic>{})
-          .map((k, v) => MapEntry(k, v as int)),
-      weakPointIds:
-          (json['weakPointIds'] as List<dynamic>? ?? const []).cast<String>(),
       maxPerKnowledgePoint: json['maxPerKnowledgePoint'] as int? ?? 5,
+      scopeMode: json['scopeMode'] as String? ?? 'unmastered',
+      includePending: json['includePending'] as bool? ?? false,
+      randomSeed: json['randomSeed'] as int?,
+      originalMinRatio: (json['originalMinRatio'] as num?)?.toDouble() ?? 0.5,
+      questionTypeRatios: (json['questionTypeRatios'] as Map<String, dynamic>? ??
+              const <String, dynamic>{})
+          .map((k, v) => MapEntry(k, (v as num).toDouble())),
     );
   }
 }
@@ -105,7 +125,9 @@ class PaperCandidate {
     this.attemptCount = 0,
     this.paperUseCount = 0,
     this.nextReviewAt,
-    this.masteryScore = 0.5,
+    this.masteryScore = -1,
+    this.wrongCount = 0,
+    this.isPending = false,
     this.unitId,
     this.materialId,
     this.prompt = '',
@@ -113,7 +135,7 @@ class PaperCandidate {
     this.snapshot = const <String, dynamic>{},
   });
 
-  /// original / variant / seed / diagnostic。
+  /// original / variant。
   final String source;
   final String? questionId;
   final String? seedQuestionId;
@@ -130,6 +152,10 @@ class PaperCandidate {
   final int paperUseCount;
   final DateTime? nextReviewAt;
   final double masteryScore;
+  /// 真实错题次数（失败作答次数）。
+  final int wrongCount;
+  /// 未关联知识点/兜底点错题，仅当蓝图显式 includePending 时进入候选。
+  final bool isPending;
   final String? unitId;
 
   /// 7.15：阅读材料题所属材料 ID；同一材料的多个小问作为原子题组一起进入/离开试卷。
@@ -157,6 +183,8 @@ class PaperCandidate {
         paperUseCount: paperUseCount,
         nextReviewAt: nextReviewAt,
         masteryScore: masteryScore,
+        wrongCount: wrongCount,
+        isPending: isPending,
         unitId: unitId,
         materialId: materialId,
         prompt: prompt,
@@ -206,11 +234,11 @@ class PaperItemSelector {
     'standard',
     'challenge',
   ];
-  static const List<String> sourceOrder = <String>[
-    'original',
-    'seed',
-    'variant',
-    'diagnostic',
+  static const List<String> sourceOrder = <String>['original', 'variant'];
+  static const List<String> questionTypeOrder = <String>[
+    'choice',
+    'fill',
+    'solution',
   ];
 
   /// 单题优先级打分：越大越优先。
@@ -219,15 +247,17 @@ class PaperItemSelector {
     var score = 0.0;
     // 复习到期
     if (c.nextReviewAt != null && !c.nextReviewAt!.isAfter(at)) score += 30;
-    // 掌握度薄弱
-    if (c.masteryScore < 0.4) {
-      score += 25;
-    } else if (c.masteryScore < 0.65) {
-      score += 15;
-    } else if (c.masteryScore < 0.85) {
-      score += 8;
-    } else {
-      score -= 10;
+    // 掌握度：只用真实掌握度信号；无作答记录不按 0.5 默认打平。
+    if (c.masteryScore >= 0) {
+      if (c.masteryScore < 0.4) {
+        score += 25;
+      } else if (c.masteryScore < 0.65) {
+        score += 15;
+      } else if (c.masteryScore < 0.85) {
+        score += 8;
+      } else {
+        score -= 10;
+      }
     }
     // 最近出错 / 最近刚做过
     if (c.lastCorrect == false) score += 20;
@@ -242,12 +272,15 @@ class PaperItemSelector {
     // 没进过试卷 / 练习次数少优先
     score -= c.paperUseCount * 6;
     score -= c.attemptCount.clamp(0, 10).toDouble();
-    // 薄弱点配额
-    if (blueprint != null) {
-      if (blueprint.weakPointIds.contains(c.knowledgePointId) ||
-          blueprint.weakPointQuota.containsKey(c.knowledgePointId)) {
-        score += 12;
-      }
+    // 错题频次（真实失败次数）。
+    if (c.wrongCount > 0) {
+      score += (c.wrongCount.clamp(0, 5) * 2).toDouble();
+    }
+    // 自动薄弱点：真实掌握度低于 0.6，而非手工勾选或硬配额。
+    if (blueprint != null &&
+        c.masteryScore >= 0 &&
+        c.masteryScore < 0.6) {
+      score += 12;
     }
     return score;
   }
@@ -279,11 +312,15 @@ class PaperItemSelector {
 
   static PaperSelection select(PaperBlueprint blueprint, List<PaperCandidate> candidates, {DateTime? now, Random? random}) {
     final at = now ?? DateTime(2026, 1, 1);
-    final rng = random ?? Random();
+    final rng = random ??
+        (blueprint.randomSeed != null
+            ? Random(blueprint.randomSeed)
+            : Random());
     final scope = blueprint.knowledgePointIds.toSet();
     final seen = <String>{};
     final all = <PaperCandidate>[];
     for (final c in candidates) {
+      if (c.isPending && !blueprint.includePending) continue;
       if (!seen.add(QuestionIdentity.forCandidate(c))) continue;
       all.add(c);
     }
@@ -303,15 +340,21 @@ class PaperItemSelector {
     }
     final scopedUnits = units
         .where((u) =>
-            scope.isEmpty || u.any((c) => scope.contains(c.knowledgePointId)))
+            scope.isEmpty ||
+            u.any((c) =>
+                scope.contains(c.knowledgePointId) ||
+                (c.isPending && blueprint.includePending)))
         .toList();
     final pool = <PaperCandidate>[for (final u in scopedUnits) ...u];
     final difficultyTargets = targetCounts(blueprint.totalQuestions, blueprint.difficultyRatios, difficultyOrder);
     final sourceTargets = targetCounts(blueprint.totalQuestions, blueprint.sourceRatios, sourceOrder);
+    final typeTargets = targetCounts(
+        blueprint.totalQuestions, blueprint.questionTypeRatios, questionTypeOrder);
     final selected = <String>{};
     final perKnowledge = <String, int>{};
     final perDifficulty = <String, int>{for (final d in difficultyOrder) d: 0};
     final perSource = <String, int>{for (final s in sourceOrder) s: 0};
+    final perType = <String, int>{for (final t in questionTypeOrder) t: 0};
     final items = <PaperSelectedItem>[];
 
     double scoreOf(PaperCandidate c) => priority(c, now: at, blueprint: blueprint);
@@ -360,30 +403,46 @@ class PaperItemSelector {
         if (sourceOrder.contains(c.source)) {
           perSource[c.source] = (perSource[c.source] ?? 0) + 1;
         }
-        final unitPoints = blueprint.totalQuestions > 0
-            ? (blueprint.totalScore / blueprint.totalQuestions)
-            : c.defaultScore;
+        if (questionTypeOrder.contains(c.questionType)) {
+          perType[c.questionType] = (perType[c.questionType] ?? 0) + 1;
+        }
+        // G6：题目分值按难度/题型加权，结束后统一归一到蓝图总分。
+        final difficultyWeight = switch (c.difficulty) {
+          'basic' => 1.0,
+          'standard' => 1.2,
+          'challenge' => 1.5,
+          _ => 1.0,
+        };
+        final typeWeight = switch (c.questionType) {
+          'choice' => 1.0,
+          'fill' => 1.1,
+          'solution' => 1.3,
+          _ => 1.0,
+        };
+        final unitPoints = 5.0 * difficultyWeight * typeWeight;
         items.add(PaperSelectedItem(
           candidate: c,
           priorityScore: scoreOf(c),
           reason: reason,
-          points: c.defaultScore > 0 ? (unitPoints > 0 ? unitPoints : c.defaultScore) : unitPoints,
+          points: unitPoints,
         ));
       }
       return true;
     }
 
-    // 1) 薄弱点配额
-    for (final entry in blueprint.weakPointQuota.entries) {
-      final kp = entry.key;
-      final quota = entry.value;
-      if (quota <= 0) continue;
-      while ((perKnowledge[kp] ?? 0) < quota && items.length < blueprint.totalQuestions) {
-        final list = sortedUnits((u) => u.any((c) =>
-            !selected.contains(c.identity) && c.knowledgePointId == kp));
-        if (list.isEmpty) break;
-        if (!tryAdd(list.first, 'weakPointQuota:$kp')) break;
-      }
+    // G5：原题保底比例（可调），不足时由后续 AI 补变式题补齐。
+    final explicitOnlyVariant = blueprint.sourceRatios.isNotEmpty &&
+        (blueprint.sourceRatios['original'] ?? 0) <= 0;
+    final originalTarget = blueprint.totalQuestions <= 0 || explicitOnlyVariant
+        ? 0
+        : (blueprint.totalQuestions * blueprint.originalMinRatio.clamp(0, 1))
+            .ceil();
+    while ((perSource['original'] ?? 0) < originalTarget &&
+        items.length < blueprint.totalQuestions) {
+      final list =
+          sortedUnits((u) => u.any((c) => c.source == 'original'));
+      if (list.isEmpty) break;
+      if (!tryAdd(list.first, 'originalMinRatio')) break;
     }
     // 2/3) 难度分布 + 来源分布：联合满足，避免前一阶段占满题量导致另一维度落空。
     int feasibleNeed(
@@ -442,6 +501,18 @@ class PaperItemSelector {
           continue;
         }
       }
+      // d) 题型比例（仅在蓝图设置了题型比例时生效）。
+      if (blueprint.questionTypeRatios.isNotEmpty) {
+        final typeList = sortedUnits((u) => u.any((c) {
+              if (selected.contains(c.identity)) return false;
+              return (typeTargets[c.questionType] ?? 0) > (perType[c.questionType] ?? 0);
+            }));
+        if (typeList.isNotEmpty &&
+            tryAdd(typeList.first,
+                'questionType:${typeList.first.first.questionType}')) {
+          continue;
+        }
+      }
       // d) 约束已无法全部满足时按优先级补齐（missingReason 会说明缺口）
       final list = sortedUnits((u) => true);
       if (list.isEmpty) break;
@@ -466,7 +537,31 @@ class PaperItemSelector {
           mismatches.add('来源 $s 需 $target 实得 ${perSource[s] ?? 0}');
         }
       }
+      // G6：题型标签不可靠或候选缺失时，明确说明降级后的实际构成。
+      for (final t in questionTypeOrder) {
+        final target = typeTargets[t] ?? 0;
+        if (target > 0 && (perType[t] ?? 0) < target) {
+          mismatches.add('题型 $t 需 $target 实得 ${perType[t] ?? 0}');
+        }
+      }
       if (mismatches.isNotEmpty) missingReason = '未完全满足蓝图：${mismatches.join('；')}';
+    }
+    // 分值按权重归一，使卷面总分等于蓝图标定总分（无题时保持原值）。
+    if (items.isNotEmpty && blueprint.totalScore > 0) {
+      final weightSum = items.fold<double>(0, (sum, item) => sum + item.points);
+      if (weightSum > 0) {
+        final factor = blueprint.totalScore / weightSum;
+        final normalized = <PaperSelectedItem>[
+          for (final item in items)
+            PaperSelectedItem(
+              candidate: item.candidate,
+              priorityScore: item.priorityScore,
+              reason: item.reason,
+              points: double.parse((item.points * factor).toStringAsFixed(2)),
+            ),
+        ];
+        return PaperSelection(items: normalized, missingReason: missingReason);
+      }
     }
     return PaperSelection(items: items, missingReason: missingReason);
   }

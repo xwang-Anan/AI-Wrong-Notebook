@@ -148,6 +148,8 @@ void main() {
         .getSingle();
     expect(attemptRow.result, 'graded');
     expect(attemptRow.isCorrect, isTrue);
+    expect(attemptRow.context, 'self_assess');
+    expect(await db.select(db.knowledgePointSchedules).get(), isEmpty);
 
     final mastery = await (db.select(db.knowledgeMastery)
           ..where((t) => t.knowledgePointId.equals('kp1')))
@@ -197,6 +199,68 @@ void main() {
     expect(solutionRow.isCorrect, isTrue);
     final attempts = await db.select(db.attempts).get();
     expect(attempts.where((a) => a.result == 'pending'), isEmpty);
+  });
+
+  test('D3：AI 判分在事务外执行，判分回调仍可并发访问数据库', () async {
+    var queriedDuringJudge = false;
+    final judging = PaperAttemptService(
+      db,
+      papers: repository,
+      clock: () => now,
+      solutionJudge: ({
+        required String prompt,
+        required String userAnswer,
+        required String correctAnswer,
+        required List<String> options,
+      }) async {
+        final subjects = await db.select(db.subjects).get();
+        queriedDuringJudge = subjects.isNotEmpty;
+        return true;
+      },
+    );
+    final attempt = await judging.startAttempt(paper.id);
+    final solution = itemOf(null, 'q1');
+    final submitted = await judging.submitAttempt(
+      attemptId: attempt.id,
+      answers: <String, String>{solution.id: '我的证明过程'},
+    );
+    expect(queriedDuringJudge, isTrue);
+    expect(submitted.status, 'submitted');
+  });
+
+  test('D3：并发提交保持幂等，只落库一套作答明细与 attempts', () async {
+    final judging = PaperAttemptService(
+      db,
+      papers: repository,
+      clock: () => now,
+      solutionJudge: ({
+        required String prompt,
+        required String userAnswer,
+        required String correctAnswer,
+        required List<String> options,
+      }) async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return true;
+      },
+    );
+    final attempt = await judging.startAttempt(paper.id);
+    final choice = itemOf('s1', null);
+    final numeric = itemOf('s2', null);
+    final solution = itemOf(null, 'q1');
+    final answers = <String, String>{
+      choice.id: 'A',
+      numeric.id: '3',
+      solution.id: '我的证明过程',
+    };
+    final results = await Future.wait([
+      judging.submitAttempt(attemptId: attempt.id, answers: answers),
+      judging.submitAttempt(attemptId: attempt.id, answers: answers),
+    ]);
+    expect(results.every((r) => r.status == 'submitted'), isTrue);
+    final rows = await judging.itemsOf(attempt.id);
+    expect(rows, hasLength(3));
+    final attempts = await db.select(db.attempts).get();
+    expect(attempts.where((a) => a.context == 'paper'), hasLength(3));
   });
 }
 

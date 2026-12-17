@@ -211,6 +211,16 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 Divider(
                     height: 1, indent: 56, color: colorScheme.outlineVariant),
+                _SettingsListItem(
+                  icon: CupertinoIcons.book,
+                  iconColor: const Color(0xFF0EA5E9),
+                  lightIconBg: const Color(0xFFF0F9FF),
+                  title: '错字词统计',
+                  subtitle: '按字词聚合语文错字/错词',
+                  onTap: () => context.go('/settings/wrong-words'),
+                ),
+                Divider(
+                    height: 1, indent: 56, color: colorScheme.outlineVariant),
                 const _ImportReviewToggle(),
                 Divider(
                     height: 1, indent: 56, color: colorScheme.outlineVariant),

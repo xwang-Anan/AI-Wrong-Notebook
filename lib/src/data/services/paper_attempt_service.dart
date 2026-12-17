@@ -154,41 +154,24 @@ class PaperAttemptService {
   }
 
   /// 7.13：提交整卷。answers 为 paperItemId → 用户作答文本。
+  ///
+  /// D3：判分（可能调用 AI）全部在事务外完成，事务内只做幂等状态抢占与落库。
   Future<PaperAttemptRow> submitAttempt({
     required String attemptId,
     required Map<String, String> answers,
     int? durationSeconds,
   }) async {
     final now = _clock();
-    await db.transaction(() async {
-      final attempt = await byId(attemptId);
-      if (attempt == null) throw StateError('试卷作答不存在');
-      if (attempt.status != 'in_progress') return;
-      // 状态条件更新：同一 attempt 只能成功提交一次（并发提交时后到者直接返回）。
-      final claimed = await (db.update(db.paperAttempts)
-            ..where(
-              (t) => t.id.equals(attemptId) & t.status.equals('in_progress'),
-            ))
-          .write(
-        PaperAttemptsCompanion(
-          status: const Value('submitted'),
-          submittedAt: Value(now),
-          durationSeconds: Value(durationSeconds),
-          lastActivityAt: Value(now),
-        ),
-      );
-      if (claimed == 0) return;
-      final items = await _papers.itemsOf(attempt.paperId);
-      for (final item in items) {
-        // 幂等：同一题已写入作答明细则跳过，避免重复写 attempts/掌握度。
-        final existingItem = await (db.select(db.paperAttemptItems)
-              ..where(
-                (t) =>
-                    t.paperAttemptId.equals(attemptId) &
-                    t.paperItemId.equals(item.id),
-              ))
-            .getSingleOrNull();
-        if (existingItem != null) continue;
+    final initial = await byId(attemptId);
+    if (initial == null) throw StateError('试卷作答不存在');
+    if (initial.status != 'in_progress') return initial;
+
+    final items = await _papers.itemsOf(initial.paperId);
+    final existingRows = await itemsOf(attemptId);
+    final existingItemIds = <String>{for (final row in existingRows) row.paperItemId};
+    final grades = <String, _PaperItemGrade>{};
+    for (final item in items) {
+      if (existingItemIds.contains(item.id)) continue;
       final snapshot = PaperSnapshot.decode(item.questionSnapshotJson);
       final userAnswer = (answers[item.id] ?? '').trim();
       final points = item.points ?? 5.0;
@@ -223,6 +206,7 @@ class PaperAttemptService {
               options: options.map((o) => o['text'] ?? '').toList(),
             );
           } catch (_) {
+            // 判分失败保持 pending，由结果页自评补判。
             isCorrect = null;
           }
         }
@@ -230,47 +214,87 @@ class PaperAttemptService {
 
       final score = isCorrect == null ? null : (isCorrect ? points : 0.0);
       final rate = isCorrect == null ? null : (isCorrect ? 1.0 : 0.0);
-      final kpId = item.knowledgePointId;
-      final recorded = await _mastery.recordAttempt(
-        attemptId: '$attemptId:${item.id}',
-        questionId: item.questionId,
-        questionPartId: (snapshot['questionPartId'] ?? snapshot['partId'])
-            ?.toString(),
-        // 7.15：材料题逐小问写 attempts，并记录所属材料，方便材料页回看作答历史。
-        materialId: () {
-          final id = PaperSnapshot.materialId(snapshot);
-          return id.isEmpty ? null : id;
-        }(),
-        seedQuestionId: item.seedQuestionId,
-        exerciseId: snapshot['exerciseId']?.toString(),
-        paperItemId: item.id,
-        context: 'paper',
+      final materialId = PaperSnapshot.materialId(snapshot);
+      grades[item.id] = _PaperItemGrade(
         userAnswer: userAnswer,
-        result: isCorrect == null ? 'pending' : 'graded',
-        score: score,
-        points: points,
-        scoreRate: rate,
         isCorrect: isCorrect,
-        knowledgePoints: kpId == null || kpId.isEmpty
-            ? const <AttemptKnowledgeLink>[]
-            : <AttemptKnowledgeLink>[
-                AttemptKnowledgeLink(knowledgePointId: kpId, role: 'primary'),
-              ],
-        createdAt: now,
-        recomputeMastery: isCorrect != null,
+        score: score,
+        rate: rate,
+        points: points,
+        questionPartId:
+            (snapshot['questionPartId'] ?? snapshot['partId'])?.toString(),
+        materialId: materialId.isEmpty ? null : materialId,
+        exerciseId: snapshot['exerciseId']?.toString(),
       );
+    }
 
-      await db.into(db.paperAttemptItems).insert(
-            PaperAttemptItemsCompanion.insert(
-              id: _uuid.v4(),
-              paperAttemptId: attemptId,
-              paperItemId: item.id,
-              userAnswer: Value(userAnswer),
-              isCorrect: Value(isCorrect),
-              score: Value(score),
-              attemptId: Value(recorded.attemptId),
-            ),
-          );
+    await db.transaction(() async {
+      final attempt = await byId(attemptId);
+      if (attempt == null) throw StateError('试卷作答不存在');
+      if (attempt.status != 'in_progress') return;
+      // 状态条件更新：同一 attempt 只能成功提交一次（并发提交时后到者直接返回）。
+      final claimed = await (db.update(db.paperAttempts)
+            ..where(
+              (t) => t.id.equals(attemptId) & t.status.equals('in_progress'),
+            ))
+          .write(
+        PaperAttemptsCompanion(
+          status: const Value('submitted'),
+          submittedAt: Value(now),
+          durationSeconds: Value(durationSeconds),
+          lastActivityAt: Value(now),
+        ),
+      );
+      if (claimed == 0) return;
+      for (final item in items) {
+        // 幂等：同一题已写入作答明细则跳过，避免重复写 attempts/掌握度。
+        final existingItem = await (db.select(db.paperAttemptItems)
+              ..where(
+                (t) =>
+                    t.paperAttemptId.equals(attemptId) &
+                    t.paperItemId.equals(item.id),
+              ))
+            .getSingleOrNull();
+        if (existingItem != null) continue;
+        final grade = grades[item.id];
+        if (grade == null) continue;
+        final kpId = item.knowledgePointId;
+        final recorded = await _mastery.recordAttempt(
+          attemptId: '$attemptId:${item.id}',
+          questionId: item.questionId,
+          questionPartId: grade.questionPartId,
+          // 7.15：材料题逐小问写 attempts，并记录所属材料，方便材料页回看作答历史。
+          materialId: grade.materialId,
+          seedQuestionId: item.seedQuestionId,
+          exerciseId: grade.exerciseId,
+          paperItemId: item.id,
+          context: 'paper',
+          userAnswer: grade.userAnswer,
+          result: grade.isCorrect == null ? 'pending' : 'graded',
+          score: grade.score,
+          points: grade.points,
+          scoreRate: grade.rate,
+          isCorrect: grade.isCorrect,
+          knowledgePoints: kpId == null || kpId.isEmpty
+              ? const <AttemptKnowledgeLink>[]
+              : <AttemptKnowledgeLink>[
+                  AttemptKnowledgeLink(knowledgePointId: kpId, role: 'primary'),
+                ],
+          createdAt: now,
+          recomputeMastery: grade.isCorrect != null,
+        );
+
+        await db.into(db.paperAttemptItems).insert(
+              PaperAttemptItemsCompanion.insert(
+                id: _uuid.v4(),
+                paperAttemptId: attemptId,
+                paperItemId: item.id,
+                userAnswer: Value(grade.userAnswer),
+                isCorrect: Value(grade.isCorrect),
+                score: Value(grade.score),
+                attemptId: Value(recorded.attemptId),
+              ),
+            );
       }
       await _refreshAttemptTotals(
         attemptId,
@@ -314,6 +338,8 @@ class PaperAttemptService {
       if (attemptRef != null) {
         await (db.update(db.attempts)..where((t) => t.id.equals(attemptRef)))
             .write(AttemptsCompanion(
+          // D2：试卷自评属于 self_assess（权重 0.3），不推进复习计划。
+          context: const Value('self_assess'),
           result: const Value('graded'),
           isCorrect: Value(correct),
           score: Value(score),
@@ -322,7 +348,6 @@ class PaperAttemptService {
         ));
         if (kpId != null && kpId.isNotEmpty) {
           await _mastery.recomputePoint(kpId, now: now);
-          // 6.5：试卷自评属于自评证据（权重 0.3），不推进复习计划。
         }
       }
       final itemRows = await itemsOf(attemptId);
@@ -370,4 +395,26 @@ class PaperAttemptService {
       durationSeconds: Value(durationSeconds),
     ));
   }
+}
+
+class _PaperItemGrade {
+  const _PaperItemGrade({
+    required this.userAnswer,
+    required this.isCorrect,
+    required this.score,
+    required this.rate,
+    required this.points,
+    required this.questionPartId,
+    required this.materialId,
+    required this.exerciseId,
+  });
+
+  final String userAnswer;
+  final bool? isCorrect;
+  final double? score;
+  final double? rate;
+  final double points;
+  final String? questionPartId;
+  final String? materialId;
+  final String? exerciseId;
 }

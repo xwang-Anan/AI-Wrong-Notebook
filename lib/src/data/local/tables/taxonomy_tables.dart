@@ -128,6 +128,9 @@ class KnowledgePrerequisites extends Table {
       text().withDefault(const Constant(''))();
   IntColumn get depth => integer().withDefault(const Constant(1))();
 
+  /// 先修边来源：seed（随种子包维护）或 custom（用户/AI 自动建点建立）。
+  TextColumn get source => text().withDefault(const Constant('seed'))();
+
   @override
   Set<Column> get primaryKey => {knowledgePointId, prerequisiteId};
 }
@@ -334,6 +337,12 @@ class ImportTasks extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  /// D5：同一 clientRequestId 只允许一条导入任务，作为事务幂等之外的数据库兜底。
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {clientRequestId},
+      ];
 }
 
 /// 一次分析的结构化记录（同一题可多版本，可回滚）。
@@ -500,6 +509,58 @@ class PaperAttemptItems extends Table {
   RealColumn get score => real().nullable()();
   TextColumn get errorType => text().nullable()();
   TextColumn get attemptId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// 阶段 F：用户层知识点规范化映射（不覆盖种子原始行，种子升级后仍可增量重建）。
+@DataClassName('KnowledgePointNormalizationRow')
+class KnowledgePointNormalizations extends Table {
+  TextColumn get knowledgePointId => text()();
+  TextColumn get originalName => text()();
+  TextColumn get normalizedName => text()();
+  TextColumn get aliasesJson => text().withDefault(const Constant('[]'))();
+  TextColumn get granularity => text().withDefault(const Constant('topic'))();
+  TextColumn get source => text().withDefault(const Constant('seed'))();
+  TextColumn get updateStatus =>
+      text().withDefault(const Constant('auto'))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {knowledgePointId};
+}
+
+/// 阶段 F：知识点合并操作记录。
+@DataClassName('TaxonomyMergeLogRow')
+class TaxonomyMergeLogs extends Table {
+  TextColumn get id => text()();
+  TextColumn get subjectId => text()();
+  TextColumn get sourcePointId => text()();
+  TextColumn get targetPointId => text()();
+  TextColumn get reason => text().withDefault(const Constant(''))();
+  TextColumn get operatorType =>
+      text().withDefault(const Constant('manual'))();
+  IntColumn get migratedLinkCount => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// 阶段 F：语文错字/错词记录（按题目保存，独立于解析结果 JSON）。
+@TableIndex(name: 'idx_wrong_words_question', columns: {#questionId})
+@TableIndex(name: 'idx_wrong_words_word', columns: {#word})
+@DataClassName('WrongWordRow')
+class WrongWords extends Table {
+  TextColumn get id => text()();
+  TextColumn get questionId => text()();
+  TextColumn get word => text()();
+  TextColumn get errorType => text()();
+  TextColumn get subjectId => text().withDefault(const Constant(''))();
+  IntColumn get grade => integer().withDefault(const Constant(0))();
+  TextColumn get analysisVersion => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};

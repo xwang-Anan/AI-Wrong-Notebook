@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/knowledge_point_governance_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/seed_importer.dart';
 
 SeedBundleData _loadBundled() {
@@ -161,7 +162,7 @@ void main() {
         manifest: _manifestFor('v2', bytesV2,
             subjects: 1, units: 0, topics: 2, dependencies: 0, questions: 0),
         bundleBytes: bytesV2,
-      ));
+      ), adoptUpgrade: true);
       expect(result.imported, isTrue);
 
       final rows = await db.select(db.knowledgePoints).get();
@@ -320,7 +321,7 @@ void main() {
         manifest: _manifestFor('v2', bytesV2,
             subjects: 1, units: 0, topics: 2, dependencies: 1, questions: 0),
         bundleBytes: bytesV2,
-      ));
+      ), adoptUpgrade: true);
       expect(result.imported, isTrue);
 
       // 用户节点保留且仍可用。
@@ -509,6 +510,183 @@ void main() {
       expect(conflictSetting?.value, '1');
       final status = await importer.inspect();
       expect(status.healthy, isTrue);
+    });
+
+    test('G1 升级先提示差异、可逐项采纳，并保留改名/隐藏与自建先修边', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+
+      Map<String, dynamic> bundle(String version, List<Map<String, dynamic>> topics,
+              List<Map<String, dynamic>> deps) =>
+          {
+            'schemaVersion': 1,
+            'subjects': [
+              {'id': 'math', 'name': '数学'}
+            ],
+            'units': const [],
+            'topics': topics,
+            'dependencies': deps,
+            'questions': const [],
+            'aliases': const [],
+          };
+      Map<String, dynamic> topic(String id, String name) => {
+            'id': id,
+            'subjectId': 'math',
+            'name': name,
+            'grade': 7,
+            'semester': '上学期',
+            'domain': '代数',
+          };
+      final v1 = _gzipJson(bundle(
+        'v1',
+        [topic('kpA', 'A名'), topic('kpB', 'B名')],
+        [
+          {'topicId': 'kpB', 'prerequisiteId': 'kpA', 'strength': 'hard'}
+        ],
+      ));
+      await SeedImporter(db).importBundle(SeedBundleData(
+        manifest: _manifestFor('v1', v1,
+            subjects: 1, units: 0, topics: 2, dependencies: 1, questions: 0),
+        bundleBytes: v1,
+      ));
+
+      // 用户自建点、自建先修边、改名与隐藏。
+      await db.into(db.knowledgePoints).insert(
+            KnowledgePointsCompanion.insert(
+              id: 'mine',
+              subjectId: 'math',
+              name: '我的先修点',
+              grade: 7,
+              semester: '上学期',
+              source: const Value('custom'),
+              isSeed: const Value(false),
+            ),
+          );
+      await db.into(db.knowledgePrerequisites).insert(
+            KnowledgePrerequisitesCompanion.insert(
+              knowledgePointId: 'kpA',
+              prerequisiteId: 'mine',
+              taxonomyVersion: const Value(''),
+              source: const Value('custom'),
+            ),
+          );
+      final now = DateTime(2026, 1, 1);
+      await db.into(db.knowledgePointOverrides).insert(
+            KnowledgePointOverridesCompanion.insert(
+              knowledgePointId: 'kpA',
+              customName: const Value('我的改名'),
+              hidden: const Value(true),
+              updatedAt: now,
+            ),
+          );
+
+      final v2 = _gzipJson(bundle(
+        'v2',
+        [topic('kpA', 'A新名'), topic('kpB', 'B名'), topic('kpC', 'C名')],
+        [
+          {'topicId': 'kpB', 'prerequisiteId': 'kpA', 'strength': 'hard'}
+        ],
+      ));
+      final v2Data = SeedBundleData(
+        manifest: _manifestFor('v2', v2,
+            subjects: 1, units: 0, topics: 3, dependencies: 1, questions: 0),
+        bundleBytes: v2,
+      );
+      final importer = SeedImporter(db, loader: () async => v2Data);
+
+      // 升级前只是提示差异，不改动现有体系。
+      final plan = await importer.upgradeDiff();
+      expect(plan, isNotNull);
+      expect(plan!.items.any((i) => i.kind == 'topicUpdated' && i.topicId == 'kpA'),
+          isTrue);
+      expect(plan.items.any((i) => i.kind == 'topicAdded' && i.topicId == 'kpC'),
+          isTrue);
+      final beforeA = await (db.select(db.knowledgePoints)
+            ..where((t) => t.id.equals('kpA')))
+          .getSingle();
+      expect(beforeA.name, 'A名');
+
+      // 逐项采纳：只加入 kpC，kpA 尚未改名。
+      final addedKey = plan.items
+          .firstWhere((i) => i.kind == 'topicAdded' && i.topicId == 'kpC')
+          .key;
+      await importer.applyUpgrade(selectedKeys: {addedKey});
+      final addedC = await (db.select(db.knowledgePoints)
+            ..where((t) => t.id.equals('kpC')))
+          .getSingleOrNull();
+      expect(addedC?.isActive, isTrue);
+      final unchangedA = await (db.select(db.knowledgePoints)
+            ..where((t) => t.id.equals('kpA')))
+          .getSingle();
+      expect(unchangedA.name, 'A名');
+
+      // 再整批采纳剩余差异：用户改名/隐藏、自建边都不被覆盖。
+      await importer.applyUpgrade();
+      final a = await (db.select(db.knowledgePoints)
+            ..where((t) => t.id.equals('kpA')))
+          .getSingle();
+      expect(a.name, 'A新名');
+      final override = await (db.select(db.knowledgePointOverrides)
+            ..where((t) => t.knowledgePointId.equals('kpA')))
+          .getSingle();
+      expect(override.customName, '我的改名');
+      expect(override.hidden, isTrue);
+      final edges = await db.select(db.knowledgePrerequisites).get();
+      expect(
+        edges.any((e) =>
+            e.knowledgePointId == 'kpA' &&
+            e.prerequisiteId == 'mine' &&
+            e.source == 'custom'),
+        isTrue,
+      );
+      expect(
+        edges.any((e) =>
+            e.knowledgePointId == 'kpB' &&
+            e.prerequisiteId == 'kpA' &&
+            e.source == 'seed'),
+        isTrue,
+      );
+    });
+
+    test('G2 AI 建议先修点仅落地可信且不成环的 custom 边', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final bytes = _gzipJson(_minimalBundle('v1', ['kp1', 'kp2', 'kp3']));
+      await SeedImporter(db).importBundle(SeedBundleData(
+        manifest: _manifestFor('v1', bytes,
+            subjects: 1, units: 0, topics: 3, dependencies: 0, questions: 0),
+        bundleBytes: bytes,
+      ));
+      final governance = KnowledgePointGovernanceService(
+        db: db,
+        taxonomy: TaxonomyRepository(db),
+      );
+      final added = await governance.addCustomPrerequisites(
+        knowledgePointId: 'kp1',
+        subjectId: 'math',
+        suggestions: [
+          {'id': 'kp3', 'confidence': 0.9, 'reason': '前置知识'},
+          {'id': 'kp2', 'confidence': 0.5, 'reason': '不可信'},
+          {'id': 'kp1', 'confidence': 0.95, 'reason': '自指'},
+        ],
+      );
+      expect(added, 1);
+      var edges = await db.select(db.knowledgePrerequisites).get();
+      expect(edges.single.knowledgePointId, 'kp1');
+      expect(edges.single.prerequisiteId, 'kp3');
+      expect(edges.single.source, 'custom');
+
+      // 反向依赖会成环，必须拒绝。
+      final cycle = await governance.addCustomPrerequisites(
+        knowledgePointId: 'kp3',
+        subjectId: 'math',
+        suggestions: [
+          {'id': 'kp1', 'confidence': 0.99, 'reason': '成环'},
+        ],
+      );
+      expect(cycle, 0);
+      edges = await db.select(db.knowledgePrerequisites).get();
+      expect(edges, hasLength(1));
     });
   });
 

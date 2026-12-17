@@ -593,7 +593,9 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
       if (exercises.length <= existing.length) {
         setState(() => _isGeneratingNextRound = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('暂未生成新的练习题，请稍后重试')),
+          const SnackBar(
+            content: Text('再生成一组失败：AI 未返回可用练习题或全部未通过质量校验'),
+          ),
         );
         return;
       }
@@ -601,7 +603,10 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
       final latest =
           await ref.read(questionRepositoryProvider).getById(question.id);
       final updated = (latest ?? question).copyWith(savedExercises: exercises);
-      await ref.read(questionRepositoryProvider).update(updated);
+      await ref.read(questionRepositoryProvider).saveExercises(
+            question.id,
+            exercises,
+          );
       invalidateQuestionList(ref);
 
       final nextRound = latestExerciseRound(exercises);
@@ -667,7 +672,9 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     return base.asMap().entries.map((entry) {
       final source = entry.value;
       return source.copyWith(
-        id: '$questionId-round-$latestRound-exercise-${entry.key + 1}',
+        id: source.id.trim().isNotEmpty
+            ? source.id.trim()
+            : '$questionId-round-$latestRound-exercise-${entry.key + 1}',
         questionId: questionId,
         order: entry.key,
         isCorrect: null,
@@ -779,7 +786,34 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     });
     // 阶段 6.1：练习题作答写入统一 attempts 事件表。
     final currentQuestion = ref.read(currentQuestionProvider);
+    final practiceContext = ref.read(currentPracticeContextProvider);
     if (currentQuestion != null) {
+      if (practiceContext?.source != PracticeContextSource.analysis) {
+        try {
+          await ref.read(questionRepositoryProvider).saveExercises(
+                currentQuestion.id,
+                exercises,
+              );
+          final merged = <String, GeneratedExercise>{
+            for (final item in currentQuestion.savedExercises) item.id: item,
+            for (final item in exercises) item.id: item,
+          };
+          final mergedExercises = merged.values.toList();
+          // 保存答题状态后同步版本号，避免 provider 更新把当前作答状态重置。
+          _exerciseSourceVersion =
+              _exerciseSourceVersionOf(mergedExercises);
+          ref.read(currentQuestionProvider.notifier).state =
+              currentQuestion.copyWith(
+            savedExercises: mergedExercises,
+          );
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('练习题答题记录保存失败：$e')),
+            );
+          }
+        }
+      }
       try {
         await ref.read(masteryServiceProvider).recordAttemptForQuestion(
               questionId: currentQuestion.id,
@@ -840,7 +874,10 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
           _practiceExercises(updated, practiceContext));
       ref.read(currentQuestionProvider.notifier).state = updated;
     } else {
-      await ref.read(questionRepositoryProvider).update(updated);
+      await ref.read(questionRepositoryProvider).saveExercises(
+            question.id,
+            updatedExercises,
+          );
       invalidateQuestionList(ref);
       _exerciseSourceVersion = _exerciseSourceVersionOf(
           _practiceExercises(updated, practiceContext));
@@ -866,7 +903,10 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
           _practiceExercises(updated, practiceContext));
       ref.read(currentQuestionProvider.notifier).state = updated;
     } else {
-      await ref.read(questionRepositoryProvider).update(updated);
+      await ref.read(questionRepositoryProvider).saveExercises(
+            question.id,
+            updatedExercises,
+          );
       invalidateQuestionList(ref);
       _exerciseSourceVersion = _exerciseSourceVersionOf(
           _practiceExercises(updated, practiceContext));
@@ -900,16 +940,9 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     final splitter = ref.read(questionSplitServiceProvider);
     final session =
         await buildQuestionSplitSession(question, splitter: splitter);
-    final selectedOrder = practiceContext?.candidateOrder;
-    ref.read(currentQuestionSplitSessionProvider.notifier).state =
-        selectedOrder == null
-            ? session
-            : session.copyWith(
-                drafts: session.drafts.map((draft) {
-                  return draft.copyWith(
-                      selected: draft.originalOrder == selectedOrder);
-                }).toList(),
-              );
+    // 拆分保存页默认勾选全部解析成功的题目（包括第 1 题），
+    // 不再只保留进入练习时的单个候选，避免第一题默认不会被保存。
+    ref.read(currentQuestionSplitSessionProvider.notifier).state = session;
 
     if (!mounted) return;
     context.go('/capture/split-confirmation');

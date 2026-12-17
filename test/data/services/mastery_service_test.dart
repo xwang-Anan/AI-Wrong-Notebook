@@ -207,4 +207,22 @@ void main() {
       contains('kp-fraction'),
     );
   });
+
+  test('D2：自评按 0.3 权重计入掌握度且不推进复习计划', () async {
+    await service.recordAttempt(
+      context: 'practice',
+      isCorrect: false,
+      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+    );
+    await service.recordAttempt(
+      context: 'self_assess',
+      isCorrect: true,
+      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+    );
+    final snapshot = await service.masteryFor('kp-fraction');
+    // 0.3 / (1.0 + 0.3) = 0.2307...；若自评按满权重则会变成 0.5。
+    expect(snapshot!.score, closeTo(0.3 / 1.3, 1e-9));
+    expect(await service.scheduleFor('kp-fraction'), isNull);
+    expect(await db.select(db.knowledgePointSchedules).get(), isEmpty);
+  });
 }

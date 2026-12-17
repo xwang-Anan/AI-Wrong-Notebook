@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Variable;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
@@ -46,7 +47,6 @@ class BackupService {
 
   static const String formatName = 'smart_wrong_notebook_backup';
   static const int formatVersion = 1;
-  static const String appVersion = '1.0.0+1';
   static const int defaultMaxUncompressedBytes = 256 * 1024 * 1024;
   static const int maxCompressedBytes = 512 * 1024 * 1024;
 
@@ -77,6 +77,9 @@ class BackupService {
     'paper_attempt_items',
     'subject_overrides',
     'knowledge_point_overrides',
+    'knowledge_point_normalizations',
+    'taxonomy_merge_logs',
+    'wrong_words',
   ];
 
   /// 仅备份用户自建行（is_seed = 0）的种子表。
@@ -86,9 +89,13 @@ class BackupService {
     'knowledge_points',
   ];
 
+  /// 自定义先修关系边：两端任一为自定义知识点（is_seed = 0）时随备份保存。
+  static const String customPrerequisiteTable = 'knowledge_prerequisites';
+
   /// 图片路径列：[表名, 列名]。
   static const List<List<String>> _imageColumns = <List<String>>[
     ['question_records', 'original_image_path'],
+    ['question_records', 'display_image_path'],
     ['question_attachments', 'image_path'],
     ['material_pages', 'image_path'],
   ];
@@ -118,6 +125,7 @@ class BackupService {
   ];
 
   static bool _isExcludedSetting(String key) =>
+      !_allowedSettingKeys.contains(key) &&
       _excludedSettingPrefixes.any(key.startsWith);
 
   static bool _isAllowedSetting(String key) =>
@@ -125,6 +133,34 @@ class BackupService {
       _allowedSettingPrefixes.any(key.startsWith);
 
   static final RegExp _identifier = RegExp(r'^[a-z_][a-z0-9_]*$');
+
+  String? _resolvedAppVersion;
+
+  /// C4：读取真实应用版本；单元测试环境无平台通道时回退读取仓库 pubspec。
+  Future<String> _appVersion() async {
+    final cached = _resolvedAppVersion;
+    if (cached != null) return cached;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final version = info.version.trim();
+      final build = info.buildNumber.trim();
+      if (version.isNotEmpty) {
+        return _resolvedAppVersion =
+            build.isEmpty ? version : '$version+$build';
+      }
+    } catch (_) {}
+    try {
+      final file = File('pubspec.yaml');
+      if (await file.exists()) {
+        for (final line in await file.readAsLines()) {
+          if (line.startsWith('version:')) {
+            return _resolvedAppVersion = line.substring(8).trim();
+          }
+        }
+      }
+    } catch (_) {}
+    return _resolvedAppVersion = 'unknown';
+  }
 
   /// 导出完整备份字节（gzip JSON）。成功返回：[summary] 与压缩后的字节。
   Future<({Uint8List bytes, BackupSummary summary})> exportBackup() async {
@@ -153,7 +189,7 @@ class BackupService {
     final envelope = <String, dynamic>{
       'format': formatName,
       'formatVersion': formatVersion,
-      'appVersion': appVersion,
+      'appVersion': await _appVersion(),
       'exportedAt': exportedAt,
       'checksumAlgorithm': 'sha256',
       'checksum': checksum,
@@ -194,7 +230,23 @@ class BackupService {
           .get()
           .then((rows) => [
                 for (final r in rows) Map<String, dynamic>.from(r.data)
-              ]);
+          ]);
+    }
+    final customPrerequisites = await _db
+        .customSelect(
+          'SELECT * FROM $customPrerequisiteTable '
+          "WHERE source = 'custom' OR knowledge_point_id NOT IN ("
+          'SELECT id FROM knowledge_points WHERE is_seed = 1'
+          ') OR prerequisite_id NOT IN ('
+          'SELECT id FROM knowledge_points WHERE is_seed = 1'
+          ')',
+        )
+        .get()
+        .then((rows) => [
+              for (final r in rows) Map<String, dynamic>.from(r.data)
+            ]);
+    if (customPrerequisites.isNotEmpty) {
+      tables[customPrerequisiteTable] = customPrerequisites;
     }
 
     final settingsRows =
@@ -320,6 +372,7 @@ class BackupService {
     final allowedTables = <String>{
       ...userTables,
       ...customTaxonomyTables,
+      customPrerequisiteTable,
     };
 
     // 先校验表名、字段，再校验其余结构；此时尚未写入任何东西。
@@ -610,6 +663,10 @@ class BackupService {
     check('question_knowledge_points', 'question_id', qIds, 'question_records');
     check('question_knowledge_points', 'knowledge_point_id', kpIds,
         'knowledge_points');
+    check(customPrerequisiteTable, 'knowledge_point_id', kpIds,
+        'knowledge_points');
+    check(customPrerequisiteTable, 'prerequisite_id', kpIds,
+        'knowledge_points');
     check('question_parts', 'question_id', qIds, 'question_records');
     check('question_part_knowledge_points', 'question_part_id', partIds,
         'question_parts');
@@ -650,6 +707,12 @@ class BackupService {
     check('paper_attempt_items', 'paper_item_id', paperItemIds, 'paper_items');
     check('paper_attempt_items', 'attempt_id', attemptIds, 'attempts',
         allowNull: true, allowEmpty: true);
+    check('knowledge_point_normalizations', 'knowledge_point_id', kpIds,
+        'knowledge_points');
+    check('taxonomy_merge_logs', 'subject_id', subjectIds, 'subjects');
+    check('taxonomy_merge_logs', 'source_point_id', kpIds, 'knowledge_points');
+    check('taxonomy_merge_logs', 'target_point_id', kpIds, 'knowledge_points');
+    check('wrong_words', 'question_id', qIds, 'question_records');
   }
 
   /// 校验并恢复备份。整个数据库写入在一个事务中完成；图片先写临时目录，
@@ -690,6 +753,14 @@ class BackupService {
         for (final table in userTables.reversed) {
           await _db.customStatement('DELETE FROM $table');
         }
+        await _db.customStatement(
+          'DELETE FROM $customPrerequisiteTable '
+          "WHERE source = 'custom' OR knowledge_point_id IN ("
+          'SELECT id FROM knowledge_points WHERE is_seed = 0'
+          ') OR prerequisite_id IN ('
+          'SELECT id FROM knowledge_points WHERE is_seed = 0'
+          ')',
+        );
         for (final table in customTaxonomyTables) {
           await _db.customStatement('DELETE FROM $table WHERE is_seed = 0');
         }
@@ -699,6 +770,30 @@ class BackupService {
           final rows = tables[table];
           if (rows == null) continue;
           await _insertRows(table, rows);
+        }
+        final prerequisiteRows = tables[customPrerequisiteTable];
+        if (prerequisiteRows is List) {
+          // 备份中只含自建先修边；恢复时强制 source='custom'，且不覆盖同主键种子边。
+          for (final raw in prerequisiteRows) {
+            if (raw is! Map) {
+              throw const BackupException(
+                  '备份数据行格式不正确：知识先修关系');
+            }
+            final row = Map<String, dynamic>.from(raw);
+            row['source'] = 'custom';
+            final existing = await _db.customSelect(
+              'SELECT source FROM $customPrerequisiteTable '
+              'WHERE knowledge_point_id = ? AND prerequisite_id = ?',
+              variables: [
+                Variable<String>('${row['knowledge_point_id']}'),
+                Variable<String>('${row['prerequisite_id']}'),
+              ],
+            ).getSingleOrNull();
+            if (existing != null && existing.data['source'] == 'seed') {
+              continue;
+            }
+            await _insertRows(customPrerequisiteTable, [row]);
+          }
         }
         for (final table in userTables) {
           final rows = tables[table];

@@ -177,12 +177,41 @@ class QuestionBatchService {
   /// 批量删除（沿用仓库逻辑）。返回真实被删除的题目数。
   Future<int> deleteAll(List<String> ids) async {
     var deleted = 0;
+    final failures = <String>[];
     for (final id in ids) {
-      final existing = await _repository.getById(id);
-      if (existing == null) continue;
-      await _repository.delete(id);
-      deleted++;
+      try {
+        final existing = await _repository.getById(id);
+        if (existing == null) continue;
+        // 每题独立事务（仓库 delete 内），单题失败不影响其余题并汇总可见。
+        await _repository.delete(id);
+        deleted++;
+      } catch (error) {
+        failures.add('$id：$error');
+      }
+    }
+    if (failures.isNotEmpty) {
+      throw QuestionBatchDeleteException(
+        '已删除 $deleted 道，${failures.length} 道删除失败：${failures.join('；')}',
+        deletedCount: deleted,
+        failures: failures,
+      );
     }
     return deleted;
   }
+}
+
+/// C5：批量删除部分失败时同时报告已删除数量和失败题目。
+class QuestionBatchDeleteException implements Exception {
+  QuestionBatchDeleteException(
+    this.message, {
+    required this.deletedCount,
+    this.failures = const <String>[],
+  });
+
+  final String message;
+  final int deletedCount;
+  final List<String> failures;
+
+  @override
+  String toString() => 'QuestionBatchDeleteException: $message';
 }

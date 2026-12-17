@@ -85,7 +85,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -166,7 +166,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -262,7 +262,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -345,7 +345,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -425,7 +425,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -483,7 +483,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -537,7 +537,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -596,7 +596,7 @@ void main() {
     final requests = <String>[];
     final handler = server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
-      requests.add(body);
+      if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
       request.response.write(r'''
 {
@@ -649,14 +649,18 @@ void main() {
   });
 
   test(
-      'service falls back to existing chemistry text when image analysis returns 524',
+      'service reports visible error without hidden text fallback when image analysis returns 524',
       () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var requestCount = 0;
     final requests = <String>[];
     final handler = server.listen((request) async {
-      requestCount++;
       final body = await utf8.decoder.bind(request).join();
+      if (request.method == 'HEAD') {
+        await request.response.close();
+        return;
+      }
+      requestCount++;
       requests.add(body);
       request.response.headers.contentType = ContentType.json;
       if (requestCount == 1) {
@@ -696,18 +700,17 @@ void main() {
     await imageFile.writeAsBytes(<int>[0xff, 0xd8, 0xff, 0xd9]);
 
     try {
-      final analysis = await service.analyzeExtractedQuestion(
-        correctedText: '某治疗胃溃疡的药物中间体 N，可通过图示合成路线制得。请回答 A 到 B 的反应类型。',
-        subjectName: 'chemistry',
-        imagePath: imageFile.path,
+      await expectLater(
+        service.analyzeExtractedQuestion(
+          correctedText: '某治疗胃溃疡的药物中间体 N，可通过图示合成路线制得。请回答 A 到 B 的反应类型。',
+          subjectName: 'chemistry',
+          imagePath: imageFile.path,
+        ),
+        throwsA(isA<AiAnalysisException>()),
       );
 
-      expect(analysis.finalAnswer, '取代反应');
-      expect(
-          analysis.visualAssumptionStatus, VisualAssumptionStatus.needsReview);
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(1));
       expect(requests.first, contains('image_url'));
-      expect(requests.last, isNot(contains('image_url')));
     } finally {
       await imageFile.delete();
       await handler.cancel();
@@ -716,14 +719,18 @@ void main() {
   });
 
   test(
-      'service extracts image text for instruction-only chemistry fallback after 524',
+      'service does not re-send an extraction request after image 524',
       () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var requestCount = 0;
     final requests = <String>[];
     final handler = server.listen((request) async {
-      requestCount++;
       final body = await utf8.decoder.bind(request).join();
+      if (request.method == 'HEAD') {
+        await request.response.close();
+        return;
+      }
+      requestCount++;
       requests.add(body);
       request.response.headers.contentType = ContentType.json;
       if (requestCount == 1) {
@@ -775,19 +782,17 @@ void main() {
     await imageFile.writeAsBytes(<int>[0xff, 0xd8, 0xff, 0xd9]);
 
     try {
-      final analysis = await service.analyzeExtractedQuestion(
-        correctedText: '请识别图片中的高二化学有机合成综合题，保持为一道大题处理，不要把小问误拆成独立题；整理题干、分析作答思路。',
-        subjectName: 'chemistry',
-        imagePath: imageFile.path,
+      await expectLater(
+        service.analyzeExtractedQuestion(
+          correctedText: '请识别图片中的高二化学有机合成综合题，保持为一道大题处理，不要把小问误拆成独立题；整理题干、分析作答思路。',
+          subjectName: 'chemistry',
+          imagePath: imageFile.path,
+        ),
+        throwsA(isA<AiAnalysisException>()),
       );
 
-      expect(analysis.finalAnswer, '取代反应');
-      expect(requests, hasLength(3));
+      expect(requests, hasLength(1));
       expect(requests.first, contains('image_url'));
-      expect(requests[1], contains('image_url'));
-      expect(requests.last, isNot(contains('image_url')));
-      expect(requests.last, contains('某治疗胃溃疡的药物中间体'));
-      expect(requests.last, isNot(contains('请识别图片中的高二化学')));
     } finally {
       await imageFile.delete();
       await handler.cancel();
@@ -795,14 +800,18 @@ void main() {
     }
   });
 
-  test('service retries long math proof analysis with compact prompt after 524',
+  test('service does not retry long math proof analysis after 524',
       () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var requestCount = 0;
     final requests = <String>[];
     final handler = server.listen((request) async {
-      requestCount++;
       final body = await utf8.decoder.bind(request).join();
+      if (request.method == 'HEAD') {
+        await request.response.close();
+        return;
+      }
+      requestCount++;
       requests.add(body);
       request.response.headers.contentType = ContentType.json;
       if (requestCount == 1) {
@@ -838,17 +847,17 @@ void main() {
     final service = AiAnalysisService(settingsRepository: settings);
 
     try {
-      final analysis = await service.analyzeExtractedQuestion(
-        correctedText:
-            r'19.（17分）已知函数 \(f(x)\) 的定义域为 \(\mathbb{R}\)，且当 \(x<0\) 时，\(f(x)=2^x\)。对任意 \(x_0\in\mathbb{R}\)，定义集合 \(D(x_0)=\{d\in\mathbb{R}\mid f(x_0+d)>f(x_0)\}\)。（1）若当 \(x\geq 0\) 时，\(f(x)=1-x\)，求 \(D(-1)\)；（2）若 \(f(x)\) 是奇函数，且 \(f(x_1)\leq f(x_2)\)，\(x_1x_2\neq0\)，证明：\(D(x_2)\subseteq D(x_1)\)；（3）设 \(f(x)\) 满足：① 若 \(f(x_1)\leq f(x_2)\)，则 \(D(x_2)\subseteq D(x_1)\)；② 当 \(0<x<1\) 时，\(f(x)<f(0)\)。证明：（i）\(f(0)\geq1\)；（ii）\(f(x)\) 在区间 \((0,+\infty)\) 上单调递增。',
-        subjectName: 'math',
+      await expectLater(
+        service.analyzeExtractedQuestion(
+          correctedText:
+              r'19.（17分）已知函数 \(f(x)\) 的定义域为 \(\mathbb{R}\)，且当 \(x<0\) 时，\(f(x)=2^x\)。对任意 \(x_0\in\mathbb{R}\)，定义集合 \(D(x_0)=\{d\in\mathbb{R}\mid f(x_0+d)>f(x_0)\}\)。（1）若当 \(x\geq 0\) 时，\(f(x)=1-x\)，求 \(D(-1)\)；（2）若 \(f(x)\) 是奇函数，且 \(f(x_1)\leq f(x_2)\)，\(x_1x_2\neq0\)，证明：\(D(x_2)\subseteq D(x_1)\)；（3）设 \(f(x)\) 满足：① 若 \(f(x_1)\leq f(x_2)\)，则 \(D(x_2)\subseteq D(x_1)\)；② 当 \(0<x<1\) 时，\(f(x)<f(0)\)。证明：（i）\(f(0)\geq1\)；（ii）\(f(x)\) 在区间 \((0,+\infty)\) 上单调递增。',
+          subjectName: 'math',
+        ),
+        throwsA(isA<AiAnalysisException>()),
       );
 
-      expect(analysis.finalAnswer, contains('D(-1)'));
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(1));
       expect(requests.first, contains('解析优先模式'));
-      expect(requests.last, contains('紧凑解析模式'));
-      expect(requests.last, isNot(contains('generatedExercises 必须恰好 3 道')));
     } finally {
       await handler.cancel();
       await server.close(force: true);
@@ -1051,172 +1060,6 @@ data: [DONE]
     expect(reviewed.consistencyStatus, AnalysisConsistencyStatus.needsReview);
     expect(reviewed.consistencyNote, '需核对 10 的标注含义');
     expect(reviewed.wasVerifierUsed, isTrue);
-  });
-
-  test('service routes chemistry HTTP 524 image failure to text fallback', () {
-    final service = AiAnalysisService.fake();
-    final requestOptions = RequestOptions(path: '/chat/completions');
-    final error = DioException(
-      requestOptions: requestOptions,
-      response: Response<dynamic>(
-        requestOptions: requestOptions,
-        statusCode: 524,
-        data: 'error code: 524',
-      ),
-    );
-
-    expect(
-      service.shouldUseExtractedTextFallbackAfterImageFailureForTest(
-        error,
-        'chemistry',
-      ),
-      isTrue,
-    );
-    expect(
-      service.shouldUseExtractedTextFallbackAfterImageFailureForTest(
-        error,
-        'math',
-      ),
-      isFalse,
-    );
-  });
-
-  test('service routes only chemistry empty SSE image failure to text fallback',
-      () {
-    final service = AiAnalysisService.fake();
-    const error = FormatException('Empty SSE chat completion content.');
-    const otherError = FormatException('Unexpected character');
-
-    expect(
-      service.shouldUseExtractedTextFallbackAfterImageFormatFailureForTest(
-        error,
-        'chemistry',
-      ),
-      isTrue,
-    );
-    expect(
-      service.shouldUseExtractedTextFallbackAfterImageFormatFailureForTest(
-        error,
-        'biology',
-      ),
-      isTrue,
-    );
-    expect(
-      service.shouldUseExtractedTextFallbackAfterImageFormatFailureForTest(
-        error,
-        'math',
-      ),
-      isFalse,
-    );
-    expect(
-      service.shouldUseExtractedTextFallbackAfterImageFormatFailureForTest(
-        otherError,
-        'chemistry',
-      ),
-      isFalse,
-    );
-  });
-
-  test('service retries transient handshake failures from provider', () {
-    final service = AiAnalysisService.fake();
-    final error = DioException(
-      requestOptions: RequestOptions(path: '/chat/completions'),
-      type: DioExceptionType.unknown,
-      error: const HandshakeException('Connection terminated during handshake'),
-    );
-
-    expect(service.shouldRetryPostForTest(error), isTrue);
-  });
-
-  test('service retries unknown provider failures without HTTP response', () {
-    final service = AiAnalysisService.fake();
-    final error = DioException(
-      requestOptions: RequestOptions(path: '/chat/completions'),
-      type: DioExceptionType.unknown,
-    );
-
-    expect(service.shouldRetryPostForTest(error), isTrue);
-  });
-
-  test('service retries HTTP status only when explicitly allowed', () {
-    final service = AiAnalysisService.fake();
-    final requestOptions = RequestOptions(path: '/chat/completions');
-    final error = DioException(
-      requestOptions: requestOptions,
-      response: Response<dynamic>(
-        requestOptions: requestOptions,
-        statusCode: 524,
-        data: 'error code: 524',
-      ),
-    );
-
-    expect(service.shouldRetryPostForTest(error), isFalse);
-    expect(
-      service.shouldRetryPostWithStatusCodesForTest(error, <int>{524}),
-      isTrue,
-    );
-  });
-
-  test('service limits extraction HTTP status retry to chemistry and biology',
-      () {
-    final service = AiAnalysisService.fake();
-
-    expect(
-      service.extractionRetryStatusCodesForSubjectForTest('chemistry'),
-      contains(524),
-    );
-    expect(
-      service.extractionRetryStatusCodesForSubjectForTest('化学'),
-      contains(524),
-    );
-    expect(
-      service.extractionRetryStatusCodesForSubjectForTest('biology'),
-      contains(524),
-    );
-    expect(
-      service.extractionRetryStatusCodesForSubjectForTest('math'),
-      isEmpty,
-    );
-    expect(
-      service.extractionRetryStatusCodesForSubjectForTest('physics'),
-      isEmpty,
-    );
-    expect(
-      service.extractionRetryStatusCodesForSubjectForTest('english'),
-      isEmpty,
-    );
-  });
-
-  test('service limits empty SSE extraction retry to chemistry and biology',
-      () {
-    final service = AiAnalysisService.fake();
-    const error = FormatException('Empty SSE chat completion content.');
-    const otherError = FormatException('Unexpected character');
-
-    expect(
-      service.shouldRetryEmptySseExtractionForTest(error, 'chemistry'),
-      isTrue,
-    );
-    expect(
-      service.shouldRetryEmptySseExtractionForTest(error, '化学'),
-      isTrue,
-    );
-    expect(
-      service.shouldRetryEmptySseExtractionForTest(error, 'biology'),
-      isTrue,
-    );
-    expect(
-      service.shouldRetryEmptySseExtractionForTest(error, 'math'),
-      isFalse,
-    );
-    expect(
-      service.shouldRetryEmptySseExtractionForTest(error, 'physics'),
-      isFalse,
-    );
-    expect(
-      service.shouldRetryEmptySseExtractionForTest(otherError, 'chemistry'),
-      isFalse,
-    );
   });
 
   test('service marks extraction fallback analysis as needs review', () {
@@ -2347,11 +2190,11 @@ data: [DONE]
           r'如图，在边长为 \(2\) 的正方形 \(ABCD\) 中，点 \(E\) 是边 \(BC\) 的中点，点 \(F\) 在边 \(DC\) 上，直线 \(FH\) 是线段 \(AE\) 的垂直平分线，求 \(DF\) 的长。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 2);
     expect(exercises.map((exercise) => exercise.id),
-        <String>['sq1', 'sq2', 'sq3']);
+        <String>['sq1', 'sq2']);
     expect(exercises.map((exercise) => exercise.difficulty),
-        <String>['简单', '同级', '提高']);
+        <String>['简单', '同级']);
     expect(exercises.map((exercise) => exercise.question).join(' '),
         contains('正方形'));
     expect(exercises.map((exercise) => exercise.question).join(' '),
@@ -2788,9 +2631,9 @@ data: [DONE]
       sourceQuestionText: r'已知函数 \(f(x)=x^2-2x+1\)，求 \(f(3)\) 的值。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good-f'));
-    expect(exercises[1].id, 'good-f');
+    expect(exercises.first.id, 'good-f');
     expect(exercises.map((exercise) => exercise.question).join(' '),
         contains('函数'));
   });
@@ -2818,9 +2661,9 @@ data: [DONE]
       sourceQuestionText: r'圆锥底面半径 r=3，高 h=4，求体积 V=\frac{1}{3}\pi r^2h。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good-v'));
-    expect(exercises[1].id, 'good-v');
+    expect(exercises.first.id, 'good-v');
     expect(exercises.map((exercise) => exercise.question).join(' '),
         contains('圆锥'));
   });
@@ -2861,7 +2704,7 @@ data: [DONE]
   });
 
   test(
-      'service preserves valid slots and fills invalid slots for strong source',
+      'service keeps only valid generated slots for strong source',
       () {
     final service = AiAnalysisService.fake();
     const raw = r'''
@@ -2887,14 +2730,14 @@ data: [DONE]
       sourceQuestionText: r'已知函数 \(f(x)=x^2-2x+1\)，求 \(f(3)\) 的值。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good-f'));
     expect(exercises.map((exercise) => exercise.id), isNot(contains('bad-q')));
     expect(
         exercises.map((exercise) => exercise.id), isNot(contains('bad-geo')));
     expect(exercises.map((exercise) => exercise.difficulty),
-        <String>['简单', '同级', '提高']);
-    expect(exercises[1].id, 'good-f');
+        <String>['简单']);
+    expect(exercises.first.id, 'good-f');
     expect(exercises.map((exercise) => exercise.question).join(' '),
         contains('函数'));
   });
@@ -2922,9 +2765,9 @@ data: [DONE]
       sourceQuestionText: r'若 \(\frac{a}{b}=2\)，且 \(a+b=9\)，求 \(a,b\)。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good-ratio'));
-    expect(exercises[1].id, 'good-ratio');
+    expect(exercises.first.id, 'good-ratio');
     expect(exercises.map((exercise) => exercise.question).join(' '),
         contains(r'\frac'));
   });
@@ -3047,9 +2890,9 @@ data: [DONE]
       sourceQuestionText: r'已知 \(x^2+1=5\)，求 \(x\) 的值。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good1'));
-    expect(exercises[1].id, 'good1');
+    expect(exercises.first.id, 'good1');
     expect(exercises.first.question, contains('x^2'));
   });
 
@@ -3179,9 +3022,9 @@ data: [DONE]
       sourceQuestionText: r'如图，一个半径为 5 cm 的圆，求阴影半圆面积。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good-circle'));
-    expect(exercises[1].id, 'good-circle');
+    expect(exercises.first.id, 'good-circle');
     expect(exercises.map((exercise) => exercise.question).join(' '),
         contains('半圆'));
   });
@@ -3210,10 +3053,10 @@ data: [DONE]
       sourceQuestionText: '如图，外框上边长为 3，下边长为 7，右边高为 10，左侧斜边为半圆直径，求该半圆的面积。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('semi-only'));
-    expect(exercises[1].id, 'semi-only');
-    expect(exercises[1].question, contains('求该半圆的面积'));
+    expect(exercises.first.id, 'semi-only');
+    expect(exercises.first.question, contains('求该半圆的面积'));
   });
 
   test(
@@ -3332,7 +3175,8 @@ data: [DONE]
     expect(exercises.first.question, contains('半圆'));
   });
 
-  test('service replaces invalid composite semicircle exercise by slot', () {
+  test('service drops duplicate numeric variants and invalid composite exercise',
+      () {
     final service = AiAnalysisService.fake();
     const raw = r'''
 {
@@ -3357,12 +3201,11 @@ data: [DONE]
       sourceQuestionText: '如图，上边长为3，下边长为7，右边高为10，半圆以左侧斜边为直径，求外边界与半圆弧之间区域的面积。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id), contains('good-simple'));
-    expect(exercises.map((exercise) => exercise.id), contains('good-same'));
     expect(exercises.map((exercise) => exercise.id),
         isNot(contains('bad-conflict')));
-    expect(exercises[2].question, contains('上边长为 4'));
+    expect(exercises.first.question, contains('上边长为 2'));
     expect(
       exercises.map((exercise) => exercise.explanation).join(' '),
       isNot(contains('选项中没有')),
@@ -3462,12 +3305,13 @@ data: [DONE]
           '图中外框由上水平边、右竖边、下水平边和左斜边围成，上水平边长为 3，下水平边长为 7，右竖边高为 10；左斜边作为半圆的直径，半圆位于外框内。求外框内、半圆外的括号状区域面积。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id),
         isNot(contains('bad-target')));
     expect(exercises.map((exercise) => exercise.id), contains('good-same'));
-    expect(exercises.map((exercise) => exercise.id), contains('good-hard'));
-    expect(exercises.first.question, contains('半圆弧之间区域'));
+    expect(exercises.map((exercise) => exercise.id),
+        isNot(contains('good-hard')));
+    expect(exercises.first.question, contains('半圆外的括号状区域'));
     expect(exercises.every((exercise) => exercise.diagramData != null), isTrue);
   });
 
@@ -3497,7 +3341,7 @@ data: [DONE]
           '图中外框由上水平边、右竖边、下水平边和左斜边围成，上水平边长为 3，下水平边长为 7，右竖边高为 10；左斜边作为半圆的直径，半圆位于外框内。求外框内、半圆外的括号状区域面积。',
     );
 
-    expect(exercises.length, 3);
+    expect(exercises.length, 1);
     expect(exercises.map((exercise) => exercise.id),
         isNot(contains('missing-diagram')));
     expect(exercises.map((exercise) => exercise.id), contains('valid-same'));
@@ -3533,7 +3377,7 @@ data: [DONE]
     );
 
     expect(exercises.map((exercise) => exercise.id),
-        <String>['ai-simple', 'ai-same', 'ai-hard']);
+        <String>['ai-simple']);
     expect(exercises.every((exercise) => exercise.diagramData != null), isTrue);
   });
 }

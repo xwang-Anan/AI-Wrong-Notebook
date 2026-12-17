@@ -2,9 +2,7 @@
 
 一款面向学生的智能错题管理应用，把拍题、解析、保存、追问和练习串成完整学习闭环。
 
-> 本项目基于 [tjunsh/ai-wrong-notebook](https://github.com/tjunsh/ai-wrong-notebook)（MIT）改造，
-> 由 [xwang-Anan/AI-Wrong-Notebook](https://github.com/xwang-Anan/AI-Wrong-Notebook) 维护，
-> 新增 DeepSeek API 接入、BOOX Tab10C Pro 彩色墨水屏显示优化、知识点体系与学习地图等能力。
+> 支持 DeepSeek API 接入、BOOX Tab10C Pro 彩色墨水屏显示优化、知识点体系与学习地图等能力。
 
 <p align="center">
   <a href="https://github.com/xwang-Anan/AI-Wrong-Notebook/actions/workflows/ci.yml">
@@ -46,9 +44,9 @@
 - **阅读材料题与小问** - 支持连续拍多页原文（多页排序/删除/旋转/补拍/选已有材料/OCR 复用）、材料与小问成组保存；组卷、预览、做卷、判分将材料与小问作为原子题组不拆散，举一反三区分「基于同原文换问法」与「新材料新题」。
 - **知识点体系与学习地图** - 内置 12 科 4,412 个知识点、7,068 条先修关系、17,816 道种子题的课程知识点体系（CC BY-NC 4.0，可按版本升级与别名迁移），支持学习地图、节点管理、AI 候选知识点分类与导入校对。
 - **完整学习闭环** - 学生档案与学年推算、导入校对幂等任务、先修诊断、薄弱点排行、追问修正回写解析、A/B 平行卷与章节诊断卷、种子题优先举一反三、备份导出/恢复（不含 API Key 与 AI 配置）。
-- **质量** - `flutter analyze` 0 error / 0 warning，`flutter test` 527 通过 / 4 跳过 / 0 失败。
+- **质量** - `flutter analyze` 0 error / 0 warning，`flutter test` 677 通过 / 5 跳过 / 0 失败。
 
-### 基础版本更新（继承自上游）
+### 其他能力
 - **严格任务队列** - 连续扫描多张图片时，AI 请求按顺序执行；用户可以离开解析页继续录题，不会并发消耗多个请求。
 - **多题结果可补全** - 部分成功的扫描结果保留在同一张任务卡中，失败题可逐题重试，不会产生重复任务或重复解析成功题。
 - **结果更可控** - 未保存的扫描结果可直接放弃；保存时会过滤失败题，并在部分成功时要求确认。
@@ -196,72 +194,6 @@ API Key 在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 创�
 - **文字优先排版**：数学公式默认以纯文字渲染，不再为每个公式创建 WebView；彩色图表改为黑白/深色实心柱状条。
 - **图片增强**：拍照识题的原图与缩略图按屏幕宽度解码（降低内存与刷新压力），学习时可选择高对比滤镜。
 - 若你更习惯普通 UI，关闭「墨屏模式」即可恢复彩色主题与动画。
-
-## 鸣谢
-
-感谢 [Dohoya.com](https://www.dohoya.com/sign-up?aff=hiUV)  
-感谢 [Vbcode.io](https://vbcode.io/sign-up?aff=lEmu)
-
-对 AI错题本项目的大模型 API 支持。 
-本项目的 AI 视觉分析能力基于兼容 OpenAI API 格式的多模态模型，用户可在应用内自行配置 API 地址、API Key 和模型名称。
-
-> 本项目不内置 API Key，也不绑定特定服务商；<br>
-> [dohoya.com]和[vbcode.io] 为推荐的大模型 API 服务提供方之一。
-
-
-## APP 截图
-<table>
-  <tr>
-    <td width="50%"><img width="100%" alt="首页截图" src="https://github.com/user-attachments/assets/e2e6fdd6-4ed8-42c9-b69c-57eaa30d2faa" /></td>
-    <td width="50%"><img width="100%" alt="AI 服务配置截图" src="https://github.com/user-attachments/assets/6c4b6d0d-5d11-4d08-86eb-969013aa18c2" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><img width="100%" alt="错题分析截图" src="https://github.com/user-attachments/assets/68a6c5ce-32dc-428d-af4f-b48f98d5eafc" /></td>
-    <td width="50%"><img width="100%" alt="练习复习截图" src="https://github.com/user-attachments/assets/3f31dd6d-cd96-4bcf-934a-e183b937b0f5" /></td>
-  </tr>
-</table>
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=tjunsh%2Fai-wrong-notebook&type=date&legend=bottom-right">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=tjunsh/ai-wrong-notebook&type=date&theme=dark&legend=bottom-right&sealed_token=2lVYUUSKE8Xg32kBXKLor7LPPEricQqczyw-61c4TjLwI8lSK_eOk3jD3MovEhuEyaOv9ZBIaBDZ4X0hXwNB2UXtGtPHBEm8mYBD6xHGCIS7kpQPTB8IP0WvStcKiTnEEVL1PdpOZruKI84VrOxGmXsb8LVwYgmLeP9E6x6kqj8WD6AI7fd2OBc2BAjW" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=tjunsh/ai-wrong-notebook&type=date&legend=bottom-right&sealed_token=2lVYUUSKE8Xg32kBXKLor7LPPEricQqczyw-61c4TjLwI8lSK_eOk3jD3MovEhuEyaOv9ZBIaBDZ4X0hXwNB2UXtGtPHBEm8mYBD6xHGCIS7kpQPTB8IP0WvStcKiTnEEVL1PdpOZruKI84VrOxGmXsb8LVwYgmLeP9E6x6kqj8WD6AI7fd2OBc2BAjW" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=tjunsh/ai-wrong-notebook&type=date&legend=bottom-right&sealed_token=2lVYUUSKE8Xg32kBXKLor7LPPEricQqczyw-61c4TjLwI8lSK_eOk3jD3MovEhuEyaOv9ZBIaBDZ4X0hXwNB2UXtGtPHBEm8mYBD6xHGCIS7kpQPTB8IP0WvStcKiTnEEVL1PdpOZruKI84VrOxGmXsb8LVwYgmLeP9E6x6kqj8WD6AI7fd2OBc2BAjW" />
- </picture>
-</a>
-
-## 欢迎大家赞赏和支持
-
-### 请我买点 Token
-
-AI错题本是我利用业余时间，一点点做起来的。
-
-除了写代码，我也会拿真实题目反复测试，看看题目有没有读错、解析能不能讲明白、追问有没有答到点上。
-
-如果这个工具刚好帮到了你，欢迎请我买一点 Token，支持后续开发和测试。
-
-这些支持会用于支付 AI 开发工具的 Token 费用，帮助我继续为大家开发新功能、优化已有功能、修复问题，让这个项目能够持续迭代。
-
-金额随意，量力而行。
-
-赞赏完全自愿，不影响软件使用，也不兑换解题额度或会员权益。
-
-无论是否赞赏，你的使用、反馈和分享，同样是对项目的支持。
-
-谢谢你陪伴 AI错题本继续成长。也欢迎继续带着真实题目和使用感受来找我。
-
-### 微信赞赏
-
-使用微信扫一扫，金额随意！
-
-<a href="docs/assets/wechat-appreciation.jpg">
-  <img src="docs/assets/wechat-appreciation.jpg" alt="AI错题本微信赞赏码：请我买点 Token" width="300" />
-</a>
-
-### 爱发电
-
-也可以通过 [爱发电赞赏](https://afdian.com/a/tjunsh) 支持本项目。
 
 ## License
 

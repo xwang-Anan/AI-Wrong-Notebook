@@ -107,7 +107,7 @@ void main() {
     expect(prompt, contains('只能从给定候选知识点中选择'));
   });
 
-  test('AI 返回候选集外 ID → 不写入关联，进入待整理', () async {
+  test('F1：AI 返回候选集外 ID → 不信任该 ID，自动兜底归属', () async {
     final server = MockAiServer((_) => MockAiServer.completion(jsonEncode({
           'subjectId': 'math',
           'primaryKnowledgePointId': 'cnm_not_exist',
@@ -124,14 +124,16 @@ void main() {
       grade: 3,
       semester: '上学期',
     );
-    expect(outcome.applied, isFalse);
+    expect(outcome.applied, isTrue);
     expect(outcome.validation.rejectedIds, contains('cnm_not_exist'));
     final links = await db.select(db.questionKnowledgePoints).get();
-    expect(links, isEmpty);
+    expect(links, hasLength(1));
+    expect(links.single.source, 'fallback');
+    expect(links.single.knowledgePointId, isNot('cnm_not_exist'));
     final pending = await (db.select(db.settingsEntries)
           ..where((t) => t.key.equals('pending_classification_q2')))
-        .getSingle();
-    expect(pending.value, contains('cnm_not_exist'));
+        .getSingleOrNull();
+    expect(pending?.value ?? '', isEmpty);
   });
 
   test('用户锁定（locked=true）的分类不会被 AI 覆盖', () async {

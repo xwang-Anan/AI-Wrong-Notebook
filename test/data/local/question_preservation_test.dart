@@ -231,7 +231,7 @@ void main() {
 
     final rows = await exerciseRows('q1');
     expect(rows, hasLength(1));
-    expect(rows.single.id, 'q1-round-1-exercise-1');
+    expect(rows.single.id, 'in-memory-id');
     expect(rows.single.knowledgePointId, 'kp9');
     expect(rows.single.source, 'seed');
     expect(rows.single.seedQuestionId, 'seed-9');
@@ -305,6 +305,7 @@ class _RecordingQuestionRepository implements QuestionRepository {
   int saveDraftCalls = 0;
   int saveDraftsCalls = 0;
   int updateCalls = 0;
+  int saveExercisesCalls = 0;
   int updateCustomTagsCalls = 0;
   int updateReviewStateCalls = 0;
 
@@ -332,6 +333,18 @@ class _RecordingQuestionRepository implements QuestionRepository {
   Future<void> update(QuestionRecord record) async {
     updateCalls++;
     this.record = record;
+  }
+
+  @override
+  Future<void> saveExercises(
+    String questionId,
+    List<GeneratedExercise> exercises,
+  ) async {
+    saveExercisesCalls++;
+    if (record.id != questionId) {
+      throw QuestionSaveException('练习题保存失败：题目不存在（$questionId）');
+    }
+    record = record.copyWith(savedExercises: exercises);
   }
 
   @override

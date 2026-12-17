@@ -30,6 +30,10 @@ void main() {
 
   test('fetches the model ids available to the configured API key', () async {
     server.listen((request) async {
+      if (request.method == 'HEAD') {
+        await request.response.close();
+        return;
+      }
       expect(request.method, 'GET');
       expect(request.uri.path, '/v1/models');
       expect(request.headers.value('authorization'), 'Bearer test-key');
@@ -52,6 +56,10 @@ void main() {
 
   test('connection test sends a lightweight image request', () async {
     server.listen((request) async {
+      if (request.method == 'HEAD') {
+        await request.response.close();
+        return;
+      }
       expect(request.method, 'POST');
       expect(request.uri.path, '/v1/chat/completions');
       final payload = jsonDecode(await utf8.decoder.bind(request).join())

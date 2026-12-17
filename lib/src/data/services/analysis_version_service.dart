@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
+    hide QuestionRecord;
+import 'package:smart_wrong_notebook/src/data/services/wrong_words_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/wrong_word_record.dart';
 
 /// 阶段 5.2：解析版本写入/回滚失败时抛出的明确错误。
 class AnalysisVersionException implements Exception {
@@ -153,6 +156,17 @@ class AnalysisVersionService {
       aiAnalysisJson: Value(jsonEncode(result)),
       updatedAt: Value(now),
     ));
+    final questionRow = await (db.select(db.questionRecords)
+          ..where((t) => t.id.equals(questionId)))
+        .getSingleOrNull();
+    if (questionRow != null) {
+      await WrongWordsService(db).replaceForQuestion(
+        questionId,
+        WrongWordRecord.listFromJson(result['wrongWords']),
+        subjectId: questionRow.subjectId ?? '',
+        grade: questionRow.grade ?? 0,
+      );
+    }
     final hasClassification = result.containsKey('primaryKnowledgePointId') ||
         result.containsKey('primary_knowledge_point_id') ||
         result.containsKey('secondaryKnowledgePointIds') ||

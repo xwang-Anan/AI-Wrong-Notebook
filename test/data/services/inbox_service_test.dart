@@ -346,4 +346,62 @@ void main() {
     await withCallback.assignSubject(questionId: 'q3', subjectId: 'math');
     expect(triggered, <String>['q3']);
   });
+
+  test('acceptPending 拒绝跨科目知识点并保留 pending 与原因', () async {
+    await db.into(db.subjects).insert(SubjectsCompanion.insert(
+          id: 'english',
+          name: '英语',
+          colorHex: const Value('#1A4F8B'),
+          icon: const Value('translate'),
+        ));
+    await db.into(db.knowledgePoints).insert(KnowledgePointsCompanion.insert(
+          id: 'kp-en',
+          subjectId: 'english',
+          name: '一般现在时',
+          grade: 7,
+          semester: '上学期',
+        ));
+    await db.into(db.questionRecords).insert(QuestionRecordsCompanion.insert(
+          id: 'q5',
+          subject: 'math',
+          originalText: '数学题',
+          correctedText: '数学题',
+          masteryLevel: 'newQuestion',
+          contentStatus: 'ready',
+          createdAt: now,
+          updatedAt: now,
+          subjectId: const Value('math'),
+        ));
+    await db.into(db.settingsEntries).insert(SettingsEntriesCompanion.insert(
+          key: 'pending_classification_q5',
+          value: jsonEncode(<String, dynamic>{
+            'reasons': <String>['低置信度'],
+            'ai': <String, dynamic>{
+              'subjectId': 'english',
+              'primaryKnowledgePointId': 'kp-en',
+              'secondaryKnowledgePointIds': <String>['kp-missing-other'],
+            },
+          }),
+          updatedAt: now,
+        ));
+
+    final item = (await service.list())
+        .firstWhere((e) => e.questionId == 'q5');
+    final accepted = await service.acceptPending(item);
+
+    expect(accepted, isFalse);
+    final links = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals('q5')))
+        .get();
+    expect(links, isEmpty);
+    final question = await (db.select(db.questionRecords)
+          ..where((t) => t.id.equals('q5')))
+        .getSingle();
+    expect(question.subjectId, 'math');
+    final pending = await (db.select(db.settingsEntries)
+          ..where((t) => t.key.equals('pending_classification_q5')))
+        .getSingleOrNull();
+    expect(pending, isNotNull);
+    expect(pending!.value, contains('科目不匹配'));
+  });
 }

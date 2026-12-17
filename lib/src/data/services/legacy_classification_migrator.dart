@@ -48,6 +48,10 @@ class LegacyClassificationMigrator {
     if (marker != null && marker.value.trim().isNotEmpty) {
       return 0;
     }
+    final hasSeedKnowledgePoints = await (_db.select(_db.knowledgePoints)
+          ..where((t) => t.isActive.equals(true))
+          ..limit(1))
+        .get();
     var migrated = 0;
     await _db.transaction(() async {
       final rows = await (_db.select(_db.questionRecords)
@@ -123,13 +127,17 @@ class LegacyClassificationMigrator {
         }
         migrated++;
       }
-      await _db.into(_db.settingsEntries).insertOnConflictUpdate(
-            SettingsEntriesCompanion(
-              key: const Value(settingsKey),
-              value: const Value(migrationVersion),
-              updatedAt: Value(DateTime.now()),
-            ),
-          );
+      // B6：种子未成功（没有任何可用知识点）时不写完成标记，
+      // 否则老题会在以后种子恢复后永久跳过 legacy 迁移。
+      if (hasSeedKnowledgePoints.isNotEmpty) {
+        await _db.into(_db.settingsEntries).insertOnConflictUpdate(
+              SettingsEntriesCompanion(
+                key: const Value(settingsKey),
+                value: const Value(migrationVersion),
+                updatedAt: Value(DateTime.now()),
+              ),
+            );
+      }
     });
     return migrated;
   }

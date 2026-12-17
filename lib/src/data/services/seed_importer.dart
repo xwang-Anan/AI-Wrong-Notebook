@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/domain/services/knowledge_point_normalizer.dart';
 
 /// 种子数据完整性/导入异常（不再被静默吞掉）。
 class SeedImportException implements Exception {
@@ -32,6 +33,7 @@ class SeedStatus {
     this.sourceUrl,
     this.license,
     this.attribution,
+    this.upgradeAvailable = false,
   });
 
   final bool healthy;
@@ -46,6 +48,9 @@ class SeedStatus {
   final String? sourceUrl;
   final String? license;
   final String? attribution;
+
+  /// G1：当前种子包版本高于已导入版本，存在待用户采纳的升级差异。
+  final bool upgradeAvailable;
 }
 
 class _VerifiedSeed {
@@ -90,6 +95,7 @@ class SeedImportResult {
     required this.questions,
     required this.sha256Checked,
     this.skippedUserNodes = 0,
+    this.pendingUpgrade,
   });
   final bool imported;
   final String version;
@@ -98,6 +104,49 @@ class SeedImportResult {
   final int questions;
   final bool sha256Checked;
   final int skippedUserNodes;
+
+  /// G1：检测到种子升级但尚未采纳时的差异清单（未写库）。
+  final SeedUpgradePlan? pendingUpgrade;
+}
+
+/// G1：种子升级差异项。每项带稳定的 key，可整批或逐项采纳。
+class SeedUpgradeItem {
+  const SeedUpgradeItem({
+    required this.key,
+    required this.kind,
+    required this.title,
+    required this.detail,
+    this.topicId,
+    this.prerequisiteId,
+    this.topic,
+    this.dependency,
+  });
+
+  final String key;
+
+  /// topicAdded / topicUpdated / topicRemoved /
+  /// prereqAdded / prereqUpdated / prereqRemoved。
+  final String kind;
+  final String title;
+  final String detail;
+  final String? topicId;
+  final String? prerequisiteId;
+  final Map<String, dynamic>? topic;
+  final Map<String, dynamic>? dependency;
+}
+
+class SeedUpgradePlan {
+  const SeedUpgradePlan({
+    required this.fromVersion,
+    required this.toVersion,
+    required this.items,
+  });
+
+  final String? fromVersion;
+  final String toVersion;
+  final List<SeedUpgradeItem> items;
+
+  bool get isEmpty => items.isEmpty;
 }
 
 /// 从资源包导入 CN 知识点体系：
@@ -168,44 +217,52 @@ class SeedImporter {
     final importedVersion = map['seed_version'];
     final storedSha = map[shaSettingKey];
     final actual = await _dbCounts();
+    var upgradeAvailable = false;
     if (verified != null) {
       if (importedVersion != version) {
-        issues.add('已导入版本（${importedVersion ?? '无'}）与种子清单版本（$version）不一致');
-      }
-      if (storedSha == null || storedSha.isEmpty) {
-        issues.add('缺少导入哈希记录，需要重新校验并修复');
-      } else if (bundleSha != null &&
-          storedSha.toLowerCase() != bundleSha.toLowerCase()) {
-        issues.add('已导入数据的哈希与当前种子包不一致');
-      }
-      for (final key in countKeys) {
-        final want = expected[key];
-        final have = actual[key];
-        if (want != null && have != want) {
-          issues.add('$key 数量不一致：期望 $want，实际 ${have ?? 0}');
+        if (importedVersion == null || importedVersion.isEmpty) {
+          issues.add('已导入版本（无）与种子清单版本（$version）不一致');
+        } else {
+          // G1：已有旧版本正常使用时只提示可用升级，不把待采纳差异当损坏。
+          upgradeAvailable = true;
         }
       }
-      final versionRow = await (db.select(db.taxonomyVersions)
-            ..where((t) => t.id.equals(version ?? '')))
-          .getSingleOrNull();
-      if (versionRow == null) {
-        issues.add('缺少当前种子版本记录');
-      }
-      final oldEdges = await _countWhere(
-        'SELECT COUNT(*) AS c FROM knowledge_prerequisites '
-        'WHERE taxonomy_version <> ?',
-        <Object?>[version],
-      );
-      if (oldEdges > 0) {
-        issues.add('存在 $oldEdges 条旧版本先修边，需要清理');
-      }
-      final oldAliases = await _countWhere(
-        'SELECT COUNT(*) AS c FROM taxonomy_aliases '
-        'WHERE taxonomy_version <> ?',
-        <Object?>[version],
-      );
-      if (oldAliases > 0) {
-        issues.add('存在 $oldAliases 条旧版本别名记录，需要清理');
+      if (!upgradeAvailable) {
+        if (storedSha == null || storedSha.isEmpty) {
+          issues.add('缺少导入哈希记录，需要重新校验并修复');
+        } else if (bundleSha != null &&
+            storedSha.toLowerCase() != bundleSha.toLowerCase()) {
+          issues.add('已导入数据的哈希与当前种子包不一致');
+        }
+        for (final key in countKeys) {
+          final want = expected[key];
+          final have = actual[key];
+          if (want != null && have != want) {
+            issues.add('$key 数量不一致：期望 $want，实际 ${have ?? 0}');
+          }
+        }
+        final versionRow = await (db.select(db.taxonomyVersions)
+              ..where((t) => t.id.equals(version ?? '')))
+            .getSingleOrNull();
+        if (versionRow == null) {
+          issues.add('缺少当前种子版本记录');
+        }
+        final oldEdges = await _countWhere(
+          'SELECT COUNT(*) AS c FROM knowledge_prerequisites '
+          'WHERE taxonomy_version <> ? AND source = ?',
+          <Object?>[version, 'seed'],
+        );
+        if (oldEdges > 0) {
+          issues.add('存在 $oldEdges 条旧版本先修边，需要清理');
+        }
+        final oldAliases = await _countWhere(
+          'SELECT COUNT(*) AS c FROM taxonomy_aliases '
+          'WHERE taxonomy_version <> ?',
+          <Object?>[version],
+        );
+        if (oldAliases > 0) {
+          issues.add('存在 $oldAliases 条旧版本别名记录，需要清理');
+        }
       }
     }
     return SeedStatus(
@@ -221,6 +278,7 @@ class SeedImporter {
       sourceUrl: map['seed_source'],
       license: map['seed_license'],
       attribution: map['seed_attribution'],
+      upgradeAvailable: upgradeAvailable,
     );
   }
 
@@ -331,7 +389,9 @@ class SeedImporter {
       ) +
           conflicts,
       'dependencies':
-          await _countWhere('SELECT COUNT(*) AS c FROM knowledge_prerequisites'),
+          await _countWhere(
+        "SELECT COUNT(*) AS c FROM knowledge_prerequisites WHERE source = 'seed'",
+      ),
       'questions': await _countWhere(
         'SELECT COUNT(*) AS c FROM seed_questions WHERE is_active = 1',
       ),
@@ -352,7 +412,7 @@ class SeedImporter {
 
   /// 校验后导入种子包；当前版本数据完整时跳过，完整性问题会触发修复式重导。
   Future<SeedImportResult> importBundle(SeedBundleData data,
-      {bool force = false}) async {
+      {bool force = false, bool adoptUpgrade = false}) async {
     final verified = _verifyBundle(data);
     final manifest = data.manifest;
     final version = verified.version;
@@ -362,7 +422,25 @@ class SeedImporter {
     final deps = verified.deps;
     final questions = verified.questions;
     final aliases = verified.aliases;
+    final installedVersion = (await _readSettings())['seed_version'];
+    if (!adoptUpgrade &&
+        installedVersion != null &&
+        installedVersion.isNotEmpty &&
+        installedVersion != version) {
+      // G1：旧版本正式升级不再自动覆盖；先给差异清单，由用户整批/逐项采纳。
+      final plan = await _computeUpgradePlan(verified);
+      return SeedImportResult(
+        imported: false,
+        version: version,
+        topics: topics.length,
+        dependencies: deps.length,
+        questions: questions.length,
+        sha256Checked: true,
+        pendingUpgrade: plan,
+      );
+    }
     if (!force && await _isSeedIntact(verified)) {
+      await KnowledgePointNormalizer.syncAll(db);
       return SeedImportResult(
         imported: false,
         version: version,
@@ -401,10 +479,14 @@ class SeedImporter {
 
       // 阶段 5.1：升级清理旧版本先修边与别名（按版本保留当前版本数据）。
       await (db.delete(db.knowledgePrerequisites)
-            ..where((t) => t.taxonomyVersion.equals(version).not()))
+            ..where((t) =>
+                t.taxonomyVersion.equals(version).not() &
+                t.source.equals('seed')))
           .go();
       await (db.delete(db.taxonomyAliases)
-            ..where((t) => t.taxonomyVersion.equals(version).not()))
+            ..where((t) =>
+                t.taxonomyVersion.equals(version).not() &
+                t.aliasType.equals('legacy')))
           .go();
 
       await db.batch((batch) {
@@ -476,21 +558,6 @@ class SeedImporter {
         );
 
         batch.insertAllOnConflictUpdate(
-          db.knowledgePrerequisites,
-          [
-            for (final d in deps)
-              KnowledgePrerequisiteRow(
-                knowledgePointId: d['topicId'] as String,
-                prerequisiteId: d['prerequisiteId'] as String,
-                strength: d['strength'] as String? ?? 'hard',
-                reason: d['reason'] as String? ?? '',
-                taxonomyVersion: version,
-                depth: 1,
-              ),
-          ],
-        );
-
-        batch.insertAllOnConflictUpdate(
           db.seedQuestions,
           [
             for (final q in questions)
@@ -522,22 +589,6 @@ class SeedImporter {
           ],
         );
 
-        batch.insertAllOnConflictUpdate(
-          db.taxonomyAliases,
-          [
-            for (final a in aliases)
-              if ((a['oldId'] as String? ?? '').isNotEmpty &&
-                  (a['newId'] as String? ?? '').isNotEmpty)
-                TaxonomyAliasRow(
-                  oldId: a['oldId'] as String,
-                  newId: a['newId'] as String,
-                  aliasType: 'legacy',
-                  textbookVersion: '',
-                  taxonomyVersion: version,
-                ),
-          ],
-        );
-
         batch.insert(
           db.taxonomyVersions,
           TaxonomyVersionsCompanion.insert(
@@ -552,6 +603,65 @@ class SeedImporter {
         );
       });
 
+      // G1：种子别名只补充/更新 legacy 行；用户合并产生的 merge 别名必须保留。
+      for (final a in aliases) {
+        final oldId = a['oldId'] as String? ?? '';
+        final newId = a['newId'] as String? ?? '';
+        if (oldId.isEmpty || newId.isEmpty) continue;
+        final existing = await (db.select(db.taxonomyAliases)
+              ..where((t) => t.oldId.equals(oldId)))
+            .getSingleOrNull();
+        if (existing != null && existing.aliasType != 'legacy') continue;
+        await db.into(db.taxonomyAliases).insertOnConflictUpdate(
+              TaxonomyAliasRow(
+                oldId: oldId,
+                newId: newId,
+                aliasType: 'legacy',
+                textbookVersion: '',
+                taxonomyVersion: version,
+              ),
+            );
+      }
+
+      // 先修边逐条只更新/插入 source='seed'，同主键的自建边保持不动。
+      for (final d in deps) {
+        final topicId = d['topicId'] as String;
+        final prerequisiteId = d['prerequisiteId'] as String;
+        final strength = d['strength'] as String? ?? 'hard';
+        final reason = d['reason'] as String? ?? '';
+        final existing = await (db.select(db.knowledgePrerequisites)
+              ..where((t) =>
+                  t.knowledgePointId.equals(topicId) &
+                  t.prerequisiteId.equals(prerequisiteId)))
+            .getSingleOrNull();
+        if (existing == null) {
+          await db.into(db.knowledgePrerequisites).insert(
+                KnowledgePrerequisiteRow(
+                  knowledgePointId: topicId,
+                  prerequisiteId: prerequisiteId,
+                  strength: strength,
+                  reason: reason,
+                  taxonomyVersion: version,
+                  depth: 1,
+                  source: 'seed',
+                ),
+              );
+        } else if (existing.source == 'seed') {
+          await (db.update(db.knowledgePrerequisites)
+                ..where((t) =>
+                    t.knowledgePointId.equals(topicId) &
+                    t.prerequisiteId.equals(prerequisiteId)))
+              .write(
+            KnowledgePrerequisitesCompanion(
+              strength: Value(strength),
+              reason: Value(reason),
+              taxonomyVersion: Value(version),
+              depth: const Value(1),
+            ),
+          );
+        }
+      }
+
       // 8.2 种子升级：别名迁移。把旧知识点 id 上的用户数据（锁定关联、掌握度、
       // 复习计划、覆盖设置、作答权重、举一反三、试卷条目）迁移到新 id，
       // 并清理旧 id 的先修边；历史版本记录不物理删除。
@@ -559,6 +669,12 @@ class SeedImporter {
         final oldId = a['oldId'] as String? ?? '';
         final newId = a['newId'] as String? ?? '';
         if (oldId.isEmpty || newId.isEmpty || oldId == newId) continue;
+        final existingAlias = await (db.select(db.taxonomyAliases)
+              ..where((t) => t.oldId.equals(oldId)))
+            .getSingleOrNull();
+        if (existingAlias != null && existingAlias.aliasType != 'legacy') {
+          continue; // 用户已手动合并到其它点，种子升级不能改道。
+        }
         await _migrateAliasLinks(oldId, newId);
       }
 
@@ -584,6 +700,7 @@ class SeedImporter {
       await putSetting(
           'seed_imported_at', now.toIso8601String());
     });
+    await KnowledgePointNormalizer.syncAll(db);
 
     return SeedImportResult(
       imported: true,
@@ -594,6 +711,361 @@ class SeedImporter {
       sha256Checked: true,
       skippedUserNodes: skippedUserNodes,
     );
+  }
+
+  /// G1：只计算升级差异，不写库。返回 null 表示没有可用升级。
+  Future<SeedUpgradePlan?> upgradeDiff() async {
+    final data = await _loader();
+    final verified = _verifyBundle(data);
+    return _computeUpgradePlan(verified);
+  }
+
+  Future<SeedUpgradePlan?> _computeUpgradePlan(_VerifiedSeed verified) async {
+    final map = await _readSettings();
+    final installed = (map['seed_version'] ?? '').trim();
+    if (installed.isEmpty || installed == verified.version) return null;
+    final currentRows = await (db.select(db.knowledgePoints)
+          ..where((t) => t.isSeed.equals(true) & t.isActive.equals(true)))
+        .get();
+    final currentById = {for (final row in currentRows) row.id: row};
+    final items = <SeedUpgradeItem>[];
+    final newById = <String, Map<String, dynamic>>{};
+    for (final t in verified.topics) {
+      final id = t['id'] as String;
+      newById[id] = t;
+      final row = currentById[id];
+      final name = t['name'] as String;
+      if (row == null) {
+        final grade = (t['grade'] as num?)?.toInt() ?? 0;
+        final semester = t['semester'] as String? ?? '全';
+        final domain = (t['domain'] as String? ?? '').trim();
+        items.add(SeedUpgradeItem(
+          key: 'topic:add:$id',
+          kind: 'topicAdded',
+          title: '新增知识点：$name',
+          detail: '年级 $grade · 学期 $semester'
+              '${domain.isEmpty ? '' : ' · $domain'}',
+          topicId: id,
+          topic: t,
+        ));
+        continue;
+      }
+      final diffs = <String>[];
+      if (row.name != name) diffs.add('名称：${row.name} → $name');
+      final newUnit = t['unitId'] as String?;
+      if (row.unitId != newUnit) {
+        diffs.add('单元：${row.unitId ?? '无'} → ${newUnit ?? '无'}');
+      }
+      final newGrade = (t['grade'] as num?)?.toInt() ?? 0;
+      if (row.grade != newGrade) diffs.add('年级：${row.grade} → $newGrade');
+      final newSemester = t['semester'] as String? ?? '全';
+      if (row.semester != newSemester) {
+        diffs.add('学期：${row.semester} → $newSemester');
+      }
+      final newDomain = t['domain'] as String? ?? '';
+      if (row.domain != newDomain) {
+        diffs.add('领域：${row.domain} → $newDomain');
+      }
+      final newType = t['type'] as String? ?? 'conceptual';
+      if (row.type != newType) diffs.add('类型：${row.type} → $newType');
+      final newDescription = t['description'] as String? ?? '';
+      if (row.description != newDescription) diffs.add('描述已更新');
+      final newLesson = t['lesson'] as String? ?? '';
+      if (row.lesson != newLesson) diffs.add('讲解已更新');
+      if (diffs.isNotEmpty) {
+        items.add(SeedUpgradeItem(
+          key: 'topic:update:$id',
+          kind: 'topicUpdated',
+          title: '修改知识点：${row.name} → $name',
+          detail: diffs.join('；'),
+          topicId: id,
+          topic: t,
+        ));
+      }
+    }
+    for (final row in currentRows) {
+      if (newById.containsKey(row.id)) continue;
+      items.add(SeedUpgradeItem(
+        key: 'topic:remove:${row.id}',
+        kind: 'topicRemoved',
+        title: '删除知识点：${row.name}',
+        detail: '新版本不再包含该种子知识点（仅停用种子数据，用户题目/自建知识点保留）',
+        topicId: row.id,
+      ));
+    }
+
+    final currentDeps = await (db.select(db.knowledgePrerequisites)
+          ..where((t) => t.source.equals('seed')))
+        .get();
+    final currentDepByKey = {
+      for (final d in currentDeps) '${d.knowledgePointId}|${d.prerequisiteId}': d,
+    };
+    final newDepKeys = <String>{};
+    String topicName(String id, [String? fallback]) =>
+        newById[id]?['name'] as String? ??
+        currentById[id]?.name ??
+        fallback ??
+        id;
+    for (final d in verified.deps) {
+      final topicId = d['topicId'] as String;
+      final prereqId = d['prerequisiteId'] as String;
+      final key = '$topicId|$prereqId';
+      newDepKeys.add(key);
+      final strength = d['strength'] as String? ?? 'hard';
+      final reason = d['reason'] as String? ?? '';
+      final existing = currentDepByKey[key];
+      final label = '${topicName(topicId)} ← ${topicName(prereqId)}';
+      if (existing == null) {
+        items.add(SeedUpgradeItem(
+          key: 'prereq:add:$key',
+          kind: 'prereqAdded',
+          title: '新增先修关系：$label',
+          detail: '强度 $strength${reason.isEmpty ? '' : ' · $reason'}',
+          topicId: topicId,
+          prerequisiteId: prereqId,
+          dependency: d,
+        ));
+      } else if (existing.strength != strength ||
+          existing.reason != reason) {
+        final diffs = <String>[];
+        if (existing.strength != strength) {
+          diffs.add('强度：${existing.strength} → $strength');
+        }
+        if (existing.reason != reason) diffs.add('原因：${existing.reason} → $reason');
+        items.add(SeedUpgradeItem(
+          key: 'prereq:update:$key',
+          kind: 'prereqUpdated',
+          title: '修改先修关系：$label',
+          detail: diffs.join('；'),
+          topicId: topicId,
+          prerequisiteId: prereqId,
+          dependency: d,
+        ));
+      }
+    }
+    for (final d in currentDeps) {
+      final key = '${d.knowledgePointId}|${d.prerequisiteId}';
+      if (newDepKeys.contains(key)) continue;
+      items.add(SeedUpgradeItem(
+        key: 'prereq:remove:$key',
+        kind: 'prereqRemoved',
+        title:
+            '删除先修关系：${topicName(d.knowledgePointId)} ← ${topicName(d.prerequisiteId)}',
+        detail: '新版本不再包含该先修关系',
+        topicId: d.knowledgePointId,
+        prerequisiteId: d.prerequisiteId,
+      ));
+    }
+    return SeedUpgradePlan(
+      fromVersion: installed,
+      toVersion: verified.version,
+      items: items,
+    );
+  }
+
+  /// G1：采纳种子升级（selectedKeys 为 null 时整批采纳；否则逐项）。
+  Future<SeedImportResult> applyUpgrade({Set<String>? selectedKeys}) async {
+    final data = await _loader();
+    final verified = _verifyBundle(data);
+    final plan = await _computeUpgradePlan(verified);
+    if (plan == null || plan.isEmpty) {
+      return SeedImportResult(
+        imported: false,
+        version: verified.version,
+        topics: verified.topics.length,
+        dependencies: verified.deps.length,
+        questions: verified.questions.length,
+        sha256Checked: true,
+      );
+    }
+    final selected = selectedKeys == null
+        ? plan.items
+        : plan.items.where((i) => selectedKeys.contains(i.key)).toList();
+    if (selectedKeys != null) {
+      final known = plan.items.map((i) => i.key).toSet();
+      final unknown = selectedKeys.difference(known);
+      if (unknown.isNotEmpty) {
+        throw SeedImportException('升级差异已变化，请刷新后重试：${unknown.join('、')}');
+      }
+    }
+    if (selected.isEmpty) {
+      throw const SeedImportException('未选择任何升级项');
+    }
+    if (selected.length == plan.items.length) {
+      // 整批采纳等价于完整导入当前种子包；先修边/别名迁移已保护自定义数据。
+      return importBundle(data, force: true, adoptUpgrade: true);
+    }
+    final userOwned = (await (db.select(db.knowledgePoints)
+              ..where((t) => t.isSeed.equals(false)))
+            .get())
+        .map((e) => e.id)
+        .toSet();
+    final touchedTopicIds = <String>{};
+    final version = verified.version;
+    await db.transaction(() async {
+      for (final item in selected) {
+        final topicId = item.topicId;
+        switch (item.kind) {
+          case 'topicAdded':
+          case 'topicUpdated':
+            if (topicId == null || userOwned.contains(topicId)) break;
+            final t = item.topic!;
+            await db.into(db.knowledgePoints).insertOnConflictUpdate(
+                  _topicCompanion(t, version),
+                );
+            touchedTopicIds.add(topicId);
+          case 'topicRemoved':
+            if (topicId == null) break;
+            await (db.update(db.knowledgePoints)
+                  ..where((t) =>
+                      t.id.equals(topicId) & t.isSeed.equals(true)))
+                .write(const KnowledgePointsCompanion(isActive: Value(false)));
+            await (db.update(db.seedQuestions)
+                  ..where((t) => t.topicId.equals(topicId)))
+                .write(const SeedQuestionsCompanion(isActive: Value(false)));
+          case 'prereqAdded':
+          case 'prereqUpdated':
+            final d = item.dependency!;
+            await _upsertSeedDependency(
+              d['topicId'] as String,
+              d['prerequisiteId'] as String,
+              d['strength'] as String? ?? 'hard',
+              d['reason'] as String? ?? '',
+              version,
+            );
+          case 'prereqRemoved':
+            if (topicId == null || item.prerequisiteId == null) break;
+            await (db.delete(db.knowledgePrerequisites)
+                  ..where((t) =>
+                      t.knowledgePointId.equals(topicId) &
+                      t.prerequisiteId.equals(item.prerequisiteId!) &
+                      t.source.equals('seed')))
+                .go();
+        }
+      }
+      for (final q in verified.questions) {
+        final topicId = q['topicId'] as String;
+        if (!touchedTopicIds.contains(topicId) || userOwned.contains(topicId)) {
+          continue;
+        }
+        await db
+            .into(db.seedQuestions)
+            .insertOnConflictUpdate(_seedQuestionRow(q, version));
+      }
+      // 仅对已采纳的新点做别名迁移，避免把旧数据迁向尚未采纳的点。
+      for (final a in verified.aliases) {
+        final oldId = a['oldId'] as String? ?? '';
+        final newId = a['newId'] as String? ?? '';
+        if (oldId.isEmpty ||
+            newId.isEmpty ||
+            oldId == newId ||
+            !touchedTopicIds.contains(newId)) {
+          continue;
+        }
+        final existingAlias = await (db.select(db.taxonomyAliases)
+              ..where((t) => t.oldId.equals(oldId)))
+            .getSingleOrNull();
+        if (existingAlias != null && existingAlias.aliasType != 'legacy') {
+          continue;
+        }
+        await _migrateAliasLinks(oldId, newId);
+      }
+    });
+    await KnowledgePointNormalizer.syncAll(db);
+    return SeedImportResult(
+      imported: true,
+      version: version,
+      topics: verified.topics.length,
+      dependencies: verified.deps.length,
+      questions: verified.questions.length,
+      sha256Checked: true,
+    );
+  }
+
+  KnowledgePointsCompanion _topicCompanion(
+      Map<String, dynamic> t, String version) {
+    return KnowledgePointsCompanion.insert(
+      id: t['id'] as String,
+      subjectId: t['subjectId'] as String,
+      unitId: Value(t['unitId'] as String?),
+      name: t['name'] as String,
+      grade: (t['grade'] as num?)?.toInt() ?? 0,
+      semester: t['semester'] as String? ?? '全',
+      domain: Value(t['domain'] as String? ?? ''),
+      type: Value(t['type'] as String? ?? 'conceptual'),
+      description: Value(t['description'] as String? ?? ''),
+      masteryCriteriaJson: Value(jsonEncode(t['masteryCriteria'] ?? const [])),
+      diagnosticQuestionJson: Value(t['diagnosticQuestion'] == null
+          ? null
+          : jsonEncode(t['diagnosticQuestion'])),
+      standardsJson: Value(jsonEncode(t['standards'] ?? const [])),
+      lesson: Value(t['lesson'] as String? ?? ''),
+      source: const Value('seed'),
+      taxonomyVersion: Value(version),
+      isActive: const Value(true),
+      isSeed: const Value(true),
+    );
+  }
+
+  SeedQuestionRow _seedQuestionRow(Map<String, dynamic> q, String version) {
+    return SeedQuestionRow(
+      id: q['id'] as String,
+      topicId: q['topicId'] as String,
+      difficulty: q['difficulty'] as String? ?? 'basic',
+      type: q['type'] as String? ?? 'choice',
+      prompt: q['prompt'] as String? ?? '',
+      answer: q['answer'] == null ? null : '${q['answer']}',
+      explanation: q['explanation'] as String? ?? '',
+      verify: q['verify'] == null ? null : '${q['verify']}',
+      choicesJson: q['choices'] == null ? null : jsonEncode(q['choices']),
+      acceptJson: q['accept'] == null ? null : jsonEncode(q['accept']),
+      percent: q['percent'] is num ? (q['percent'] as num).toDouble() : null,
+      hideChoiceText: q['hideChoiceText'] == true,
+      fixedFromSource: q['fixedFromSource'] == true,
+      unordered: q['unordered'] == true,
+      taxonomyVersion: version,
+      isActive: true,
+    );
+  }
+
+  Future<void> _upsertSeedDependency(
+    String topicId,
+    String prerequisiteId,
+    String strength,
+    String reason,
+    String version,
+  ) async {
+    final existing = await (db.select(db.knowledgePrerequisites)
+          ..where((t) =>
+              t.knowledgePointId.equals(topicId) &
+              t.prerequisiteId.equals(prerequisiteId)))
+        .getSingleOrNull();
+    if (existing == null) {
+      await db.into(db.knowledgePrerequisites).insert(
+            KnowledgePrerequisiteRow(
+              knowledgePointId: topicId,
+              prerequisiteId: prerequisiteId,
+              strength: strength,
+              reason: reason,
+              taxonomyVersion: version,
+              depth: 1,
+              source: 'seed',
+            ),
+          );
+    } else if (existing.source == 'seed') {
+      await (db.update(db.knowledgePrerequisites)
+            ..where((t) =>
+                t.knowledgePointId.equals(topicId) &
+                t.prerequisiteId.equals(prerequisiteId)))
+          .write(
+        KnowledgePrerequisitesCompanion(
+          strength: Value(strength),
+          reason: Value(reason),
+          taxonomyVersion: Value(version),
+          depth: const Value(1),
+        ),
+      );
+    }
   }
 
   Future<bool> _isSeedIntact(_VerifiedSeed verified) async {
@@ -614,8 +1086,8 @@ class SeedImporter {
     }
     final oldEdges = await _countWhere(
       'SELECT COUNT(*) AS c FROM knowledge_prerequisites '
-      'WHERE taxonomy_version <> ?',
-      <Object?>[verified.version],
+      'WHERE taxonomy_version <> ? AND source = ?',
+      <Object?>[verified.version, 'seed'],
     );
     if (oldEdges > 0) return false;
     final oldAliases = await _countWhere(
@@ -740,7 +1212,33 @@ class SeedImporter {
       [newId, oldId],
     );
 
-    // 旧 id 的先修边清理（新版本边已按新 id 写入）。
+    // G2：自定义先修边随别名迁移端点，不能被种子升级删除。
+    await run('''
+      INSERT OR IGNORE INTO knowledge_prerequisites
+        (knowledge_point_id, prerequisite_id, strength, reason,
+         taxonomy_version, depth, source)
+      SELECT ?, prerequisite_id, strength, reason, taxonomy_version, depth,
+             'custom'
+      FROM knowledge_prerequisites
+      WHERE knowledge_point_id = ? AND source = 'custom'
+        AND prerequisite_id NOT IN (?, ?)
+    ''', [newId, oldId, oldId, newId]);
+    await run('''
+      INSERT OR IGNORE INTO knowledge_prerequisites
+        (knowledge_point_id, prerequisite_id, strength, reason,
+         taxonomy_version, depth, source)
+      SELECT knowledge_point_id, ?, strength, reason, taxonomy_version, depth,
+             'custom'
+      FROM knowledge_prerequisites
+      WHERE prerequisite_id = ? AND source = 'custom'
+        AND knowledge_point_id NOT IN (?, ?)
+    ''', [newId, oldId, oldId, newId]);
+    await run('''
+      DELETE FROM knowledge_prerequisites
+      WHERE (knowledge_point_id = ? OR prerequisite_id = ?) AND source = 'custom'
+    ''', [oldId, oldId]);
+
+    // 旧 id 的种子先修边清理（新版本边已按新 id 写入）。
     await run(
       'DELETE FROM knowledge_prerequisites '
       'WHERE knowledge_point_id = ? OR prerequisite_id = ?',

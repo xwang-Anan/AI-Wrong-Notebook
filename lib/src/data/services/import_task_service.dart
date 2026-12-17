@@ -86,8 +86,11 @@ class ImportTaskService {
               createdAt: now,
               updatedAt: now,
             ),
+            mode: InsertMode.insertOrIgnore,
           );
-      return (await (db.select(db.importTasks)..where((t) => t.id.equals(id)))
+      // 唯一约束兜底：并发事务下若另一条先写入，insertOrIgnore 后直接取回已有任务。
+      return (await (db.select(db.importTasks)
+            ..where((t) => t.clientRequestId.equals(clientRequestId)))
           .getSingle());
     });
   }

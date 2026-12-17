@@ -36,7 +36,7 @@ PaperCandidate candidate(
 List<PaperCandidate> buildPool() {
   final list = <PaperCandidate>[];
   final kps = ['kp1', 'kp2', 'kp3', 'kp4', 'kp5', 'kp6'];
-  final sources = ['original', 'seed'];
+  final sources = ['original', 'variant'];
   final difficulties = ['basic', 'standard', 'challenge'];
   var n = 0;
   for (final kp in kps) {
@@ -69,7 +69,7 @@ void main() {
         {'basic': 0, 'standard': 0, 'challenge': 0});
   });
 
-  test('按蓝图满足题量、难度分布、来源分布与薄弱点配额', () {
+  test('按蓝图满足题量、难度分布、来源分布与单点上限', () {
     const blueprint = PaperBlueprint(
       title: '单元复习卷',
       subjectId: 'math',
@@ -78,8 +78,7 @@ void main() {
       totalScore: 100,
       durationMin: 40,
       difficultyRatios: {'basic': 0.5, 'standard': 0.3, 'challenge': 0.2},
-      sourceRatios: {'original': 0.6, 'seed': 0.4},
-      weakPointQuota: {'kp1': 3},
+      sourceRatios: {'original': 0.6, 'variant': 0.4},
       maxPerKnowledgePoint: 6,
     );
     // 增加更多 kp1 候选，确保配额能满足
@@ -101,8 +100,7 @@ void main() {
       byKp[c.knowledgePointId] = (byKp[c.knowledgePointId] ?? 0) + 1;
     }
     expect(byDifficulty, {'basic': 10, 'standard': 6, 'challenge': 4});
-    expect(bySource, {'original': 12, 'seed': 8});
-    expect(byKp['kp1'], greaterThanOrEqualTo(3));
+    expect(bySource, {'original': 12, 'variant': 8});
     expect(byKp.values.every((v) => v <= 6), isTrue);
     expect(selection.items.map((i) => i.candidate.identity).toSet().length, 20);
     final totalPoints = selection.items.fold<double>(0, (s, i) => s + i.points);
@@ -131,6 +129,7 @@ void main() {
         totalScore: 10,
         difficultyRatios: {},
         sourceRatios: {},
+        originalMinRatio: 0,
       ),
       [low, high],
       now: now,
@@ -160,7 +159,7 @@ void main() {
     expect(selection.isComplete, isFalse);
   });
 
-  test('单知识点题量上限与弱项配额共同生效', () {
+  test('单知识点题量上限与显式全变式来源生效', () {
     const blueprint = PaperBlueprint(
       title: 't',
       subjectId: 'math',
@@ -180,33 +179,34 @@ void main() {
     expect(selection.items.every((i) => i.candidate.knowledgePointId == 'same'), isTrue);
     expect(selection.missingReason, contains('候选不足'));
 
-    // 配额优先于难度/来源比例：全部已掌握且进过卷的题也要选中
-    const quotaBlueprint = PaperBlueprint(
+    // 显式要求全变式时，默认原题保底不生效
+    const variantOnlyBlueprint = PaperBlueprint(
       title: 't',
       subjectId: 'math',
       totalQuestions: 3,
       totalScore: 30,
       difficultyRatios: {'challenge': 1},
       sourceRatios: {'variant': 1},
-      weakPointQuota: {'kp-weak': 2},
       maxPerKnowledgePoint: 3,
     );
-    final quotaSelection = PaperItemSelector.select(
-      quotaBlueprint,
+    final variantSelection = PaperItemSelector.select(
+      variantOnlyBlueprint,
       [
         candidate('w1', kp: 'kp-weak', difficulty: 'basic', source: 'original', mastery: 0.95),
         candidate('w2', kp: 'kp-weak', difficulty: 'basic', source: 'original', mastery: 0.95),
         candidate('c1', kp: 'kp-other', difficulty: 'challenge', source: 'variant'),
         candidate('c2', kp: 'kp-other', difficulty: 'challenge', source: 'variant'),
+        candidate('c3', kp: 'kp-other', difficulty: 'challenge', source: 'variant'),
       ],
       now: now,
       random: Random(1),
     );
-    expect(quotaSelection.items.length, 3);
-    final weakPicked = quotaSelection.items
-        .where((i) => i.candidate.knowledgePointId == 'kp-weak')
-        .length;
-    expect(weakPicked, greaterThanOrEqualTo(2));
+    expect(variantSelection.items.length, 3);
+    expect(
+      variantSelection.items.every((i) => i.candidate.source == 'variant'),
+      isTrue,
+    );
+    expect(variantSelection.missingReason, isNull);
   });
 
   test('范围外的知识点不进入选题，同一随机种子结果可复现', () {
@@ -242,8 +242,6 @@ void main() {
       durationMin: 45,
       difficultyRatios: {'basic': 0.4, 'standard': 0.4, 'challenge': 0.2},
       sourceRatios: {'original': 0.5, 'seed': 0.5},
-      weakPointQuota: {'kp1': 2},
-      weakPointIds: ['kp1'],
       maxPerKnowledgePoint: 4,
     );
     final restored = PaperBlueprint.fromJson(blueprint.toJson());
@@ -253,7 +251,6 @@ void main() {
     expect(restored.knowledgePointIds, ['kp1', 'kp2']);
     expect(restored.difficultyRatios, blueprint.difficultyRatios);
     expect(restored.sourceRatios, blueprint.sourceRatios);
-    expect(restored.weakPointQuota, {'kp1': 2});
     expect(restored.maxPerKnowledgePoint, 4);
     expect(restored.durationMin, 45);
   });

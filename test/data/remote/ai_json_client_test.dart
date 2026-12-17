@@ -154,8 +154,10 @@ void main() {
       expect(calls, 3);
     });
 
-    test('网络错误重试后抛出 network', () async {
+    test('网络错误不重试并抛出 network', () async {
+      var calls = 0;
       final server = MockAiServer((options) {
+        calls++;
         throw DioException(
           requestOptions: options,
           type: DioExceptionType.connectionError,
@@ -166,6 +168,7 @@ void main() {
         throwsA(isA<AiJsonException>()
             .having((e) => e.kind, 'kind', AiJsonErrorKind.network)),
       );
+      expect(calls, 1);
     });
 
     test('401 不重试并抛出 auth', () async {
@@ -182,14 +185,19 @@ void main() {
       expect(calls, 1);
     });
 
-    test('500 重试后抛出 server', () async {
-      final server = MockAiServer((_) => MockAiServer.error(500, 'boom'));
+    test('500 不重试并抛出 server', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.error(500, 'boom');
+      });
       await expectLater(
         _client(server).chatJson(_deepseek, messages: _messages),
         throwsA(isA<AiJsonException>()
             .having((e) => e.kind, 'kind', AiJsonErrorKind.server)
             .having((e) => e.statusCode, 'statusCode', 500)),
       );
+      expect(calls, 1);
     });
 
     test('缺少 baseUrl 或 model 时抛出 config 且不发请求', () async {

@@ -228,7 +228,7 @@ void main() {
       expect(r.acceptedSecondaryIds, ['cnm_g1_add']);
     });
 
-    test('AI 提出新知识点建议 → 需要用户确认', () {
+    test('F1：AI 提出新知识点建议不再强制待整理，由分类服务自动建点', () {
       final r = validator.validate(
         result: result(suggestions: const [
           {'name': '两位数乘法中的进位'}
@@ -237,7 +237,7 @@ void main() {
         candidates: candidates,
         currentGrade: 3,
       );
-      expect(r.status, ClassificationStatus.pendingReview);
+      expect(r.status, ClassificationStatus.accepted);
     });
 
     test('年级异常（相差超过窗口）→ 进入待整理', () {

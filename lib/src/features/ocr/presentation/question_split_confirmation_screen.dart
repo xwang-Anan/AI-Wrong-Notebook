@@ -591,18 +591,8 @@ class _QuestionSplitConfirmationScreenState
       }
       await ref.read(questionRepositoryProvider).saveDrafts(records);
       unawaited(_completeImportTask(clientRequestId, importSaving));
-      // 6.7：入库后生成灰度展示图（默认删除原图，材料题/待核对/开关打开时保留）。
-      final imagePostProcessor =
-          ref.read(questionImagePostProcessorProvider);
-      unawaited(() async {
-        for (final record in records) {
-          try {
-            await imagePostProcessor.processQuestion(record.id);
-          } catch (_) {
-            // 图片后处理失败不影响已保存的错题。
-          }
-        }
-      }());
+      // C1：图片后处理统一由知识分类流程在分类/待整理确定后执行，
+      // 此处不再并行删除原图，避免待整理题目原图被提前删掉。
       try {
         await ref
             .read(scanTaskLifecycleServiceProvider)
@@ -615,6 +605,17 @@ class _QuestionSplitConfirmationScreenState
       // 保存成功后异步触发知识点分类；真实实现仅在 App 运行时注入，测试默认空操作。
       final classify = ref.read(questionClassificationRunnerProvider);
       unawaited(() async {
+        for (final record in records) {
+          try {
+            await ref.read(wrongWordsServiceProvider).saveForQuestion(record);
+          } catch (error) {
+            if (mounted) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('错字记录保存失败：$error')),
+              );
+            }
+          }
+        }
         try {
           await classify(records);
           if (mounted) invalidateQuestionList(ref);

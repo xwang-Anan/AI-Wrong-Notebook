@@ -49,6 +49,9 @@ part 'app_database.g.dart';
   PaperItems,
   PaperAttempts,
   PaperAttemptItems,
+  KnowledgePointNormalizations,
+  TaxonomyMergeLogs,
+  WrongWords,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase._internal(super.e);
@@ -97,10 +100,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        beforeOpen: (details) async {
+          // 旧版本的 user_version 可能已等于当前版本，但表结构缺少后来补的列
+          // （例如历史库在 v12 之前没有 display_image_path，升级分支未触发）。
+          // 打开连接时按真实表结构再做一次幂等补齐，避免 INSERT 时报 no column。
+          await _ensureRuntimeSchemaColumns();
+        },
         onUpgrade: (migrator, from, to) async {
           if (from < 2) {
             await migrator.deleteTable('generated_exercises');
@@ -140,14 +149,39 @@ class AppDatabase extends _$AppDatabase {
           if (from < 9) {
             await _migrateToV9(migrator);
           }
-          if (from >= 9 && from < 10) {
+          if (from < 10) {
             await _migrateToV10(migrator);
           }
-          if (from >= 10 && from < 11) {
+          if (from < 11) {
             await _migrateToV11(migrator);
           }
-          if (from >= 11 && from < 12) {
+          if (from < 12) {
             await _migrateToV12(migrator);
+          }
+          if (from < 13) {
+            await _migrateToV13();
+          }
+          if (from < 14) {
+            await migrator.createTable(knowledgePointNormalizations);
+            await migrator.createTable(taxonomyMergeLogs);
+            await migrator.createTable(wrongWords);
+          }
+          if (from < 15) {
+            final existingTables = await migrator.database
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'table' "
+                  "AND name = 'knowledge_prerequisites'",
+                )
+                .get();
+            if (existingTables.isEmpty) {
+              await migrator.createTable(knowledgePrerequisites);
+            } else {
+              await _addColumnIfMissing(
+                migrator,
+                knowledgePrerequisites,
+                knowledgePrerequisites.source,
+              );
+            }
           }
         },
       );
@@ -201,7 +235,7 @@ class AppDatabase extends _$AppDatabase {
       questionRecords.schoolYear,
       questionRecords.deletedAt,
     ]) {
-      await m.addColumn(questionRecords, column);
+      await _addColumnIfMissing(m, questionRecords, column);
     }
     for (final column in [
       generatedExercises.knowledgePointId,
@@ -210,7 +244,7 @@ class AppDatabase extends _$AppDatabase {
       generatedExercises.analysisVersion,
       generatedExercises.qualityStatus,
     ]) {
-      await m.addColumn(generatedExercises, column);
+      await _addColumnIfMissing(m, generatedExercises, column);
     }
     await _migrateLegacyQuestionData();
   }
@@ -223,7 +257,7 @@ class AppDatabase extends _$AppDatabase {
       papers.totalScore,
       papers.durationMin,
     ]) {
-      await m.addColumn(papers, column);
+      await _addColumnIfMissing(m, papers, column);
     }
     for (final column in [
       paperItems.source,
@@ -232,7 +266,7 @@ class AppDatabase extends _$AppDatabase {
       paperItems.knowledgePointId,
       paperItems.unitId,
     ]) {
-      await m.addColumn(paperItems, column);
+      await _addColumnIfMissing(m, paperItems, column);
     }
   }
 
@@ -242,20 +276,82 @@ class AppDatabase extends _$AppDatabase {
       attempts.points,
       attempts.scoreRate,
     ]) {
-      await m.addColumn(attempts, column);
+      await _addColumnIfMissing(m, attempts, column);
     }
     for (final column in [
       paperAttempts.answersJson,
       paperAttempts.currentIndex,
       paperAttempts.lastActivityAt,
     ]) {
-      await m.addColumn(paperAttempts, column);
+      await _addColumnIfMissing(m, paperAttempts, column);
     }
   }
 
   /// 阶段 6.7：题目展示图路径（灰度展示图）。
   Future<void> _migrateToV12(Migrator m) async {
-    await m.addColumn(questionRecords, questionRecords.displayImagePath);
+    await _addColumnIfMissing(
+        m, questionRecords, questionRecords.displayImagePath);
+  }
+
+  /// 阶段 D5：导入任务 client_request_id 唯一约束兜底（先清理历史重复再建唯一索引）。
+  Future<void> _migrateToV13() async {
+    final table = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'import_tasks'",
+    ).getSingleOrNull();
+    if (table == null) return;
+    await customStatement(
+      'DELETE FROM import_tasks WHERE rowid NOT IN '
+      '(SELECT MIN(rowid) FROM import_tasks GROUP BY client_request_id)',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS import_tasks_client_request_id_unique '
+      'ON import_tasks (client_request_id)',
+    );
+  }
+
+  /// 累进迁移时 `createTable` 会按当前 schema 建出较新的列，
+  /// 或旧库本来就是从中间版本升上来的；加列前必须检查避免重复列。
+  Future<void> _addColumnIfMissing(
+    Migrator m,
+    TableInfo<Table, Object?> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final rows = await m.database
+        .customSelect('PRAGMA table_info(${table.actualTableName})')
+        .get();
+    final existing =
+        rows.map((row) => row.read<String>('name')).toSet();
+    if (!existing.contains(column.name)) {
+      await m.addColumn(table, column);
+    }
+  }
+
+  Future<void> _ensureRuntimeSchemaColumns() async {
+    await _ensureRuntimeColumn(
+      'question_records',
+      'display_image_path',
+      'TEXT',
+    );
+    await _ensureRuntimeColumn(
+      'knowledge_prerequisites',
+      'source',
+      "TEXT NOT NULL DEFAULT 'seed'",
+    );
+  }
+
+  Future<void> _ensureRuntimeColumn(
+    String tableName,
+    String columnName,
+    String definition,
+  ) async {
+    final columns = await customSelect('PRAGMA table_info("$tableName")').get();
+    if (columns.isEmpty) return;
+    final exists =
+        columns.any((row) => row.read<String>('name') == columnName);
+    if (exists) return;
+    await customStatement(
+      'ALTER TABLE "$tableName" ADD COLUMN "$columnName" $definition',
+    );
   }
 
   /// 2.13 / 2.15：文本科目映射到 subjects，逗号拼接标签拆行。

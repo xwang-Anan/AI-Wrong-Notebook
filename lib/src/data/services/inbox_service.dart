@@ -54,6 +54,7 @@ class InboxService {
     required this.taxonomy,
     DateTime Function()? clock,
     this.onSubjectAssigned,
+    this.onClassificationConfirmed,
   }) : _clock = clock ?? DateTime.now;
 
   final AppDatabase db;
@@ -61,6 +62,9 @@ class InboxService {
   final TaxonomyRepository taxonomy;
   /// 手动指定科目后触发的重新分类回调（由 App 注入 AI 分类队列）。
   final Future<void> Function(String questionId)? onSubjectAssigned;
+
+  /// C1：用户确认/忽略待整理或迁移关联后触发图片后处理（原图保留策略复核）。
+  final Future<void> Function(String questionId)? onClassificationConfirmed;
   final DateTime Function() _clock;
 
   Future<List<InboxItem>> list({int limit = 200}) async {
@@ -253,14 +257,6 @@ class InboxService {
       if (primaryId.isNotEmpty) primaryId,
       ...item.suggestedSecondaryIds,
     ];
-    final existing = candidates.isEmpty
-        ? const <KnowledgePointRow>[]
-        : await taxonomy.pointsByIds(candidates);
-    final existingIds = existing.map((e) => e.id).toSet();
-    final acceptedPrimary = existingIds.contains(primaryId) ? primaryId : '';
-    final acceptedSecondary = item.suggestedSecondaryIds
-        .where((id) => existingIds.contains(id) && id != primaryId)
-        .toList();
     // AI 建议科目不得覆盖已有正确科目（仅空/unknown 时写入）。
     final currentSubject = (question.subjectId ?? '').trim();
     final hasValidSubject =
@@ -273,14 +269,36 @@ class InboxService {
           .getSingleOrNull();
       if (subjectExists != null) subjectToWrite = subjectId;
     }
+    // 采纳知识点必须与目标科目匹配：优先使用题目已有科目；题目科目未知时
+    // 只能使用通过存在性校验的 AI 建议科目。不能把其他科目的知识点写进来。
+    final targetSubjectId =
+        hasValidSubject ? currentSubject : subjectToWrite;
+    final existing = candidates.isEmpty
+        ? const <KnowledgePointRow>[]
+        : await taxonomy.pointsByIds(candidates);
+    final matchedPoints = targetSubjectId == null
+        ? const <KnowledgePointRow>[]
+        : existing
+            .where((p) => p.subjectId == targetSubjectId)
+            .toList();
+    final matchedIds = matchedPoints.map((e) => e.id).toSet();
+    final acceptedPrimary = matchedIds.contains(primaryId) ? primaryId : '';
+    final acceptedSecondary = item.suggestedSecondaryIds
+        .where((id) => matchedIds.contains(id) && id != primaryId)
+        .toList();
     final wroteLinks =
         acceptedPrimary.isNotEmpty || acceptedSecondary.isNotEmpty;
     final wroteAnything = wroteLinks || subjectToWrite != null;
     if (!wroteAnything) {
       // 所有建议 ID 均无效：保留 pending，并补充原因供用户看到。
+      final hasSubjectMismatch = existing.any(
+        (p) => targetSubjectId != null && p.subjectId != targetSubjectId,
+      );
       await _appendPendingReason(
         item.questionId,
-        '建议的知识点/科目均无效或已被删除，未能采纳，请手动选择',
+        hasSubjectMismatch
+            ? '建议的知识点与题目科目不匹配，未能采纳，请手动选择科目或知识点'
+            : '建议的知识点/科目均无效或已被删除，未能采纳，请手动选择',
       );
       return false;
     }
@@ -304,7 +322,13 @@ class InboxService {
       }
       await _clearPendingSetting(item.questionId);
     });
+    await _notifyConfirmed(item.questionId);
     return wroteAnything;
+  }
+
+  Future<void> _notifyConfirmed(String questionId) async {
+    final trigger = onClassificationConfirmed;
+    if (trigger != null) await trigger(questionId);
   }
 
   /// 在 pending 记录中追加失败/无效建议原因（保留原 AI 建议）。
@@ -341,6 +365,7 @@ class InboxService {
   /// 忽略一条待分类记录（仅删除待整理标记，不改题目分类）。
   Future<void> dismissPending(String questionId) async {
     await _clearPendingSetting(questionId);
+    await _notifyConfirmed(questionId);
   }
 
   Future<void> _clearPendingSetting(String questionId) async {
@@ -371,6 +396,7 @@ class InboxService {
                 t.source.equals('migration_pending')))
           .go();
     });
+    await _notifyConfirmed(questionId);
   }
 
   /// 移除一条迁移待确认关联。
@@ -384,6 +410,7 @@ class InboxService {
               t.knowledgePointId.equals(pointId) &
               t.source.equals('migration_pending')))
         .go();
+    await _notifyConfirmed(questionId);
   }
 
   /// 为科目待确认的题目指定科目。

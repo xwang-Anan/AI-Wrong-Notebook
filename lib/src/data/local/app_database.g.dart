@@ -7989,6 +7989,13 @@ class $KnowledgePrerequisitesTable extends KnowledgePrerequisites
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       defaultValue: const Constant(1));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('seed'));
   @override
   List<GeneratedColumn> get $columns => [
         knowledgePointId,
@@ -7996,7 +8003,8 @@ class $KnowledgePrerequisitesTable extends KnowledgePrerequisites
         strength,
         reason,
         taxonomyVersion,
-        depth
+        depth,
+        source
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8043,6 +8051,10 @@ class $KnowledgePrerequisitesTable extends KnowledgePrerequisites
       context.handle(
           _depthMeta, depth.isAcceptableOrUnknown(data['depth']!, _depthMeta));
     }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
     return context;
   }
 
@@ -8065,6 +8077,8 @@ class $KnowledgePrerequisitesTable extends KnowledgePrerequisites
           DriftSqlType.string, data['${effectivePrefix}taxonomy_version'])!,
       depth: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}depth'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
     );
   }
 
@@ -8082,13 +8096,17 @@ class KnowledgePrerequisiteRow extends DataClass
   final String reason;
   final String taxonomyVersion;
   final int depth;
+
+  /// 先修边来源：seed（随种子包维护）或 custom（用户/AI 自动建点建立）。
+  final String source;
   const KnowledgePrerequisiteRow(
       {required this.knowledgePointId,
       required this.prerequisiteId,
       required this.strength,
       required this.reason,
       required this.taxonomyVersion,
-      required this.depth});
+      required this.depth,
+      required this.source});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -8098,6 +8116,7 @@ class KnowledgePrerequisiteRow extends DataClass
     map['reason'] = Variable<String>(reason);
     map['taxonomy_version'] = Variable<String>(taxonomyVersion);
     map['depth'] = Variable<int>(depth);
+    map['source'] = Variable<String>(source);
     return map;
   }
 
@@ -8109,6 +8128,7 @@ class KnowledgePrerequisiteRow extends DataClass
       reason: Value(reason),
       taxonomyVersion: Value(taxonomyVersion),
       depth: Value(depth),
+      source: Value(source),
     );
   }
 
@@ -8122,6 +8142,7 @@ class KnowledgePrerequisiteRow extends DataClass
       reason: serializer.fromJson<String>(json['reason']),
       taxonomyVersion: serializer.fromJson<String>(json['taxonomyVersion']),
       depth: serializer.fromJson<int>(json['depth']),
+      source: serializer.fromJson<String>(json['source']),
     );
   }
   @override
@@ -8134,6 +8155,7 @@ class KnowledgePrerequisiteRow extends DataClass
       'reason': serializer.toJson<String>(reason),
       'taxonomyVersion': serializer.toJson<String>(taxonomyVersion),
       'depth': serializer.toJson<int>(depth),
+      'source': serializer.toJson<String>(source),
     };
   }
 
@@ -8143,7 +8165,8 @@ class KnowledgePrerequisiteRow extends DataClass
           String? strength,
           String? reason,
           String? taxonomyVersion,
-          int? depth}) =>
+          int? depth,
+          String? source}) =>
       KnowledgePrerequisiteRow(
         knowledgePointId: knowledgePointId ?? this.knowledgePointId,
         prerequisiteId: prerequisiteId ?? this.prerequisiteId,
@@ -8151,6 +8174,7 @@ class KnowledgePrerequisiteRow extends DataClass
         reason: reason ?? this.reason,
         taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
         depth: depth ?? this.depth,
+        source: source ?? this.source,
       );
   KnowledgePrerequisiteRow copyWithCompanion(
       KnowledgePrerequisitesCompanion data) {
@@ -8167,6 +8191,7 @@ class KnowledgePrerequisiteRow extends DataClass
           ? data.taxonomyVersion.value
           : this.taxonomyVersion,
       depth: data.depth.present ? data.depth.value : this.depth,
+      source: data.source.present ? data.source.value : this.source,
     );
   }
 
@@ -8178,14 +8203,15 @@ class KnowledgePrerequisiteRow extends DataClass
           ..write('strength: $strength, ')
           ..write('reason: $reason, ')
           ..write('taxonomyVersion: $taxonomyVersion, ')
-          ..write('depth: $depth')
+          ..write('depth: $depth, ')
+          ..write('source: $source')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(knowledgePointId, prerequisiteId, strength,
-      reason, taxonomyVersion, depth);
+      reason, taxonomyVersion, depth, source);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -8195,7 +8221,8 @@ class KnowledgePrerequisiteRow extends DataClass
           other.strength == this.strength &&
           other.reason == this.reason &&
           other.taxonomyVersion == this.taxonomyVersion &&
-          other.depth == this.depth);
+          other.depth == this.depth &&
+          other.source == this.source);
 }
 
 class KnowledgePrerequisitesCompanion
@@ -8206,6 +8233,7 @@ class KnowledgePrerequisitesCompanion
   final Value<String> reason;
   final Value<String> taxonomyVersion;
   final Value<int> depth;
+  final Value<String> source;
   final Value<int> rowid;
   const KnowledgePrerequisitesCompanion({
     this.knowledgePointId = const Value.absent(),
@@ -8214,6 +8242,7 @@ class KnowledgePrerequisitesCompanion
     this.reason = const Value.absent(),
     this.taxonomyVersion = const Value.absent(),
     this.depth = const Value.absent(),
+    this.source = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   KnowledgePrerequisitesCompanion.insert({
@@ -8223,6 +8252,7 @@ class KnowledgePrerequisitesCompanion
     this.reason = const Value.absent(),
     this.taxonomyVersion = const Value.absent(),
     this.depth = const Value.absent(),
+    this.source = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : knowledgePointId = Value(knowledgePointId),
         prerequisiteId = Value(prerequisiteId);
@@ -8233,6 +8263,7 @@ class KnowledgePrerequisitesCompanion
     Expression<String>? reason,
     Expression<String>? taxonomyVersion,
     Expression<int>? depth,
+    Expression<String>? source,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -8242,6 +8273,7 @@ class KnowledgePrerequisitesCompanion
       if (reason != null) 'reason': reason,
       if (taxonomyVersion != null) 'taxonomy_version': taxonomyVersion,
       if (depth != null) 'depth': depth,
+      if (source != null) 'source': source,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8253,6 +8285,7 @@ class KnowledgePrerequisitesCompanion
       Value<String>? reason,
       Value<String>? taxonomyVersion,
       Value<int>? depth,
+      Value<String>? source,
       Value<int>? rowid}) {
     return KnowledgePrerequisitesCompanion(
       knowledgePointId: knowledgePointId ?? this.knowledgePointId,
@@ -8261,6 +8294,7 @@ class KnowledgePrerequisitesCompanion
       reason: reason ?? this.reason,
       taxonomyVersion: taxonomyVersion ?? this.taxonomyVersion,
       depth: depth ?? this.depth,
+      source: source ?? this.source,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8286,6 +8320,9 @@ class KnowledgePrerequisitesCompanion
     if (depth.present) {
       map['depth'] = Variable<int>(depth.value);
     }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8301,6 +8338,7 @@ class KnowledgePrerequisitesCompanion
           ..write('reason: $reason, ')
           ..write('taxonomyVersion: $taxonomyVersion, ')
           ..write('depth: $depth, ')
+          ..write('source: $source, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13325,6 +13363,10 @@ class $ImportTasksTable extends ImportTasks
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+        {clientRequestId},
+      ];
   @override
   ImportTaskRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -18410,6 +18452,1346 @@ class PaperAttemptItemsCompanion extends UpdateCompanion<PaperAttemptItemRow> {
   }
 }
 
+class $KnowledgePointNormalizationsTable extends KnowledgePointNormalizations
+    with
+        TableInfo<$KnowledgePointNormalizationsTable,
+            KnowledgePointNormalizationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgePointNormalizationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _knowledgePointIdMeta =
+      const VerificationMeta('knowledgePointId');
+  @override
+  late final GeneratedColumn<String> knowledgePointId = GeneratedColumn<String>(
+      'knowledge_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _originalNameMeta =
+      const VerificationMeta('originalName');
+  @override
+  late final GeneratedColumn<String> originalName = GeneratedColumn<String>(
+      'original_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _normalizedNameMeta =
+      const VerificationMeta('normalizedName');
+  @override
+  late final GeneratedColumn<String> normalizedName = GeneratedColumn<String>(
+      'normalized_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _aliasesJsonMeta =
+      const VerificationMeta('aliasesJson');
+  @override
+  late final GeneratedColumn<String> aliasesJson = GeneratedColumn<String>(
+      'aliases_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('[]'));
+  static const VerificationMeta _granularityMeta =
+      const VerificationMeta('granularity');
+  @override
+  late final GeneratedColumn<String> granularity = GeneratedColumn<String>(
+      'granularity', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('topic'));
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('seed'));
+  static const VerificationMeta _updateStatusMeta =
+      const VerificationMeta('updateStatus');
+  @override
+  late final GeneratedColumn<String> updateStatus = GeneratedColumn<String>(
+      'update_status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('auto'));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        knowledgePointId,
+        originalName,
+        normalizedName,
+        aliasesJson,
+        granularity,
+        source,
+        updateStatus,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_point_normalizations';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<KnowledgePointNormalizationRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('knowledge_point_id')) {
+      context.handle(
+          _knowledgePointIdMeta,
+          knowledgePointId.isAcceptableOrUnknown(
+              data['knowledge_point_id']!, _knowledgePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_knowledgePointIdMeta);
+    }
+    if (data.containsKey('original_name')) {
+      context.handle(
+          _originalNameMeta,
+          originalName.isAcceptableOrUnknown(
+              data['original_name']!, _originalNameMeta));
+    } else if (isInserting) {
+      context.missing(_originalNameMeta);
+    }
+    if (data.containsKey('normalized_name')) {
+      context.handle(
+          _normalizedNameMeta,
+          normalizedName.isAcceptableOrUnknown(
+              data['normalized_name']!, _normalizedNameMeta));
+    } else if (isInserting) {
+      context.missing(_normalizedNameMeta);
+    }
+    if (data.containsKey('aliases_json')) {
+      context.handle(
+          _aliasesJsonMeta,
+          aliasesJson.isAcceptableOrUnknown(
+              data['aliases_json']!, _aliasesJsonMeta));
+    }
+    if (data.containsKey('granularity')) {
+      context.handle(
+          _granularityMeta,
+          granularity.isAcceptableOrUnknown(
+              data['granularity']!, _granularityMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
+    if (data.containsKey('update_status')) {
+      context.handle(
+          _updateStatusMeta,
+          updateStatus.isAcceptableOrUnknown(
+              data['update_status']!, _updateStatusMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {knowledgePointId};
+  @override
+  KnowledgePointNormalizationRow map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgePointNormalizationRow(
+      knowledgePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}knowledge_point_id'])!,
+      originalName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}original_name'])!,
+      normalizedName: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}normalized_name'])!,
+      aliasesJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}aliases_json'])!,
+      granularity: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}granularity'])!,
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      updateStatus: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}update_status'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $KnowledgePointNormalizationsTable createAlias(String alias) {
+    return $KnowledgePointNormalizationsTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgePointNormalizationRow extends DataClass
+    implements Insertable<KnowledgePointNormalizationRow> {
+  final String knowledgePointId;
+  final String originalName;
+  final String normalizedName;
+  final String aliasesJson;
+  final String granularity;
+  final String source;
+  final String updateStatus;
+  final DateTime updatedAt;
+  const KnowledgePointNormalizationRow(
+      {required this.knowledgePointId,
+      required this.originalName,
+      required this.normalizedName,
+      required this.aliasesJson,
+      required this.granularity,
+      required this.source,
+      required this.updateStatus,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['knowledge_point_id'] = Variable<String>(knowledgePointId);
+    map['original_name'] = Variable<String>(originalName);
+    map['normalized_name'] = Variable<String>(normalizedName);
+    map['aliases_json'] = Variable<String>(aliasesJson);
+    map['granularity'] = Variable<String>(granularity);
+    map['source'] = Variable<String>(source);
+    map['update_status'] = Variable<String>(updateStatus);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  KnowledgePointNormalizationsCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgePointNormalizationsCompanion(
+      knowledgePointId: Value(knowledgePointId),
+      originalName: Value(originalName),
+      normalizedName: Value(normalizedName),
+      aliasesJson: Value(aliasesJson),
+      granularity: Value(granularity),
+      source: Value(source),
+      updateStatus: Value(updateStatus),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory KnowledgePointNormalizationRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgePointNormalizationRow(
+      knowledgePointId: serializer.fromJson<String>(json['knowledgePointId']),
+      originalName: serializer.fromJson<String>(json['originalName']),
+      normalizedName: serializer.fromJson<String>(json['normalizedName']),
+      aliasesJson: serializer.fromJson<String>(json['aliasesJson']),
+      granularity: serializer.fromJson<String>(json['granularity']),
+      source: serializer.fromJson<String>(json['source']),
+      updateStatus: serializer.fromJson<String>(json['updateStatus']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'knowledgePointId': serializer.toJson<String>(knowledgePointId),
+      'originalName': serializer.toJson<String>(originalName),
+      'normalizedName': serializer.toJson<String>(normalizedName),
+      'aliasesJson': serializer.toJson<String>(aliasesJson),
+      'granularity': serializer.toJson<String>(granularity),
+      'source': serializer.toJson<String>(source),
+      'updateStatus': serializer.toJson<String>(updateStatus),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  KnowledgePointNormalizationRow copyWith(
+          {String? knowledgePointId,
+          String? originalName,
+          String? normalizedName,
+          String? aliasesJson,
+          String? granularity,
+          String? source,
+          String? updateStatus,
+          DateTime? updatedAt}) =>
+      KnowledgePointNormalizationRow(
+        knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+        originalName: originalName ?? this.originalName,
+        normalizedName: normalizedName ?? this.normalizedName,
+        aliasesJson: aliasesJson ?? this.aliasesJson,
+        granularity: granularity ?? this.granularity,
+        source: source ?? this.source,
+        updateStatus: updateStatus ?? this.updateStatus,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  KnowledgePointNormalizationRow copyWithCompanion(
+      KnowledgePointNormalizationsCompanion data) {
+    return KnowledgePointNormalizationRow(
+      knowledgePointId: data.knowledgePointId.present
+          ? data.knowledgePointId.value
+          : this.knowledgePointId,
+      originalName: data.originalName.present
+          ? data.originalName.value
+          : this.originalName,
+      normalizedName: data.normalizedName.present
+          ? data.normalizedName.value
+          : this.normalizedName,
+      aliasesJson:
+          data.aliasesJson.present ? data.aliasesJson.value : this.aliasesJson,
+      granularity:
+          data.granularity.present ? data.granularity.value : this.granularity,
+      source: data.source.present ? data.source.value : this.source,
+      updateStatus: data.updateStatus.present
+          ? data.updateStatus.value
+          : this.updateStatus,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointNormalizationRow(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('originalName: $originalName, ')
+          ..write('normalizedName: $normalizedName, ')
+          ..write('aliasesJson: $aliasesJson, ')
+          ..write('granularity: $granularity, ')
+          ..write('source: $source, ')
+          ..write('updateStatus: $updateStatus, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      knowledgePointId,
+      originalName,
+      normalizedName,
+      aliasesJson,
+      granularity,
+      source,
+      updateStatus,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgePointNormalizationRow &&
+          other.knowledgePointId == this.knowledgePointId &&
+          other.originalName == this.originalName &&
+          other.normalizedName == this.normalizedName &&
+          other.aliasesJson == this.aliasesJson &&
+          other.granularity == this.granularity &&
+          other.source == this.source &&
+          other.updateStatus == this.updateStatus &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KnowledgePointNormalizationsCompanion
+    extends UpdateCompanion<KnowledgePointNormalizationRow> {
+  final Value<String> knowledgePointId;
+  final Value<String> originalName;
+  final Value<String> normalizedName;
+  final Value<String> aliasesJson;
+  final Value<String> granularity;
+  final Value<String> source;
+  final Value<String> updateStatus;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const KnowledgePointNormalizationsCompanion({
+    this.knowledgePointId = const Value.absent(),
+    this.originalName = const Value.absent(),
+    this.normalizedName = const Value.absent(),
+    this.aliasesJson = const Value.absent(),
+    this.granularity = const Value.absent(),
+    this.source = const Value.absent(),
+    this.updateStatus = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgePointNormalizationsCompanion.insert({
+    required String knowledgePointId,
+    required String originalName,
+    required String normalizedName,
+    this.aliasesJson = const Value.absent(),
+    this.granularity = const Value.absent(),
+    this.source = const Value.absent(),
+    this.updateStatus = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : knowledgePointId = Value(knowledgePointId),
+        originalName = Value(originalName),
+        normalizedName = Value(normalizedName),
+        updatedAt = Value(updatedAt);
+  static Insertable<KnowledgePointNormalizationRow> custom({
+    Expression<String>? knowledgePointId,
+    Expression<String>? originalName,
+    Expression<String>? normalizedName,
+    Expression<String>? aliasesJson,
+    Expression<String>? granularity,
+    Expression<String>? source,
+    Expression<String>? updateStatus,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (knowledgePointId != null) 'knowledge_point_id': knowledgePointId,
+      if (originalName != null) 'original_name': originalName,
+      if (normalizedName != null) 'normalized_name': normalizedName,
+      if (aliasesJson != null) 'aliases_json': aliasesJson,
+      if (granularity != null) 'granularity': granularity,
+      if (source != null) 'source': source,
+      if (updateStatus != null) 'update_status': updateStatus,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgePointNormalizationsCompanion copyWith(
+      {Value<String>? knowledgePointId,
+      Value<String>? originalName,
+      Value<String>? normalizedName,
+      Value<String>? aliasesJson,
+      Value<String>? granularity,
+      Value<String>? source,
+      Value<String>? updateStatus,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return KnowledgePointNormalizationsCompanion(
+      knowledgePointId: knowledgePointId ?? this.knowledgePointId,
+      originalName: originalName ?? this.originalName,
+      normalizedName: normalizedName ?? this.normalizedName,
+      aliasesJson: aliasesJson ?? this.aliasesJson,
+      granularity: granularity ?? this.granularity,
+      source: source ?? this.source,
+      updateStatus: updateStatus ?? this.updateStatus,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (knowledgePointId.present) {
+      map['knowledge_point_id'] = Variable<String>(knowledgePointId.value);
+    }
+    if (originalName.present) {
+      map['original_name'] = Variable<String>(originalName.value);
+    }
+    if (normalizedName.present) {
+      map['normalized_name'] = Variable<String>(normalizedName.value);
+    }
+    if (aliasesJson.present) {
+      map['aliases_json'] = Variable<String>(aliasesJson.value);
+    }
+    if (granularity.present) {
+      map['granularity'] = Variable<String>(granularity.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (updateStatus.present) {
+      map['update_status'] = Variable<String>(updateStatus.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgePointNormalizationsCompanion(')
+          ..write('knowledgePointId: $knowledgePointId, ')
+          ..write('originalName: $originalName, ')
+          ..write('normalizedName: $normalizedName, ')
+          ..write('aliasesJson: $aliasesJson, ')
+          ..write('granularity: $granularity, ')
+          ..write('source: $source, ')
+          ..write('updateStatus: $updateStatus, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TaxonomyMergeLogsTable extends TaxonomyMergeLogs
+    with TableInfo<$TaxonomyMergeLogsTable, TaxonomyMergeLogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaxonomyMergeLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sourcePointIdMeta =
+      const VerificationMeta('sourcePointId');
+  @override
+  late final GeneratedColumn<String> sourcePointId = GeneratedColumn<String>(
+      'source_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _targetPointIdMeta =
+      const VerificationMeta('targetPointId');
+  @override
+  late final GeneratedColumn<String> targetPointId = GeneratedColumn<String>(
+      'target_point_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+      'reason', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _operatorTypeMeta =
+      const VerificationMeta('operatorType');
+  @override
+  late final GeneratedColumn<String> operatorType = GeneratedColumn<String>(
+      'operator_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('manual'));
+  static const VerificationMeta _migratedLinkCountMeta =
+      const VerificationMeta('migratedLinkCount');
+  @override
+  late final GeneratedColumn<int> migratedLinkCount = GeneratedColumn<int>(
+      'migrated_link_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        subjectId,
+        sourcePointId,
+        targetPointId,
+        reason,
+        operatorType,
+        migratedLinkCount,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'taxonomy_merge_logs';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<TaxonomyMergeLogRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('source_point_id')) {
+      context.handle(
+          _sourcePointIdMeta,
+          sourcePointId.isAcceptableOrUnknown(
+              data['source_point_id']!, _sourcePointIdMeta));
+    } else if (isInserting) {
+      context.missing(_sourcePointIdMeta);
+    }
+    if (data.containsKey('target_point_id')) {
+      context.handle(
+          _targetPointIdMeta,
+          targetPointId.isAcceptableOrUnknown(
+              data['target_point_id']!, _targetPointIdMeta));
+    } else if (isInserting) {
+      context.missing(_targetPointIdMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(_reasonMeta,
+          reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta));
+    }
+    if (data.containsKey('operator_type')) {
+      context.handle(
+          _operatorTypeMeta,
+          operatorType.isAcceptableOrUnknown(
+              data['operator_type']!, _operatorTypeMeta));
+    }
+    if (data.containsKey('migrated_link_count')) {
+      context.handle(
+          _migratedLinkCountMeta,
+          migratedLinkCount.isAcceptableOrUnknown(
+              data['migrated_link_count']!, _migratedLinkCountMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TaxonomyMergeLogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaxonomyMergeLogRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      sourcePointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}source_point_id'])!,
+      targetPointId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}target_point_id'])!,
+      reason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}reason'])!,
+      operatorType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}operator_type'])!,
+      migratedLinkCount: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}migrated_link_count'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $TaxonomyMergeLogsTable createAlias(String alias) {
+    return $TaxonomyMergeLogsTable(attachedDatabase, alias);
+  }
+}
+
+class TaxonomyMergeLogRow extends DataClass
+    implements Insertable<TaxonomyMergeLogRow> {
+  final String id;
+  final String subjectId;
+  final String sourcePointId;
+  final String targetPointId;
+  final String reason;
+  final String operatorType;
+  final int migratedLinkCount;
+  final DateTime createdAt;
+  const TaxonomyMergeLogRow(
+      {required this.id,
+      required this.subjectId,
+      required this.sourcePointId,
+      required this.targetPointId,
+      required this.reason,
+      required this.operatorType,
+      required this.migratedLinkCount,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['subject_id'] = Variable<String>(subjectId);
+    map['source_point_id'] = Variable<String>(sourcePointId);
+    map['target_point_id'] = Variable<String>(targetPointId);
+    map['reason'] = Variable<String>(reason);
+    map['operator_type'] = Variable<String>(operatorType);
+    map['migrated_link_count'] = Variable<int>(migratedLinkCount);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TaxonomyMergeLogsCompanion toCompanion(bool nullToAbsent) {
+    return TaxonomyMergeLogsCompanion(
+      id: Value(id),
+      subjectId: Value(subjectId),
+      sourcePointId: Value(sourcePointId),
+      targetPointId: Value(targetPointId),
+      reason: Value(reason),
+      operatorType: Value(operatorType),
+      migratedLinkCount: Value(migratedLinkCount),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TaxonomyMergeLogRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaxonomyMergeLogRow(
+      id: serializer.fromJson<String>(json['id']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      sourcePointId: serializer.fromJson<String>(json['sourcePointId']),
+      targetPointId: serializer.fromJson<String>(json['targetPointId']),
+      reason: serializer.fromJson<String>(json['reason']),
+      operatorType: serializer.fromJson<String>(json['operatorType']),
+      migratedLinkCount: serializer.fromJson<int>(json['migratedLinkCount']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'sourcePointId': serializer.toJson<String>(sourcePointId),
+      'targetPointId': serializer.toJson<String>(targetPointId),
+      'reason': serializer.toJson<String>(reason),
+      'operatorType': serializer.toJson<String>(operatorType),
+      'migratedLinkCount': serializer.toJson<int>(migratedLinkCount),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TaxonomyMergeLogRow copyWith(
+          {String? id,
+          String? subjectId,
+          String? sourcePointId,
+          String? targetPointId,
+          String? reason,
+          String? operatorType,
+          int? migratedLinkCount,
+          DateTime? createdAt}) =>
+      TaxonomyMergeLogRow(
+        id: id ?? this.id,
+        subjectId: subjectId ?? this.subjectId,
+        sourcePointId: sourcePointId ?? this.sourcePointId,
+        targetPointId: targetPointId ?? this.targetPointId,
+        reason: reason ?? this.reason,
+        operatorType: operatorType ?? this.operatorType,
+        migratedLinkCount: migratedLinkCount ?? this.migratedLinkCount,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  TaxonomyMergeLogRow copyWithCompanion(TaxonomyMergeLogsCompanion data) {
+    return TaxonomyMergeLogRow(
+      id: data.id.present ? data.id.value : this.id,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      sourcePointId: data.sourcePointId.present
+          ? data.sourcePointId.value
+          : this.sourcePointId,
+      targetPointId: data.targetPointId.present
+          ? data.targetPointId.value
+          : this.targetPointId,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      operatorType: data.operatorType.present
+          ? data.operatorType.value
+          : this.operatorType,
+      migratedLinkCount: data.migratedLinkCount.present
+          ? data.migratedLinkCount.value
+          : this.migratedLinkCount,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxonomyMergeLogRow(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('sourcePointId: $sourcePointId, ')
+          ..write('targetPointId: $targetPointId, ')
+          ..write('reason: $reason, ')
+          ..write('operatorType: $operatorType, ')
+          ..write('migratedLinkCount: $migratedLinkCount, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, subjectId, sourcePointId, targetPointId,
+      reason, operatorType, migratedLinkCount, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaxonomyMergeLogRow &&
+          other.id == this.id &&
+          other.subjectId == this.subjectId &&
+          other.sourcePointId == this.sourcePointId &&
+          other.targetPointId == this.targetPointId &&
+          other.reason == this.reason &&
+          other.operatorType == this.operatorType &&
+          other.migratedLinkCount == this.migratedLinkCount &&
+          other.createdAt == this.createdAt);
+}
+
+class TaxonomyMergeLogsCompanion extends UpdateCompanion<TaxonomyMergeLogRow> {
+  final Value<String> id;
+  final Value<String> subjectId;
+  final Value<String> sourcePointId;
+  final Value<String> targetPointId;
+  final Value<String> reason;
+  final Value<String> operatorType;
+  final Value<int> migratedLinkCount;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TaxonomyMergeLogsCompanion({
+    this.id = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.sourcePointId = const Value.absent(),
+    this.targetPointId = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.operatorType = const Value.absent(),
+    this.migratedLinkCount = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaxonomyMergeLogsCompanion.insert({
+    required String id,
+    required String subjectId,
+    required String sourcePointId,
+    required String targetPointId,
+    this.reason = const Value.absent(),
+    this.operatorType = const Value.absent(),
+    this.migratedLinkCount = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        subjectId = Value(subjectId),
+        sourcePointId = Value(sourcePointId),
+        targetPointId = Value(targetPointId),
+        createdAt = Value(createdAt);
+  static Insertable<TaxonomyMergeLogRow> custom({
+    Expression<String>? id,
+    Expression<String>? subjectId,
+    Expression<String>? sourcePointId,
+    Expression<String>? targetPointId,
+    Expression<String>? reason,
+    Expression<String>? operatorType,
+    Expression<int>? migratedLinkCount,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (sourcePointId != null) 'source_point_id': sourcePointId,
+      if (targetPointId != null) 'target_point_id': targetPointId,
+      if (reason != null) 'reason': reason,
+      if (operatorType != null) 'operator_type': operatorType,
+      if (migratedLinkCount != null) 'migrated_link_count': migratedLinkCount,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaxonomyMergeLogsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? subjectId,
+      Value<String>? sourcePointId,
+      Value<String>? targetPointId,
+      Value<String>? reason,
+      Value<String>? operatorType,
+      Value<int>? migratedLinkCount,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return TaxonomyMergeLogsCompanion(
+      id: id ?? this.id,
+      subjectId: subjectId ?? this.subjectId,
+      sourcePointId: sourcePointId ?? this.sourcePointId,
+      targetPointId: targetPointId ?? this.targetPointId,
+      reason: reason ?? this.reason,
+      operatorType: operatorType ?? this.operatorType,
+      migratedLinkCount: migratedLinkCount ?? this.migratedLinkCount,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (sourcePointId.present) {
+      map['source_point_id'] = Variable<String>(sourcePointId.value);
+    }
+    if (targetPointId.present) {
+      map['target_point_id'] = Variable<String>(targetPointId.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (operatorType.present) {
+      map['operator_type'] = Variable<String>(operatorType.value);
+    }
+    if (migratedLinkCount.present) {
+      map['migrated_link_count'] = Variable<int>(migratedLinkCount.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxonomyMergeLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('sourcePointId: $sourcePointId, ')
+          ..write('targetPointId: $targetPointId, ')
+          ..write('reason: $reason, ')
+          ..write('operatorType: $operatorType, ')
+          ..write('migratedLinkCount: $migratedLinkCount, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WrongWordsTable extends WrongWords
+    with TableInfo<$WrongWordsTable, WrongWordRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WrongWordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _questionIdMeta =
+      const VerificationMeta('questionId');
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+      'question_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _wordMeta = const VerificationMeta('word');
+  @override
+  late final GeneratedColumn<String> word = GeneratedColumn<String>(
+      'word', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _errorTypeMeta =
+      const VerificationMeta('errorType');
+  @override
+  late final GeneratedColumn<String> errorType = GeneratedColumn<String>(
+      'error_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _subjectIdMeta =
+      const VerificationMeta('subjectId');
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+      'subject_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _gradeMeta = const VerificationMeta('grade');
+  @override
+  late final GeneratedColumn<int> grade = GeneratedColumn<int>(
+      'grade', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _analysisVersionMeta =
+      const VerificationMeta('analysisVersion');
+  @override
+  late final GeneratedColumn<String> analysisVersion = GeneratedColumn<String>(
+      'analysis_version', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        questionId,
+        word,
+        errorType,
+        subjectId,
+        grade,
+        analysisVersion,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wrong_words';
+  @override
+  VerificationContext validateIntegrity(Insertable<WrongWordRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+          _questionIdMeta,
+          questionId.isAcceptableOrUnknown(
+              data['question_id']!, _questionIdMeta));
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('word')) {
+      context.handle(
+          _wordMeta, word.isAcceptableOrUnknown(data['word']!, _wordMeta));
+    } else if (isInserting) {
+      context.missing(_wordMeta);
+    }
+    if (data.containsKey('error_type')) {
+      context.handle(_errorTypeMeta,
+          errorType.isAcceptableOrUnknown(data['error_type']!, _errorTypeMeta));
+    } else if (isInserting) {
+      context.missing(_errorTypeMeta);
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(_subjectIdMeta,
+          subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta));
+    }
+    if (data.containsKey('grade')) {
+      context.handle(
+          _gradeMeta, grade.isAcceptableOrUnknown(data['grade']!, _gradeMeta));
+    }
+    if (data.containsKey('analysis_version')) {
+      context.handle(
+          _analysisVersionMeta,
+          analysisVersion.isAcceptableOrUnknown(
+              data['analysis_version']!, _analysisVersionMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WrongWordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WrongWordRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      questionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_id'])!,
+      word: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}word'])!,
+      errorType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error_type'])!,
+      subjectId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}subject_id'])!,
+      grade: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}grade'])!,
+      analysisVersion: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}analysis_version']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $WrongWordsTable createAlias(String alias) {
+    return $WrongWordsTable(attachedDatabase, alias);
+  }
+}
+
+class WrongWordRow extends DataClass implements Insertable<WrongWordRow> {
+  final String id;
+  final String questionId;
+  final String word;
+  final String errorType;
+  final String subjectId;
+  final int grade;
+  final String? analysisVersion;
+  final DateTime createdAt;
+  const WrongWordRow(
+      {required this.id,
+      required this.questionId,
+      required this.word,
+      required this.errorType,
+      required this.subjectId,
+      required this.grade,
+      this.analysisVersion,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['question_id'] = Variable<String>(questionId);
+    map['word'] = Variable<String>(word);
+    map['error_type'] = Variable<String>(errorType);
+    map['subject_id'] = Variable<String>(subjectId);
+    map['grade'] = Variable<int>(grade);
+    if (!nullToAbsent || analysisVersion != null) {
+      map['analysis_version'] = Variable<String>(analysisVersion);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  WrongWordsCompanion toCompanion(bool nullToAbsent) {
+    return WrongWordsCompanion(
+      id: Value(id),
+      questionId: Value(questionId),
+      word: Value(word),
+      errorType: Value(errorType),
+      subjectId: Value(subjectId),
+      grade: Value(grade),
+      analysisVersion: analysisVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(analysisVersion),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory WrongWordRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WrongWordRow(
+      id: serializer.fromJson<String>(json['id']),
+      questionId: serializer.fromJson<String>(json['questionId']),
+      word: serializer.fromJson<String>(json['word']),
+      errorType: serializer.fromJson<String>(json['errorType']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      grade: serializer.fromJson<int>(json['grade']),
+      analysisVersion: serializer.fromJson<String?>(json['analysisVersion']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'questionId': serializer.toJson<String>(questionId),
+      'word': serializer.toJson<String>(word),
+      'errorType': serializer.toJson<String>(errorType),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'grade': serializer.toJson<int>(grade),
+      'analysisVersion': serializer.toJson<String?>(analysisVersion),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  WrongWordRow copyWith(
+          {String? id,
+          String? questionId,
+          String? word,
+          String? errorType,
+          String? subjectId,
+          int? grade,
+          Value<String?> analysisVersion = const Value.absent(),
+          DateTime? createdAt}) =>
+      WrongWordRow(
+        id: id ?? this.id,
+        questionId: questionId ?? this.questionId,
+        word: word ?? this.word,
+        errorType: errorType ?? this.errorType,
+        subjectId: subjectId ?? this.subjectId,
+        grade: grade ?? this.grade,
+        analysisVersion: analysisVersion.present
+            ? analysisVersion.value
+            : this.analysisVersion,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  WrongWordRow copyWithCompanion(WrongWordsCompanion data) {
+    return WrongWordRow(
+      id: data.id.present ? data.id.value : this.id,
+      questionId:
+          data.questionId.present ? data.questionId.value : this.questionId,
+      word: data.word.present ? data.word.value : this.word,
+      errorType: data.errorType.present ? data.errorType.value : this.errorType,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      grade: data.grade.present ? data.grade.value : this.grade,
+      analysisVersion: data.analysisVersion.present
+          ? data.analysisVersion.value
+          : this.analysisVersion,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WrongWordRow(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('word: $word, ')
+          ..write('errorType: $errorType, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('grade: $grade, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, questionId, word, errorType, subjectId,
+      grade, analysisVersion, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WrongWordRow &&
+          other.id == this.id &&
+          other.questionId == this.questionId &&
+          other.word == this.word &&
+          other.errorType == this.errorType &&
+          other.subjectId == this.subjectId &&
+          other.grade == this.grade &&
+          other.analysisVersion == this.analysisVersion &&
+          other.createdAt == this.createdAt);
+}
+
+class WrongWordsCompanion extends UpdateCompanion<WrongWordRow> {
+  final Value<String> id;
+  final Value<String> questionId;
+  final Value<String> word;
+  final Value<String> errorType;
+  final Value<String> subjectId;
+  final Value<int> grade;
+  final Value<String?> analysisVersion;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const WrongWordsCompanion({
+    this.id = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.word = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WrongWordsCompanion.insert({
+    required String id,
+    required String questionId,
+    required String word,
+    required String errorType,
+    this.subjectId = const Value.absent(),
+    this.grade = const Value.absent(),
+    this.analysisVersion = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        questionId = Value(questionId),
+        word = Value(word),
+        errorType = Value(errorType),
+        createdAt = Value(createdAt);
+  static Insertable<WrongWordRow> custom({
+    Expression<String>? id,
+    Expression<String>? questionId,
+    Expression<String>? word,
+    Expression<String>? errorType,
+    Expression<String>? subjectId,
+    Expression<int>? grade,
+    Expression<String>? analysisVersion,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (questionId != null) 'question_id': questionId,
+      if (word != null) 'word': word,
+      if (errorType != null) 'error_type': errorType,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (grade != null) 'grade': grade,
+      if (analysisVersion != null) 'analysis_version': analysisVersion,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WrongWordsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? questionId,
+      Value<String>? word,
+      Value<String>? errorType,
+      Value<String>? subjectId,
+      Value<int>? grade,
+      Value<String?>? analysisVersion,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return WrongWordsCompanion(
+      id: id ?? this.id,
+      questionId: questionId ?? this.questionId,
+      word: word ?? this.word,
+      errorType: errorType ?? this.errorType,
+      subjectId: subjectId ?? this.subjectId,
+      grade: grade ?? this.grade,
+      analysisVersion: analysisVersion ?? this.analysisVersion,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (word.present) {
+      map['word'] = Variable<String>(word.value);
+    }
+    if (errorType.present) {
+      map['error_type'] = Variable<String>(errorType.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (grade.present) {
+      map['grade'] = Variable<int>(grade.value);
+    }
+    if (analysisVersion.present) {
+      map['analysis_version'] = Variable<String>(analysisVersion.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WrongWordsCompanion(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('word: $word, ')
+          ..write('errorType: $errorType, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('grade: $grade, ')
+          ..write('analysisVersion: $analysisVersion, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -18465,6 +19847,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PaperAttemptsTable paperAttempts = $PaperAttemptsTable(this);
   late final $PaperAttemptItemsTable paperAttemptItems =
       $PaperAttemptItemsTable(this);
+  late final $KnowledgePointNormalizationsTable knowledgePointNormalizations =
+      $KnowledgePointNormalizationsTable(this);
+  late final $TaxonomyMergeLogsTable taxonomyMergeLogs =
+      $TaxonomyMergeLogsTable(this);
+  late final $WrongWordsTable wrongWords = $WrongWordsTable(this);
   late final Index idxQuestionSubject = Index('idx_question_subject',
       'CREATE INDEX idx_question_subject ON question_records (subject_id)');
   late final Index idxQuestionMaterial = Index('idx_question_material',
@@ -18526,6 +19913,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_attempt_seed_question ON attempts (seed_question_id)');
   late final Index idxAkpKnowledgePoint = Index('idx_akp_knowledge_point',
       'CREATE INDEX idx_akp_knowledge_point ON attempt_knowledge_points (knowledge_point_id)');
+  late final Index idxWrongWordsQuestion = Index('idx_wrong_words_question',
+      'CREATE INDEX idx_wrong_words_question ON wrong_words (question_id)');
+  late final Index idxWrongWordsWord = Index('idx_wrong_words_word',
+      'CREATE INDEX idx_wrong_words_word ON wrong_words (word)');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -18564,6 +19955,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         paperItems,
         paperAttempts,
         paperAttemptItems,
+        knowledgePointNormalizations,
+        taxonomyMergeLogs,
+        wrongWords,
         idxQuestionSubject,
         idxQuestionMaterial,
         idxQuestionGrade,
@@ -18593,7 +19987,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         idxAttemptCreatedAt,
         idxAttemptContext,
         idxAttemptSeedQuestion,
-        idxAkpKnowledgePoint
+        idxAkpKnowledgePoint,
+        idxWrongWordsQuestion,
+        idxWrongWordsWord
       ];
 }
 
@@ -22793,6 +24189,7 @@ typedef $$KnowledgePrerequisitesTableCreateCompanionBuilder
   Value<String> reason,
   Value<String> taxonomyVersion,
   Value<int> depth,
+  Value<String> source,
   Value<int> rowid,
 });
 typedef $$KnowledgePrerequisitesTableUpdateCompanionBuilder
@@ -22803,6 +24200,7 @@ typedef $$KnowledgePrerequisitesTableUpdateCompanionBuilder
   Value<String> reason,
   Value<String> taxonomyVersion,
   Value<int> depth,
+  Value<String> source,
   Value<int> rowid,
 });
 
@@ -22835,6 +24233,9 @@ class $$KnowledgePrerequisitesTableFilterComposer
 
   ColumnFilters<int> get depth => $composableBuilder(
       column: $table.depth, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
 }
 
 class $$KnowledgePrerequisitesTableOrderingComposer
@@ -22866,6 +24267,9 @@ class $$KnowledgePrerequisitesTableOrderingComposer
 
   ColumnOrderings<int> get depth => $composableBuilder(
       column: $table.depth, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
 }
 
 class $$KnowledgePrerequisitesTableAnnotationComposer
@@ -22894,6 +24298,9 @@ class $$KnowledgePrerequisitesTableAnnotationComposer
 
   GeneratedColumn<int> get depth =>
       $composableBuilder(column: $table.depth, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 }
 
 class $$KnowledgePrerequisitesTableTableManager extends RootTableManager<
@@ -22933,6 +24340,7 @@ class $$KnowledgePrerequisitesTableTableManager extends RootTableManager<
             Value<String> reason = const Value.absent(),
             Value<String> taxonomyVersion = const Value.absent(),
             Value<int> depth = const Value.absent(),
+            Value<String> source = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               KnowledgePrerequisitesCompanion(
@@ -22942,6 +24350,7 @@ class $$KnowledgePrerequisitesTableTableManager extends RootTableManager<
             reason: reason,
             taxonomyVersion: taxonomyVersion,
             depth: depth,
+            source: source,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -22951,6 +24360,7 @@ class $$KnowledgePrerequisitesTableTableManager extends RootTableManager<
             Value<String> reason = const Value.absent(),
             Value<String> taxonomyVersion = const Value.absent(),
             Value<int> depth = const Value.absent(),
+            Value<String> source = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               KnowledgePrerequisitesCompanion.insert(
@@ -22960,6 +24370,7 @@ class $$KnowledgePrerequisitesTableTableManager extends RootTableManager<
             reason: reason,
             taxonomyVersion: taxonomyVersion,
             depth: depth,
+            source: source,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -27894,6 +29305,682 @@ typedef $$PaperAttemptItemsTableProcessedTableManager = ProcessedTableManager<
     ),
     PaperAttemptItemRow,
     PrefetchHooks Function()>;
+typedef $$KnowledgePointNormalizationsTableCreateCompanionBuilder
+    = KnowledgePointNormalizationsCompanion Function({
+  required String knowledgePointId,
+  required String originalName,
+  required String normalizedName,
+  Value<String> aliasesJson,
+  Value<String> granularity,
+  Value<String> source,
+  Value<String> updateStatus,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$KnowledgePointNormalizationsTableUpdateCompanionBuilder
+    = KnowledgePointNormalizationsCompanion Function({
+  Value<String> knowledgePointId,
+  Value<String> originalName,
+  Value<String> normalizedName,
+  Value<String> aliasesJson,
+  Value<String> granularity,
+  Value<String> source,
+  Value<String> updateStatus,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$KnowledgePointNormalizationsTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgePointNormalizationsTable> {
+  $$KnowledgePointNormalizationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get originalName => $composableBuilder(
+      column: $table.originalName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get normalizedName => $composableBuilder(
+      column: $table.normalizedName,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get aliasesJson => $composableBuilder(
+      column: $table.aliasesJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get granularity => $composableBuilder(
+      column: $table.granularity, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updateStatus => $composableBuilder(
+      column: $table.updateStatus, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$KnowledgePointNormalizationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgePointNormalizationsTable> {
+  $$KnowledgePointNormalizationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get originalName => $composableBuilder(
+      column: $table.originalName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get normalizedName => $composableBuilder(
+      column: $table.normalizedName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get aliasesJson => $composableBuilder(
+      column: $table.aliasesJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get granularity => $composableBuilder(
+      column: $table.granularity, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updateStatus => $composableBuilder(
+      column: $table.updateStatus,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$KnowledgePointNormalizationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgePointNormalizationsTable> {
+  $$KnowledgePointNormalizationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get knowledgePointId => $composableBuilder(
+      column: $table.knowledgePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get originalName => $composableBuilder(
+      column: $table.originalName, builder: (column) => column);
+
+  GeneratedColumn<String> get normalizedName => $composableBuilder(
+      column: $table.normalizedName, builder: (column) => column);
+
+  GeneratedColumn<String> get aliasesJson => $composableBuilder(
+      column: $table.aliasesJson, builder: (column) => column);
+
+  GeneratedColumn<String> get granularity => $composableBuilder(
+      column: $table.granularity, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get updateStatus => $composableBuilder(
+      column: $table.updateStatus, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$KnowledgePointNormalizationsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $KnowledgePointNormalizationsTable,
+    KnowledgePointNormalizationRow,
+    $$KnowledgePointNormalizationsTableFilterComposer,
+    $$KnowledgePointNormalizationsTableOrderingComposer,
+    $$KnowledgePointNormalizationsTableAnnotationComposer,
+    $$KnowledgePointNormalizationsTableCreateCompanionBuilder,
+    $$KnowledgePointNormalizationsTableUpdateCompanionBuilder,
+    (
+      KnowledgePointNormalizationRow,
+      BaseReferences<_$AppDatabase, $KnowledgePointNormalizationsTable,
+          KnowledgePointNormalizationRow>
+    ),
+    KnowledgePointNormalizationRow,
+    PrefetchHooks Function()> {
+  $$KnowledgePointNormalizationsTableTableManager(
+      _$AppDatabase db, $KnowledgePointNormalizationsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgePointNormalizationsTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgePointNormalizationsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KnowledgePointNormalizationsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> knowledgePointId = const Value.absent(),
+            Value<String> originalName = const Value.absent(),
+            Value<String> normalizedName = const Value.absent(),
+            Value<String> aliasesJson = const Value.absent(),
+            Value<String> granularity = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> updateStatus = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointNormalizationsCompanion(
+            knowledgePointId: knowledgePointId,
+            originalName: originalName,
+            normalizedName: normalizedName,
+            aliasesJson: aliasesJson,
+            granularity: granularity,
+            source: source,
+            updateStatus: updateStatus,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String knowledgePointId,
+            required String originalName,
+            required String normalizedName,
+            Value<String> aliasesJson = const Value.absent(),
+            Value<String> granularity = const Value.absent(),
+            Value<String> source = const Value.absent(),
+            Value<String> updateStatus = const Value.absent(),
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              KnowledgePointNormalizationsCompanion.insert(
+            knowledgePointId: knowledgePointId,
+            originalName: originalName,
+            normalizedName: normalizedName,
+            aliasesJson: aliasesJson,
+            granularity: granularity,
+            source: source,
+            updateStatus: updateStatus,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$KnowledgePointNormalizationsTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $KnowledgePointNormalizationsTable,
+        KnowledgePointNormalizationRow,
+        $$KnowledgePointNormalizationsTableFilterComposer,
+        $$KnowledgePointNormalizationsTableOrderingComposer,
+        $$KnowledgePointNormalizationsTableAnnotationComposer,
+        $$KnowledgePointNormalizationsTableCreateCompanionBuilder,
+        $$KnowledgePointNormalizationsTableUpdateCompanionBuilder,
+        (
+          KnowledgePointNormalizationRow,
+          BaseReferences<_$AppDatabase, $KnowledgePointNormalizationsTable,
+              KnowledgePointNormalizationRow>
+        ),
+        KnowledgePointNormalizationRow,
+        PrefetchHooks Function()>;
+typedef $$TaxonomyMergeLogsTableCreateCompanionBuilder
+    = TaxonomyMergeLogsCompanion Function({
+  required String id,
+  required String subjectId,
+  required String sourcePointId,
+  required String targetPointId,
+  Value<String> reason,
+  Value<String> operatorType,
+  Value<int> migratedLinkCount,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$TaxonomyMergeLogsTableUpdateCompanionBuilder
+    = TaxonomyMergeLogsCompanion Function({
+  Value<String> id,
+  Value<String> subjectId,
+  Value<String> sourcePointId,
+  Value<String> targetPointId,
+  Value<String> reason,
+  Value<String> operatorType,
+  Value<int> migratedLinkCount,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$TaxonomyMergeLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $TaxonomyMergeLogsTable> {
+  $$TaxonomyMergeLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sourcePointId => $composableBuilder(
+      column: $table.sourcePointId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get targetPointId => $composableBuilder(
+      column: $table.targetPointId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get reason => $composableBuilder(
+      column: $table.reason, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get operatorType => $composableBuilder(
+      column: $table.operatorType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get migratedLinkCount => $composableBuilder(
+      column: $table.migratedLinkCount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$TaxonomyMergeLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TaxonomyMergeLogsTable> {
+  $$TaxonomyMergeLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sourcePointId => $composableBuilder(
+      column: $table.sourcePointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get targetPointId => $composableBuilder(
+      column: $table.targetPointId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+      column: $table.reason, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get operatorType => $composableBuilder(
+      column: $table.operatorType,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get migratedLinkCount => $composableBuilder(
+      column: $table.migratedLinkCount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$TaxonomyMergeLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TaxonomyMergeLogsTable> {
+  $$TaxonomyMergeLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePointId => $composableBuilder(
+      column: $table.sourcePointId, builder: (column) => column);
+
+  GeneratedColumn<String> get targetPointId => $composableBuilder(
+      column: $table.targetPointId, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get operatorType => $composableBuilder(
+      column: $table.operatorType, builder: (column) => column);
+
+  GeneratedColumn<int> get migratedLinkCount => $composableBuilder(
+      column: $table.migratedLinkCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TaxonomyMergeLogsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $TaxonomyMergeLogsTable,
+    TaxonomyMergeLogRow,
+    $$TaxonomyMergeLogsTableFilterComposer,
+    $$TaxonomyMergeLogsTableOrderingComposer,
+    $$TaxonomyMergeLogsTableAnnotationComposer,
+    $$TaxonomyMergeLogsTableCreateCompanionBuilder,
+    $$TaxonomyMergeLogsTableUpdateCompanionBuilder,
+    (
+      TaxonomyMergeLogRow,
+      BaseReferences<_$AppDatabase, $TaxonomyMergeLogsTable,
+          TaxonomyMergeLogRow>
+    ),
+    TaxonomyMergeLogRow,
+    PrefetchHooks Function()> {
+  $$TaxonomyMergeLogsTableTableManager(
+      _$AppDatabase db, $TaxonomyMergeLogsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaxonomyMergeLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaxonomyMergeLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaxonomyMergeLogsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<String> sourcePointId = const Value.absent(),
+            Value<String> targetPointId = const Value.absent(),
+            Value<String> reason = const Value.absent(),
+            Value<String> operatorType = const Value.absent(),
+            Value<int> migratedLinkCount = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TaxonomyMergeLogsCompanion(
+            id: id,
+            subjectId: subjectId,
+            sourcePointId: sourcePointId,
+            targetPointId: targetPointId,
+            reason: reason,
+            operatorType: operatorType,
+            migratedLinkCount: migratedLinkCount,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String subjectId,
+            required String sourcePointId,
+            required String targetPointId,
+            Value<String> reason = const Value.absent(),
+            Value<String> operatorType = const Value.absent(),
+            Value<int> migratedLinkCount = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TaxonomyMergeLogsCompanion.insert(
+            id: id,
+            subjectId: subjectId,
+            sourcePointId: sourcePointId,
+            targetPointId: targetPointId,
+            reason: reason,
+            operatorType: operatorType,
+            migratedLinkCount: migratedLinkCount,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$TaxonomyMergeLogsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $TaxonomyMergeLogsTable,
+    TaxonomyMergeLogRow,
+    $$TaxonomyMergeLogsTableFilterComposer,
+    $$TaxonomyMergeLogsTableOrderingComposer,
+    $$TaxonomyMergeLogsTableAnnotationComposer,
+    $$TaxonomyMergeLogsTableCreateCompanionBuilder,
+    $$TaxonomyMergeLogsTableUpdateCompanionBuilder,
+    (
+      TaxonomyMergeLogRow,
+      BaseReferences<_$AppDatabase, $TaxonomyMergeLogsTable,
+          TaxonomyMergeLogRow>
+    ),
+    TaxonomyMergeLogRow,
+    PrefetchHooks Function()>;
+typedef $$WrongWordsTableCreateCompanionBuilder = WrongWordsCompanion Function({
+  required String id,
+  required String questionId,
+  required String word,
+  required String errorType,
+  Value<String> subjectId,
+  Value<int> grade,
+  Value<String?> analysisVersion,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$WrongWordsTableUpdateCompanionBuilder = WrongWordsCompanion Function({
+  Value<String> id,
+  Value<String> questionId,
+  Value<String> word,
+  Value<String> errorType,
+  Value<String> subjectId,
+  Value<int> grade,
+  Value<String?> analysisVersion,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$WrongWordsTableFilterComposer
+    extends Composer<_$AppDatabase, $WrongWordsTable> {
+  $$WrongWordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get word => $composableBuilder(
+      column: $table.word, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$WrongWordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WrongWordsTable> {
+  $$WrongWordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get word => $composableBuilder(
+      column: $table.word, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get errorType => $composableBuilder(
+      column: $table.errorType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+      column: $table.subjectId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get grade => $composableBuilder(
+      column: $table.grade, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$WrongWordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WrongWordsTable> {
+  $$WrongWordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+      column: $table.questionId, builder: (column) => column);
+
+  GeneratedColumn<String> get word =>
+      $composableBuilder(column: $table.word, builder: (column) => column);
+
+  GeneratedColumn<String> get errorType =>
+      $composableBuilder(column: $table.errorType, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<int> get grade =>
+      $composableBuilder(column: $table.grade, builder: (column) => column);
+
+  GeneratedColumn<String> get analysisVersion => $composableBuilder(
+      column: $table.analysisVersion, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$WrongWordsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $WrongWordsTable,
+    WrongWordRow,
+    $$WrongWordsTableFilterComposer,
+    $$WrongWordsTableOrderingComposer,
+    $$WrongWordsTableAnnotationComposer,
+    $$WrongWordsTableCreateCompanionBuilder,
+    $$WrongWordsTableUpdateCompanionBuilder,
+    (
+      WrongWordRow,
+      BaseReferences<_$AppDatabase, $WrongWordsTable, WrongWordRow>
+    ),
+    WrongWordRow,
+    PrefetchHooks Function()> {
+  $$WrongWordsTableTableManager(_$AppDatabase db, $WrongWordsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WrongWordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WrongWordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WrongWordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> questionId = const Value.absent(),
+            Value<String> word = const Value.absent(),
+            Value<String> errorType = const Value.absent(),
+            Value<String> subjectId = const Value.absent(),
+            Value<int> grade = const Value.absent(),
+            Value<String?> analysisVersion = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              WrongWordsCompanion(
+            id: id,
+            questionId: questionId,
+            word: word,
+            errorType: errorType,
+            subjectId: subjectId,
+            grade: grade,
+            analysisVersion: analysisVersion,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String questionId,
+            required String word,
+            required String errorType,
+            Value<String> subjectId = const Value.absent(),
+            Value<int> grade = const Value.absent(),
+            Value<String?> analysisVersion = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              WrongWordsCompanion.insert(
+            id: id,
+            questionId: questionId,
+            word: word,
+            errorType: errorType,
+            subjectId: subjectId,
+            grade: grade,
+            analysisVersion: analysisVersion,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$WrongWordsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $WrongWordsTable,
+    WrongWordRow,
+    $$WrongWordsTableFilterComposer,
+    $$WrongWordsTableOrderingComposer,
+    $$WrongWordsTableAnnotationComposer,
+    $$WrongWordsTableCreateCompanionBuilder,
+    $$WrongWordsTableUpdateCompanionBuilder,
+    (
+      WrongWordRow,
+      BaseReferences<_$AppDatabase, $WrongWordsTable, WrongWordRow>
+    ),
+    WrongWordRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -27971,4 +30058,12 @@ class $AppDatabaseManager {
       $$PaperAttemptsTableTableManager(_db, _db.paperAttempts);
   $$PaperAttemptItemsTableTableManager get paperAttemptItems =>
       $$PaperAttemptItemsTableTableManager(_db, _db.paperAttemptItems);
+  $$KnowledgePointNormalizationsTableTableManager
+      get knowledgePointNormalizations =>
+          $$KnowledgePointNormalizationsTableTableManager(
+              _db, _db.knowledgePointNormalizations);
+  $$TaxonomyMergeLogsTableTableManager get taxonomyMergeLogs =>
+      $$TaxonomyMergeLogsTableTableManager(_db, _db.taxonomyMergeLogs);
+  $$WrongWordsTableTableManager get wrongWords =>
+      $$WrongWordsTableTableManager(_db, _db.wrongWords);
 }

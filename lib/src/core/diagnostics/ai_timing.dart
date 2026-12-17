@@ -24,6 +24,9 @@ class AiTiming {
 
   static void reset() => _recent.clear();
 
+  /// 供真机证据采集导出：只包含阶段名与毫秒数，可一次复制整组题目的记录。
+  static String exportText() => _recent.join('\n');
+
   static void record(String stage, Duration elapsed) {
     final ms = elapsed.inMilliseconds < 0 ? 0 : elapsed.inMilliseconds;
     final line = '[AiTiming] $stage elapsedMs=$ms';

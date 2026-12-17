@@ -89,14 +89,19 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           jsonDecode(draft) as Map<String, dynamic>,
         );
         await ref.read(questionRepositoryProvider).saveDraft(record);
-        await service.complete(task.id);
-        // 后台解析任务重试落库后与其它保存入口一致触发知识点分类与图片入库后处理。
-        unawaited(ref.read(questionClassificationRunnerProvider)([record]));
         try {
-          await ref
-              .read(questionImagePostProcessorProvider)
-              .processQuestion(record.id);
-        } catch (_) {}
+          await ref.read(wrongWordsServiceProvider).saveForQuestion(record);
+        } catch (error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('错字记录保存失败：$error')),
+            );
+          }
+        }
+        await service.complete(task.id);
+        // 后台解析任务重试落库后与其它保存入口一致触发知识点分类，
+        // 图片后处理由分类流程在分类结果确定后执行。
+        unawaited(ref.read(questionClassificationRunnerProvider)([record]));
       } catch (e) {
         await service.fail(task.id, errorCode: 'save_$e');
         rethrow;

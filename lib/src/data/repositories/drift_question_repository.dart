@@ -12,6 +12,7 @@ import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'dart:convert';
+import 'dart:io';
 
 class DriftQuestionRepository implements QuestionRepository {
   DriftQuestionRepository(
@@ -96,7 +97,9 @@ class DriftQuestionRepository implements QuestionRepository {
   @override
   Future<void> saveDraft(domain.QuestionRecord record) async {
     try {
-      await _saveRecord(record, includeExercises: true);
+      await _db.transaction(
+        () => _saveRecord(record, includeExercises: true),
+      );
     } on QuestionSaveException {
       rethrow;
     } catch (error) {
@@ -141,11 +144,52 @@ class DriftQuestionRepository implements QuestionRepository {
     // 保留规则：试卷本身与试卷题目快照保留，仅把 paper_items.question_id
     // 置空；历史答题对应的 paper_attempt_items.attempt_id 置空。
     final mastery = MasteryService(_db);
+    // C5：先收集可能变为孤儿的图片路径；事务提交后再按引用关系清理文件。
+    final candidateImages = <String>{};
     await _db.transaction(() async {
       final questionRow = await (_db.select(_db.questionRecords)
             ..where((t) => t.id.equals(id)))
           .getSingleOrNull();
+      void collect(String? path) {
+        final trimmed = (path ?? '').trim();
+        if (trimmed.isNotEmpty) candidateImages.add(trimmed);
+      }
+      if (questionRow != null) {
+        collect(questionRow.originalImagePath);
+        collect(questionRow.displayImagePath);
+      }
+      final questionAttachments = await (_db.select(_db.questionAttachments)
+            ..where((t) => t.questionId.equals(id)))
+          .get();
+      for (final attachment in questionAttachments) {
+        collect(attachment.imagePath);
+      }
       final materialId = (questionRow?.materialId ?? '').trim();
+      if (materialId.isNotEmpty) {
+        final materialAttachments =
+            await (_db.select(_db.questionAttachments)
+                  ..where((t) => t.materialId.equals(materialId)))
+                .get();
+        for (final attachment in materialAttachments) {
+          collect(attachment.imagePath);
+        }
+        final materialPages = await (_db.select(_db.materialPages)
+              ..where((t) => t.materialId.equals(materialId)))
+            .get();
+        for (final page in materialPages) {
+          collect(page.imagePath);
+        }
+        final pageIds = <String>[for (final page in materialPages) page.id];
+        if (pageIds.isNotEmpty) {
+          final pageAttachments =
+              await (_db.select(_db.questionAttachments)
+                    ..where((t) => t.pageId.isIn(pageIds)))
+                  .get();
+          for (final attachment in pageAttachments) {
+            collect(attachment.imagePath);
+          }
+        }
+      }
       final attemptRows = await (_db.select(_db.attempts)
             ..where((t) => t.questionId.equals(id)))
           .get();
@@ -210,6 +254,10 @@ class DriftQuestionRepository implements QuestionRepository {
       await (_db.delete(_db.settingsEntries)
             ..where((t) => t.key.equals('pending_classification_$id')))
           .go();
+      // C5：清理该题尚未完成的导入草稿/审阅任务，避免草稿指向已删除题目。
+      await (_db.delete(_db.importTasks)
+            ..where((t) => t.clientRequestId.equals(id)))
+          .go();
       await (_db.delete(_db.questionRecords)
             ..where((t) => t.id.equals(id)))
           .go();
@@ -243,18 +291,98 @@ class DriftQuestionRepository implements QuestionRepository {
         await mastery.recomputePoint(pointId);
       }
     });
+    await _cleanupUnreferencedImages(candidateImages);
+  }
+
+  /// C5：删除数据库已不再引用的图片；失败收集后抛出可见错误。
+  Future<void> _cleanupUnreferencedImages(Set<String> candidatePaths) async {
+    if (candidatePaths.isEmpty) return;
+    final failed = <String>[];
+    for (final path in candidatePaths) {
+      final file = File(path);
+      if (!await file.exists()) continue;
+      if (await _isImageReferenced(path)) continue;
+      try {
+        await file.delete();
+      } catch (error) {
+        failed.add('$path（$error）');
+      }
+    }
+    if (failed.isNotEmpty) {
+      throw QuestionDeleteException(
+        '题目数据已删除，但 ${failed.length} 张图片清理失败：${failed.join('；')}',
+        failedPaths: failed,
+      );
+    }
+  }
+
+  Future<bool> _isImageReferenced(String path) async {
+    final questionRef = await (_db.select(_db.questionRecords)
+          ..where((t) =>
+              t.originalImagePath.equals(path) |
+              t.displayImagePath.equals(path))
+          ..limit(1))
+        .get();
+    if (questionRef.isNotEmpty) return true;
+    final attachmentRef = await (_db.select(_db.questionAttachments)
+          ..where((t) => t.imagePath.equals(path))
+          ..limit(1))
+        .get();
+    if (attachmentRef.isNotEmpty) return true;
+    final pageRef = await (_db.select(_db.materialPages)
+          ..where((t) => t.imagePath.equals(path))
+          ..limit(1))
+        .get();
+    if (pageRef.isNotEmpty) return true;
+    // 导入任务草稿/输入 JSON 中仍引用的文件不能删除。
+    final tasks = await _db.select(_db.importTasks).get();
+    for (final task in tasks) {
+      if (task.inputJson.contains(path)) return true;
+      if ((task.draftJson ?? '').contains(path)) return true;
+    }
+    return false;
   }
 
   /// 普通题目更新只写题目表，不触碰练习题（P0-3）。
   @override
   Future<void> update(domain.QuestionRecord record) async {
     try {
-      await _saveRecord(record, includeExercises: false);
+      await _db.transaction(
+        () => _saveRecord(record, includeExercises: false),
+      );
     } on QuestionSaveException {
       rethrow;
     } catch (error) {
       throw QuestionSaveException(
         '题目更新失败（${record.id}）：${_briefError(error)}',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<void> saveExercises(
+    String questionId,
+    List<GeneratedExercise> exercises,
+  ) async {
+    if (exercises.isEmpty) return;
+    try {
+      await _db.transaction(() async {
+        final exists = await (_db.select(_db.questionRecords)
+              ..where((t) => t.id.equals(questionId) & t.deletedAt.isNull()))
+            .getSingleOrNull();
+        if (exists == null) {
+          throw QuestionSaveException(
+            '练习题保存失败：题目不存在（$questionId）',
+          );
+        }
+        await _saveExercises(questionId, exercises);
+      });
+    } on QuestionSaveException {
+      rethrow;
+    } catch (error) {
+      throw QuestionSaveException(
+        '练习题保存失败（$questionId）：${_briefError(error)}',
         cause: error,
       );
     }
@@ -291,6 +419,9 @@ class DriftQuestionRepository implements QuestionRepository {
     domain.QuestionRecord record, {
     required bool includeExercises,
   }) async {
+    final existingRecord = await (_db.select(_db.questionRecords)
+          ..where((t) => t.id.equals(record.id)))
+        .getSingleOrNull();
     // 新题分配短 ID 序号；同时写入分类/学段快照。
     int? seqNo = record.seqNo;
     if (seqNo == null && record.parentQuestionId == null) {
@@ -310,7 +441,9 @@ class DriftQuestionRepository implements QuestionRepository {
             id: Value(record.id),
             subject: Value(record.subject.name),
             originalImagePath: Value(record.imagePath),
-            displayImagePath: Value(record.displayImagePath),
+            displayImagePath: Value(
+              record.displayImagePath ?? existingRecord?.displayImagePath,
+            ),
             originalText: Value(record.extractedQuestionText),
             correctedText: Value(record.normalizedQuestionText),
             masteryLevel: Value(record.masteryLevel.name),
@@ -321,7 +454,7 @@ class DriftQuestionRepository implements QuestionRepository {
             updatedAt: Value(record.updatedAt),
             aiAnalysisJson: Value(record.analysisResult != null
                 ? jsonEncode(record.analysisResult!.toJson())
-                : null),
+                : existingRecord?.aiAnalysisJson),
             tags: Value(record.tags.join(',')),
             aiTags: Value(record.aiTags.join(',')),
             aiKnowledgePoints: Value(record.aiKnowledgePoints.join(',')),
@@ -334,7 +467,7 @@ class DriftQuestionRepository implements QuestionRepository {
                   record.subject,
                   grade: record.grade ?? term?.grade,
                 )),
-            materialId: Value(record.materialId),
+            materialId: Value(record.materialId ?? existingRecord?.materialId),
             shortId: Value(record.shortId ??
                 (seqNo != null ? shortIdFor(seqNo) : null)),
             seqNo: Value(seqNo),
@@ -375,16 +508,32 @@ class DriftQuestionRepository implements QuestionRepository {
     final existingById = <String, db.GeneratedExercise>{
       for (final row in existingRows) row.id: row,
     };
+    final usedIds = <String>{};
+    final prepared = <({String id, GeneratedExercise exercise})>[];
+    for (final exercise in exercises) {
+      final roundIndex = exercise.roundIndex ?? 1;
+      final explicitId = exercise.id.trim();
+      final baseId = explicitId.isNotEmpty
+          ? explicitId
+          : '$questionId-round-$roundIndex-exercise-${(exercise.order ?? 0) + 1}';
+      var candidate = baseId;
+      var suffix = 1;
+      while (usedIds.contains(candidate) ||
+          await _exerciseIdOwnedByOtherQuestion(candidate, questionId)) {
+        suffix++;
+        candidate = '$baseId-$suffix';
+      }
+      usedIds.add(candidate);
+      prepared.add((id: candidate, exercise: exercise));
+    }
     await _db.batch((batch) {
-      for (final exercise in exercises) {
-        final roundIndex = exercise.roundIndex ?? 1;
-        final normalizedId =
-            '$questionId-round-$roundIndex-exercise-${(exercise.order ?? 0) + 1}';
-        final existing = existingById[normalizedId];
+      for (final item in prepared) {
+        final exercise = item.exercise;
+        final existing = existingById[item.id];
         batch.insert(
           _db.generatedExercises,
           db.GeneratedExercisesCompanion(
-            id: Value(normalizedId),
+            id: Value(item.id),
             questionId: Value(questionId),
             generationMode: Value(exercise.generationMode.name),
             orderIndex: Value(exercise.order),
@@ -420,6 +569,16 @@ class DriftQuestionRepository implements QuestionRepository {
         );
       }
     });
+  }
+
+  Future<bool> _exerciseIdOwnedByOtherQuestion(
+    String id,
+    String questionId,
+  ) async {
+    final row = await (_db.select(_db.generatedExercises)
+          ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    return row != null && row.questionId != questionId;
   }
 
   static String _briefError(Object error) {

@@ -360,6 +360,8 @@ D. 开关只能控制全部支路''';
     expect(session.strategy, QuestionSplitStrategy.numbered);
     expect(session.drafts.map((draft) => draft.text).toList(),
         <String>['第一题', '第二题']);
+    expect(session.drafts.map((draft) => draft.selected).toList(),
+        <bool>[true, true]);
   });
 
   test('buildQuestionSplitSession filters failed candidates from saving',

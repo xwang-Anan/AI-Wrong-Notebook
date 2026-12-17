@@ -21,6 +21,7 @@ class MasteryAttemptEvidence {
     this.hintUsed = false,
     this.weight = 1,
     this.errorType,
+    this.automated = true,
   });
 
   final bool isCorrect;
@@ -29,6 +30,9 @@ class MasteryAttemptEvidence {
   final bool hintUsed;
   final double weight;
   final String? errorType;
+
+  /// H3：自评只作为辅助纠正证据（降权），不参与“再错回未掌握”的判定。
+  final bool automated;
 }
 
 /// 知识点掌握度计算结果（可追溯到产生它的作答证据）。
@@ -38,12 +42,28 @@ class MasterySnapshot {
     required this.evidenceCount,
     required this.cause,
     required this.band,
+    this.consecutiveCorrect = 0,
+    this.lastAttemptAt,
+    this.lastAttemptWrong = false,
+    this.demotedFromMastered = false,
   });
 
   final double score;
   final int evidenceCount;
   final String cause;
   final MasteryBand band;
+
+  /// H3：最近连续答对次数（按作答时间倒序计数）。
+  final int consecutiveCorrect;
+  final DateTime? lastAttemptAt;
+
+  /// H3：最近一次自动作答（举一反三/复习/做卷）是否答错。
+  final bool lastAttemptWrong;
+
+  /// H3：原本已达“已掌握”，因最近一次自动作答答错而回落。
+  final bool demotedFromMastered;
+
+  bool get hasEvidence => evidenceCount > 0;
 }
 
 /// 6.3：可解释的掌握度模型。
@@ -99,9 +119,52 @@ class KnowledgeMasteryModel {
       }
     }
 
-    final score = totalWeight <= 0
+    final rawScore = totalWeight <= 0
         ? 0.0
         : (weightedSum / totalWeight).clamp(0.0, 1.0).toDouble();
+
+    var consecutiveCorrect = 0;
+    for (final evidence in list.reversed) {
+      if (!evidence.isCorrect) break;
+      consecutiveCorrect += 1;
+    }
+
+    MasteryAttemptEvidence? lastAutomated;
+    for (final evidence in list.reversed) {
+      if (evidence.automated) {
+        lastAutomated = evidence;
+        break;
+      }
+    }
+    final lastAttemptWrong =
+        lastAutomated != null && !lastAutomated.isCorrect;
+    var wasMastered = false;
+    if (lastAttemptWrong) {
+      // H3：判定“原本已掌握”要排除最近这次自动答错本身，比较它之前的证据。
+      var priorSum = 0.0;
+      var priorWeight = 0.0;
+      var priorCount = 0;
+      for (final evidence in list) {
+        if (identical(evidence, lastAutomated)) continue;
+        if (evidence.createdAt.isAfter(lastAutomated.createdAt)) continue;
+        final value = evidence.score != null
+            ? evidence.score!.clamp(0.0, 1.0).toDouble()
+            : (evidence.isCorrect ? 1.0 : 0.0);
+        final decay = decayFactor(evidence.createdAt, reference);
+        final hint = evidence.hintUsed ? hintWeightFactor : 1.0;
+        final weight = math.max(0.0, evidence.weight) * decay * hint;
+        priorSum += value * weight;
+        priorWeight += weight;
+        priorCount += 1;
+      }
+      final priorScore = priorWeight <= 0 ? 0.0 : priorSum / priorWeight;
+      wasMastered = bandForScore(priorScore, evidenceCount: priorCount) ==
+          MasteryBand.mastered;
+    }
+    // H3：已达到“已掌握”的知识点，最近一次真实作答（举一反三/复习/做卷）
+    // 答错后强制回到未掌握区间（< 0.6），避免一次运气得分掩盖回退。
+    final demoted = lastAttemptWrong && wasMastered;
+    final score = demoted ? math.min(rawScore, 0.59) : rawScore;
 
     final recent = list.length <= 5 ? list : list.sublist(list.length - 5);
     final recentCorrect = recent.where((e) => e.isCorrect).length;
@@ -117,12 +180,24 @@ class KnowledgeMasteryModel {
     if (list.any((e) => e.hintUsed)) {
       parts.add('有提示辅助作答');
     }
+    if (consecutiveCorrect >= 2) {
+      parts.add('连续答对 $consecutiveCorrect 次');
+    }
+    if (lastAttemptWrong) {
+      parts.add(
+        demoted ? '最近一次练习答错 1 道，已回到未掌握' : '最近一次练习答错 1 道',
+      );
+    }
 
     return MasterySnapshot(
       score: score,
       evidenceCount: list.length,
       cause: parts.join('；'),
       band: bandForScore(score, evidenceCount: list.length),
+      consecutiveCorrect: consecutiveCorrect,
+      lastAttemptAt: lastAutomated?.createdAt,
+      lastAttemptWrong: lastAttemptWrong,
+      demotedFromMastered: demoted,
     );
   }
 

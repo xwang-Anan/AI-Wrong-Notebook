@@ -59,6 +59,7 @@ class AiClassificationResult {
     required this.isOutOfScope,
     required this.parts,
     required this.newKnowledgePointSuggestions,
+    this.prerequisiteSuggestions = const <Map<String, dynamic>>[],
   });
 
   final String? subjectId;
@@ -76,6 +77,9 @@ class AiClassificationResult {
 
   /// AI 认为没有合适候选时可提出的新节点建议，需用户确认后才创建。
   final List<Map<String, dynamic>> newKnowledgePointSuggestions;
+
+  /// G2：F1 自动建点时由 AI 建议的先修知识点（仅作候选，需代码校验后落 custom 边）。
+  final List<Map<String, dynamic>> prerequisiteSuggestions;
 
   /// 从解析 JSON 中提取分类字段；字段缺失时安全降级为空值。
   factory AiClassificationResult.fromAnalysisJson(Map<String, dynamic> map) {
@@ -108,6 +112,17 @@ class AiClassificationResult {
         }
       }
     }
+    final prerequisites = <Map<String, dynamic>>[];
+    final rawPrerequisites = map['prerequisiteSuggestions'];
+    if (rawPrerequisites is List) {
+      for (final item in rawPrerequisites) {
+        if (item is Map) {
+          prerequisites.add(Map<String, dynamic>.from(item));
+        } else if (item != null) {
+          prerequisites.add(<String, dynamic>{'name': item.toString()});
+        }
+      }
+    }
     return AiClassificationResult(
       subjectId: _nonEmpty(map['subjectId']?.toString()),
       primaryKnowledgePointId:
@@ -122,6 +137,7 @@ class AiClassificationResult {
           map['isOutOfScope']?.toString().toLowerCase() == 'true',
       parts: parts,
       newKnowledgePointSuggestions: suggestions,
+      prerequisiteSuggestions: prerequisites,
     );
   }
 
@@ -170,7 +186,7 @@ class ClassificationValidationResult {
 /// - ID 必须在候选集内，且科目与期望科目一致；
 /// - 次知识点最多 2 个，不在候选集内的直接丢弃并记录；
 /// - 置信度低于阈值（默认 0.7）、越界年级或主知识点缺失 → 待整理；
-/// - AI 不能编造新 ID；新节点只能作为建议（newKnowledgePointSuggestions）等待用户确认。
+/// - AI 不能编造新 ID；新节点建议由分类服务校验后自动建点或兜底归属（阶段 F）。
 class ClassificationValidator {
   const ClassificationValidator({this.minConfidence = 0.7});
 
@@ -248,15 +264,10 @@ class ClassificationValidator {
       reasons.add('置信度 ${result.confidence.toStringAsFixed(2)} 低于阈值 '
           '${minConfidence.toStringAsFixed(2)}');
     }
-    if (result.newKnowledgePointSuggestions.isNotEmpty) {
-      reasons.add('存在新知识点建议，等待用户确认');
-    }
-
     final hardFailure = primary == null || rejected.contains(rawPrimary);
     final pending = hardFailure ||
         result.confidence < minConfidence ||
-        reasons.any((r) => r.contains('相差超过')) ||
-        result.newKnowledgePointSuggestions.isNotEmpty;
+        reasons.any((r) => r.contains('相差超过'));
     return ClassificationValidationResult(
       status:
           pending ? ClassificationStatus.pendingReview : ClassificationStatus.accepted,
@@ -277,7 +288,8 @@ class ClassificationValidator {
     for (final c in candidates) {
       final p = c.point;
       buffer.writeln(
-        '- ${p.id} | ${p.name} | ${p.grade}年级${p.semester} | ${p.domain}',
+        '- ${p.id} | ${p.name} | ${p.grade}年级${p.semester} | ${p.domain}'
+        ' | 来源:${p.source}',
       );
     }
     return buffer.toString();

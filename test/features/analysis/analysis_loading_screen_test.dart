@@ -793,7 +793,8 @@ void main() {
 
     expect(find.text('RESULT_SCREEN'), findsOneWidget);
     expect(find.textContaining('多题解析未全部完成'), findsNothing);
-    expect(service.attempts['2. 第二题'], 2);
+    // D4：POST 不再盲目重试，每个候选只请求一次。
+    expect(service.attempts['2. 第二题'], 1);
     final updated = container.read(currentQuestionProvider);
     expect(updated?.contentStatus, ContentStatus.ready);
     expect(updated?.candidateAnalyses, hasLength(2));

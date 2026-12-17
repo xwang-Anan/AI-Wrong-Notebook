@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/domain/services/knowledge_point_normalizer.dart';
 
 /// 应用用户覆盖后的学科视图。
 class SubjectView {
@@ -33,6 +34,64 @@ class TaxonomyRepository {
   TaxonomyRepository(this.db);
 
   final AppDatabase db;
+
+  Future<Map<String, KnowledgePointNormalizationRow>> _normMap() async {
+    final rows = await db.select(db.knowledgePointNormalizations).get();
+    return {for (final row in rows) row.knowledgePointId: row};
+  }
+
+  Future<Map<String, KnowledgePointOverrideRow>> _overrideMap() async {
+    final rows = await db.select(db.knowledgePointOverrides).get();
+    return {for (final row in rows) row.knowledgePointId: row};
+  }
+
+  KnowledgePointRow _withDisplayName(
+    KnowledgePointRow row,
+    KnowledgePointNormalizationRow? norm,
+    KnowledgePointOverrideRow? override,
+  ) {
+    final custom = override?.customName?.trim() ?? '';
+    final normalized = norm?.normalizedName.trim() ?? '';
+    final display = custom.isNotEmpty
+        ? KnowledgePointNormalizer.displayName(custom)
+        : (normalized.isNotEmpty
+            ? normalized
+            : KnowledgePointNormalizer.displayName(row.name));
+    final aliases = <String>[
+      row.name,
+      ...KnowledgePointNormalizer.parseAliases(row.aliasesJson),
+      ...KnowledgePointNormalizer.parseAliases(norm?.aliasesJson),
+      if (norm != null) norm.originalName,
+      if (custom.isNotEmpty) custom,
+    ];
+    return row.copyWith(
+      name: display.isEmpty ? row.name : display,
+      aliasesJson: KnowledgePointNormalizer.encodeAliases(aliases),
+    );
+  }
+
+  Future<void> _markNormManual(
+    String id,
+    KnowledgePointRow row,
+    String display,
+  ) async {
+    final existing = await (db.select(db.knowledgePointNormalizations)
+          ..where((t) => t.knowledgePointId.equals(id)))
+        .getSingleOrNull();
+    await db.into(db.knowledgePointNormalizations).insertOnConflictUpdate(
+          KnowledgePointNormalizationsCompanion(
+            knowledgePointId: Value(id),
+            originalName: Value(existing?.originalName ?? row.name),
+            normalizedName: Value(display),
+            aliasesJson: Value(existing?.aliasesJson ??
+                KnowledgePointNormalizer.encodeAliases([row.name])),
+            granularity: Value(KnowledgePointNormalizer.granularityOf(row.name)),
+            source: Value(row.source),
+            updateStatus: const Value('manual'),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+  }
 
   Future<List<SubjectView>> listSubjects({
     bool includeArchived = false,
@@ -134,13 +193,28 @@ class TaxonomyRepository {
       (t) => OrderingTerm.asc(t.grade),
       (t) => OrderingTerm.asc(t.name),
     ]);
-    return query.get();
+    final rows = await query.get();
+    final norms = await _normMap();
+    final overrides = await _overrideMap();
+    final result = [
+      for (final row in rows)
+        _withDisplayName(row, norms[row.id], overrides[row.id]),
+    ];
+    result.sort((a, b) {
+      final grade = a.grade.compareTo(b.grade);
+      return grade != 0 ? grade : a.name.compareTo(b.name);
+    });
+    return result;
   }
 
   Future<KnowledgePointRow?> getPoint(String id) async {
-    return (db.select(db.knowledgePoints)
+    final row = await (db.select(db.knowledgePoints)
           ..where((t) => t.id.equals(id)))
         .getSingleOrNull();
+    if (row == null) return null;
+    final norms = await _normMap();
+    final overrides = await _overrideMap();
+    return _withDisplayName(row, norms[row.id], overrides[row.id]);
   }
 
   /// 名称/描述/领域关键词搜索（个人化"添加或搜索知识点"入口）。
@@ -160,16 +234,42 @@ class TaxonomyRepository {
     }
     select.orderBy([(t) => OrderingTerm.asc(t.name)]);
     final rows = await select.get();
+    final norms = await _normMap();
+    final overrides = await _overrideMap();
+    final keywordKey = KnowledgePointNormalizer.matchKey(keyword);
     final matches = <(int, KnowledgePointRow)>[];
-    for (final r in rows) {
+    for (final raw in rows) {
+      final r = _withDisplayName(raw, norms[raw.id], overrides[raw.id]);
       final name = r.name.toLowerCase();
       final desc = r.description.toLowerCase();
       final domain = r.domain.toLowerCase();
+      final nameKey = KnowledgePointNormalizer.matchKey(r.name);
+      final originalName = raw.name.toLowerCase();
+      final originalKey = KnowledgePointNormalizer.matchKey(raw.name);
+      final aliasKeys = <String>{
+        ...KnowledgePointNormalizer.parseAliases(r.aliasesJson)
+            .map(KnowledgePointNormalizer.matchKey),
+        ...KnowledgePointNormalizer.parseAliases(raw.aliasesJson)
+            .map(KnowledgePointNormalizer.matchKey),
+      };
       int score;
-      if (name == lower) {
+      if (nameKey == keywordKey && keywordKey.isNotEmpty) {
+        score = 110;
+      } else if (aliasKeys.contains(keywordKey) && keywordKey.isNotEmpty) {
         score = 100;
+      } else if (name == lower || originalName == lower) {
+        score = 90;
       } else if (name.startsWith(lower)) {
         score = 80;
+      } else if (nameKey.contains(keywordKey) &&
+          keywordKey.isNotEmpty) {
+        score = 76;
+      } else if (originalKey.contains(keywordKey) &&
+          keywordKey.isNotEmpty) {
+        score = 74;
+      } else if (aliasKeys.any((key) => key.contains(keywordKey)) &&
+          keywordKey.isNotEmpty) {
+        score = 70;
       } else if (name.contains(lower)) {
         score = 60;
       } else if (domain.contains(lower)) {
@@ -305,16 +405,12 @@ class TaxonomyRepository {
       grade: grade,
       semester: semester,
     );
-    final overrides = await db.select(db.knowledgePointOverrides).get();
-    final byId = <String, KnowledgePointOverrideRow>{
-      for (final o in overrides) o.knowledgePointId: o,
-    };
+    final byId = await _overrideMap();
     final result = <KnowledgePointRow>[];
     for (final row in rows) {
       final o = byId[row.id];
       if (o?.hidden ?? false) continue;
-      final custom = o?.customName?.trim() ?? '';
-      result.add(custom.isEmpty ? row : row.copyWith(name: custom));
+      result.add(row);
     }
     return result;
   }
@@ -345,6 +441,10 @@ class TaxonomyRepository {
             source: const Value('custom'),
           ),
         );
+    final inserted = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(id)))
+        .getSingle();
+    await KnowledgePointNormalizer.upsertForPoint(db, inserted);
     return (await getPoint(id))!;
   }
 
@@ -352,6 +452,12 @@ class TaxonomyRepository {
   Future<void> renamePoint(String id, String name) async {
     final row = await getPoint(id);
     if (row == null) return;
+    final raw = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (raw == null) return;
+    final display = KnowledgePointNormalizer.displayName(name.trim());
+    if (display.isEmpty) return;
     if (row.isSeed) {
       final existing = await (db.select(db.knowledgePointOverrides)
             ..where((t) => t.knowledgePointId.equals(id)))
@@ -359,7 +465,7 @@ class TaxonomyRepository {
       await db.into(db.knowledgePointOverrides).insertOnConflictUpdate(
             KnowledgePointOverridesCompanion(
               knowledgePointId: Value(id),
-              customName: Value(name),
+              customName: Value(display),
               note: Value(existing?.note),
               sortOrder: Value(existing?.sortOrder),
               hidden: Value(existing?.hidden ?? false),
@@ -369,8 +475,9 @@ class TaxonomyRepository {
     } else {
       await (db.update(db.knowledgePoints)
             ..where((t) => t.id.equals(id)))
-          .write(KnowledgePointsCompanion(name: Value(name)));
+          .write(KnowledgePointsCompanion(name: Value(display)));
     }
+    await _markNormManual(id, raw, display);
   }
 
   /// 隐藏/恢复知识点（写入覆盖层，种子数据保持只读）。
@@ -396,106 +503,253 @@ class TaxonomyRepository {
   Future<void> mergePoints({
     required String sourceId,
     required String targetId,
+    String reason = 'manual',
+    String operatorType = 'manual',
   }) async {
     if (sourceId == targetId) return;
-    final source = await getPoint(sourceId);
-    final target = await getPoint(targetId);
-    if (source == null || target == null || source.subjectId != target.subjectId) {
+    final source = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(sourceId)))
+        .getSingleOrNull();
+    final target = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(targetId)))
+        .getSingleOrNull();
+    if (source == null ||
+        target == null ||
+        source.subjectId != target.subjectId) {
       return;
     }
     await db.transaction(() async {
-      await db.customStatement(
-        'INSERT OR IGNORE INTO question_knowledge_points '
-        '(question_id, knowledge_point_id, role, confidence, source, locked, created_at, updated_at) '
-        'SELECT question_id, ?, role, confidence, source, locked, created_at, updated_at '
-        'FROM question_knowledge_points WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
+      await _migratePointRelations(
+        sourceId: sourceId,
+        targetId: targetId,
+        reason: reason,
+        operatorType: operatorType,
       );
-      await db.customStatement(
-        'DELETE FROM question_knowledge_points WHERE knowledge_point_id = ?',
-        <Object?>[sourceId],
-      );
-      await db.customStatement(
-        'INSERT OR IGNORE INTO question_part_knowledge_points '
-        '(question_part_id, knowledge_point_id, role, confidence, source, locked, created_at, updated_at) '
-        'SELECT question_part_id, ?, role, confidence, source, locked, created_at, updated_at '
-        'FROM question_part_knowledge_points WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'DELETE FROM question_part_knowledge_points WHERE knowledge_point_id = ?',
-        <Object?>[sourceId],
-      );
-      await db.customStatement(
-        'INSERT OR IGNORE INTO attempt_knowledge_points '
-        '(attempt_id, knowledge_point_id, role, weight) '
-        'SELECT attempt_id, ?, role, weight FROM attempt_knowledge_points '
-        'WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'DELETE FROM attempt_knowledge_points WHERE knowledge_point_id = ?',
-        <Object?>[sourceId],
-      );
-      await db.customStatement(
-        'INSERT OR IGNORE INTO knowledge_mastery '
-        '(knowledge_point_id, score, evidence_count, cause, source, evaluated_at) '
-        'SELECT ?, score, evidence_count, cause, source, evaluated_at '
-        'FROM knowledge_mastery WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'DELETE FROM knowledge_mastery WHERE knowledge_point_id = ?',
-        <Object?>[sourceId],
-      );
-      await db.customStatement(
-        'INSERT OR IGNORE INTO knowledge_point_schedules '
-        '(knowledge_point_id, next_review_at, last_reviewed_at, interval_days, review_count, updated_at) '
-        'SELECT ?, next_review_at, last_reviewed_at, interval_days, review_count, updated_at '
-        'FROM knowledge_point_schedules WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'DELETE FROM knowledge_point_schedules WHERE knowledge_point_id = ?',
-        <Object?>[sourceId],
-      );
-      await db.customStatement(
-        'DELETE FROM knowledge_point_overrides WHERE knowledge_point_id = ?',
-        <Object?>[sourceId],
-      );
-      await db.customStatement(
-        'UPDATE generated_exercises SET knowledge_point_id = ? WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'UPDATE paper_items SET knowledge_point_id = ? WHERE knowledge_point_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'UPDATE seed_questions SET topic_id = ? WHERE topic_id = ?',
-        <Object?>[targetId, sourceId],
-      );
-      await db.customStatement(
-        'DELETE FROM knowledge_prerequisites WHERE knowledge_point_id = ? OR prerequisite_id = ?',
-        <Object?>[sourceId, sourceId],
-      );
-      await db.customStatement(
-        'INSERT OR REPLACE INTO taxonomy_aliases '
-        '(old_id, new_id, alias_type, textbook_version, mapping_json, taxonomy_version) '
-        'VALUES (?, ?, ?, ?, ?, ?)',
-        <Object?>[sourceId, targetId, 'merge', '通用', '{}', ''],
-      );
-      await db.customStatement(
-        'DELETE FROM taxonomy_aliases WHERE new_id = ? AND old_id <> ?',
-        <Object?>[sourceId, sourceId],
-      );
+      if (!source.isSeed) {
+        await (db.delete(db.knowledgePoints)
+              ..where((t) => t.id.equals(sourceId)))
+            .go();
+      }
     });
     if (source.isSeed) {
       await setPointHidden(sourceId, true);
-    } else {
-      await (db.delete(db.knowledgePoints)..where((t) => t.id.equals(sourceId)))
-          .go();
     }
+  }
+
+  /// 自建知识点删除：所有关联迁移到 fallback 知识点，并保留别名/合并日志。
+  Future<int> deleteCustomPoint({
+    required String sourceId,
+    required String fallbackId,
+    String reason = 'delete_custom',
+  }) async {
+    if (sourceId == fallbackId) return 0;
+    final source = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(sourceId)))
+        .getSingleOrNull();
+    final fallback = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(fallbackId)))
+        .getSingleOrNull();
+    if (source == null || fallback == null) return 0;
+    if (source.isSeed) {
+      throw StateError('种子知识点不能直接删除');
+    }
+    if (source.subjectId != fallback.subjectId) {
+      throw StateError('兜底知识点必须与来源题同一科目');
+    }
+    late int migrated;
+    await db.transaction(() async {
+      migrated = await _migratePointRelations(
+        sourceId: sourceId,
+        targetId: fallbackId,
+        reason: reason,
+        operatorType: 'manual',
+      );
+      await (db.delete(db.knowledgePoints)
+            ..where((t) => t.id.equals(sourceId)))
+          .go();
+    });
+    return migrated;
+  }
+
+  Future<int> _migratePointRelations({
+    required String sourceId,
+    required String targetId,
+    required String reason,
+    required String operatorType,
+  }) async {
+    final countRow = await db.customSelect(
+      'SELECT COUNT(*) AS cnt FROM question_knowledge_points WHERE knowledge_point_id = ?',
+      variables: [Variable.withString(sourceId)],
+    ).getSingle();
+    final migrated = countRow.read<int>('cnt');
+
+    Future<void> copyThenDelete(String table, List<String> columns) async {
+      final columnList = columns.join(', ');
+      await db.customStatement(
+        'INSERT OR IGNORE INTO $table ($columnList) '
+        'SELECT ${columns.map((c) => c == 'knowledge_point_id' ? '?' : c).join(', ')} '
+        'FROM $table WHERE knowledge_point_id = ?',
+        <Object?>[targetId, sourceId],
+      );
+      await db.customStatement(
+        'DELETE FROM $table WHERE knowledge_point_id = ?',
+        <Object?>[sourceId],
+      );
+    }
+
+    await copyThenDelete('question_knowledge_points', [
+      'question_id',
+      'knowledge_point_id',
+      'role',
+      'confidence',
+      'source',
+      'locked',
+      'analysis_version',
+      'created_at',
+      'updated_at',
+    ]);
+    await copyThenDelete('question_part_knowledge_points', [
+      'question_part_id',
+      'knowledge_point_id',
+      'role',
+      'confidence',
+      'source',
+      'locked',
+      'created_at',
+      'updated_at',
+    ]);
+    await copyThenDelete('attempt_knowledge_points', [
+      'attempt_id',
+      'knowledge_point_id',
+      'role',
+      'weight',
+    ]);
+    await copyThenDelete('knowledge_mastery', [
+      'knowledge_point_id',
+      'score',
+      'evidence_count',
+      'cause',
+      'source',
+      'evaluated_at',
+    ]);
+    await copyThenDelete('knowledge_point_schedules', [
+      'knowledge_point_id',
+      'next_review_at',
+      'last_reviewed_at',
+      'interval_days',
+      'review_count',
+      'updated_at',
+    ]);
+    await db.customStatement(
+      'UPDATE generated_exercises SET knowledge_point_id = ? WHERE knowledge_point_id = ?',
+      <Object?>[targetId, sourceId],
+    );
+    await db.customStatement(
+      'UPDATE paper_items SET knowledge_point_id = ? WHERE knowledge_point_id = ?',
+      <Object?>[targetId, sourceId],
+    );
+    await db.customStatement(
+      'UPDATE seed_questions SET topic_id = ? WHERE topic_id = ?',
+      <Object?>[targetId, sourceId],
+    );
+    // 依赖边迁移并去重，避免直接把边的两端删掉。
+    await db.customStatement(
+      'INSERT OR IGNORE INTO knowledge_prerequisites '
+      '(knowledge_point_id, prerequisite_id, strength, reason, taxonomy_version, depth) '
+      'SELECT ?, prerequisite_id, strength, reason, taxonomy_version, depth '
+      'FROM knowledge_prerequisites WHERE knowledge_point_id = ? AND prerequisite_id <> ?',
+      <Object?>[targetId, sourceId, targetId],
+    );
+    await db.customStatement(
+      'INSERT OR IGNORE INTO knowledge_prerequisites '
+      '(knowledge_point_id, prerequisite_id, strength, reason, taxonomy_version, depth) '
+      'SELECT knowledge_point_id, ?, strength, reason, taxonomy_version, depth '
+      'FROM knowledge_prerequisites WHERE prerequisite_id = ? AND knowledge_point_id <> ?',
+      <Object?>[targetId, sourceId, targetId],
+    );
+    await db.customStatement(
+      'DELETE FROM knowledge_prerequisites WHERE knowledge_point_id = ? OR prerequisite_id = ?',
+      <Object?>[sourceId, sourceId],
+    );
+
+    // 合并别名到目标规范化映射。
+    final sourceNorm = await (db.select(db.knowledgePointNormalizations)
+          ..where((t) => t.knowledgePointId.equals(sourceId)))
+        .getSingleOrNull();
+    final targetNorm = await (db.select(db.knowledgePointNormalizations)
+          ..where((t) => t.knowledgePointId.equals(targetId)))
+        .getSingleOrNull();
+    final sourceRaw = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(sourceId)))
+        .getSingleOrNull();
+    final targetRaw = await (db.select(db.knowledgePoints)
+          ..where((t) => t.id.equals(targetId)))
+        .getSingleOrNull();
+    final sourceOverride = await (db.select(db.knowledgePointOverrides)
+          ..where((t) => t.knowledgePointId.equals(sourceId)))
+        .getSingleOrNull();
+    final aliases = <String>[
+      if (targetRaw != null) targetRaw.name,
+      if (targetRaw != null)
+        ...KnowledgePointNormalizer.parseAliases(targetRaw.aliasesJson),
+      if (targetNorm != null) ...KnowledgePointNormalizer.parseAliases(targetNorm.aliasesJson),
+      if (targetNorm != null) targetNorm.originalName,
+      if (sourceRaw != null) sourceRaw.name,
+      if (sourceRaw != null)
+        ...KnowledgePointNormalizer.parseAliases(sourceRaw.aliasesJson),
+      if (sourceNorm != null) ...KnowledgePointNormalizer.parseAliases(sourceNorm.aliasesJson),
+      if (sourceNorm != null) sourceNorm.normalizedName,
+      if (sourceNorm != null) sourceNorm.originalName,
+      if (sourceOverride?.customName != null) sourceOverride!.customName!,
+    ];
+    if (targetRaw != null) {
+      await db.into(db.knowledgePointNormalizations).insertOnConflictUpdate(
+            KnowledgePointNormalizationsCompanion(
+              knowledgePointId: Value(targetId),
+              originalName: Value(targetNorm?.originalName ?? targetRaw.name),
+              normalizedName: Value(
+                targetNorm?.normalizedName ??
+                    KnowledgePointNormalizer.displayName(targetRaw.name),
+              ),
+              aliasesJson: Value(KnowledgePointNormalizer.encodeAliases(aliases)),
+              granularity: Value(targetNorm?.granularity ??
+                  KnowledgePointNormalizer.granularityOf(targetRaw.name)),
+              source: Value(targetNorm?.source ?? targetRaw.source),
+              updateStatus: Value(targetNorm?.updateStatus ?? 'auto'),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+    }
+    await (db.delete(db.knowledgePointNormalizations)
+          ..where((t) => t.knowledgePointId.equals(sourceId)))
+        .go();
+    await (db.delete(db.knowledgePointOverrides)
+          ..where((t) => t.knowledgePointId.equals(sourceId)))
+        .go();
+    await db.customStatement(
+      'INSERT OR REPLACE INTO taxonomy_aliases '
+      '(old_id, new_id, alias_type, textbook_version, mapping_json, taxonomy_version) '
+      'VALUES (?, ?, ?, ?, ?, ?)',
+      <Object?>[sourceId, targetId, 'merge', '通用', '{}', ''],
+    );
+    await db.customStatement(
+      'DELETE FROM taxonomy_aliases WHERE new_id = ? AND old_id <> ?',
+      <Object?>[sourceId, sourceId],
+    );
+    final subjectId = sourceRaw?.subjectId ?? targetRaw?.subjectId ?? '';
+    await db.into(db.taxonomyMergeLogs).insert(
+          TaxonomyMergeLogsCompanion.insert(
+            id: '${sourceId}_${targetId}_${DateTime.now().microsecondsSinceEpoch}',
+            subjectId: subjectId,
+            sourcePointId: sourceId,
+            targetPointId: targetId,
+            reason: Value(reason),
+            operatorType: Value(operatorType),
+            migratedLinkCount: Value(migrated),
+            createdAt: DateTime.now(),
+          ),
+        );
+    return migrated;
   }
 
   /// 把题目在某个知识点上的关联移动到另一个知识点（同步迁移自动关联记录）。

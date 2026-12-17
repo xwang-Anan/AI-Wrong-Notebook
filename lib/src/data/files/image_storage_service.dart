@@ -38,14 +38,17 @@ class ImageStorageService {
     return path.substring(lastDot);
   }
 
-  Future<void> deleteImage(String imagePath) async {
+  /// 删除图片文件。返回是否成功（文件本就不存在也视为成功），
+  /// 失败不再静默吞掉，由调用方记录并提示。
+  Future<bool> deleteImage(String imagePath) async {
     try {
       final File file = File(imagePath);
       if (await file.exists()) {
         await file.delete();
       }
+      return true;
     } catch (e) {
-      // Ignore deletion errors
+      return false;
     }
   }
 }

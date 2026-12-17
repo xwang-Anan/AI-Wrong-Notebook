@@ -121,6 +121,18 @@ class _SubjectKnowledgeMapScreenState
             icon: const Icon(CupertinoIcons.add),
             onPressed: _addPoint,
           ),
+          IconButton(
+            key: const Key('consolidate-similar-points-button'),
+            tooltip: '整理相似自建知识点',
+            icon: const Icon(CupertinoIcons.arrow_up),
+            onPressed: _consolidateSimilar,
+          ),
+          IconButton(
+            key: const Key('merge-logs-button'),
+            tooltip: '合并记录',
+            icon: const Icon(CupertinoIcons.list_bullet),
+            onPressed: _showMergeLogs,
+          ),
         ],
       ),
       body: LayoutBuilder(
@@ -349,22 +361,28 @@ class _SubjectKnowledgeMapScreenState
                                   _hidePoint(p);
                                 case 'merge':
                                   _mergePoint(p);
+                                case 'delete':
+                                  _deleteCustomPoint(p);
                               }
                             },
-                            itemBuilder: (_) =>
-                                const <PopupMenuEntry<String>>[
-                              PopupMenuItem<String>(
+                            itemBuilder: (_) => <PopupMenuEntry<String>>[
+                              const PopupMenuItem<String>(
                                 value: 'rename',
                                 child: Text('重命名'),
                               ),
-                              PopupMenuItem<String>(
+                              const PopupMenuItem<String>(
                                 value: 'merge',
                                 child: Text('合并到…'),
                               ),
-                              PopupMenuItem<String>(
+                              const PopupMenuItem<String>(
                                 value: 'hide',
                                 child: Text('隐藏'),
                               ),
+                              if (!p.isSeed)
+                                const PopupMenuItem<String>(
+                                  value: 'delete',
+                                  child: Text('删除自建点'),
+                                ),
                             ],
                           ),
                           const Icon(
@@ -764,6 +782,92 @@ class _SubjectKnowledgeMapScreenState
     } catch (e) {
       _toast('合并失败：$e');
     }
+  }
+
+  Future<void> _deleteCustomPoint(KnowledgePointRow point) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除自建知识点'),
+        content: Text(
+          '删除「${point.name}」后，其题目关联会迁移到同科目通用兜底点，'
+          '合并记录会保留。此操作不可撤销。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final migrated = await ref
+          .read(knowledgePointGovernanceServiceProvider)
+          .deleteCustomPoint(pointId: point.id);
+      _toast('已删除自建点，迁移 $migrated 条关联');
+      _load();
+    } catch (e) {
+      _toast('删除失败：$e');
+    }
+  }
+
+  Future<void> _consolidateSimilar() async {
+    try {
+      final merged = await ref
+          .read(knowledgePointGovernanceServiceProvider)
+          .consolidateSimilarCustomPoints(subjectId: widget.subject.id);
+      _toast(merged == 0 ? '没有需要合并的相似自建点' : '已自动合并 $merged 个相似自建点');
+      _load();
+    } catch (e) {
+      _toast('整理失败：$e');
+    }
+  }
+
+  Future<void> _showMergeLogs() async {
+    final logs = await ref
+        .read(knowledgePointGovernanceServiceProvider)
+        .listMergeLogs(subjectId: widget.subject.id);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('知识点合并记录'),
+        content: SizedBox(
+          width: 420,
+          child: logs.isEmpty
+              ? const Text('暂无合并记录')
+              : ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: logs.length,
+                  itemBuilder: (_, index) {
+                    final row = logs[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text(
+                        '${row.sourcePointId} → ${row.targetPointId}',
+                      ),
+                      subtitle: Text(
+                        '${row.reason} · ${row.operatorType} · '
+                        '迁移 ${row.migratedLinkCount} 条',
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _moveQuestion(QuestionRecord question, KnowledgePointRow from) async {

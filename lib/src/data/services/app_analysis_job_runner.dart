@@ -296,8 +296,15 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
           )
         : await _service.generateExercisesForQuestion(latestQuestion);
     if (exercises.isNotEmpty && _questionRepository != null) {
-      final refreshed = await _questionRepository.getById(latestQuestion.id) ??
-          latestQuestion;
+      final refreshed = await _questionRepository.getById(latestQuestion.id);
+      if (refreshed == null) {
+        // 未入库的预览题只返回练习题，不写库。
+        return _encodeExercises(appendGeneratedExerciseRound(
+          questionId: latestQuestion.id,
+          existingExercises: latestQuestion.savedExercises,
+          generatedExercises: exercises,
+        ));
+      }
       if (!forceNew && refreshed.savedExercises.isNotEmpty) {
         return _encodeExercises(refreshed.savedExercises);
       }
@@ -307,8 +314,9 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
         generatedExercises: exercises,
       );
       if (updatedExercises.length != refreshed.savedExercises.length) {
-        await _questionRepository.update(
-          refreshed.copyWith(savedExercises: updatedExercises),
+        await _questionRepository.saveExercises(
+          refreshed.id,
+          updatedExercises,
         );
         return _encodeExercises(updatedExercises);
       } else {

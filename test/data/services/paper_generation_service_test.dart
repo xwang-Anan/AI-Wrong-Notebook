@@ -34,7 +34,7 @@ void main() {
     await db.close();
   });
 
-  test('候选集包含原题、变式题、种子题与诊断题，并带掌握度统计', () async {
+  test('候选集只包含原题与变式题，不再包含种子题/诊断题', () async {
     const blueprint = PaperBlueprint(
       title: '测试卷',
       subjectId: 'math',
@@ -43,7 +43,7 @@ void main() {
       knowledgePointIds: ['kp1'],
       totalQuestions: 4,
       totalScore: 100,
-      difficultyRatios: {'basic': 0.25, 'standard': 0.5, 'challenge': 0.25},
+      difficultyRatios: {'basic': 0.5, 'standard': 0.5},
     );
     final list = await candidates.loadCandidates(blueprint);
     final bySource = <String, List<PaperCandidate>>{};
@@ -52,8 +52,8 @@ void main() {
     }
     expect(bySource['original'], hasLength(1));
     expect(bySource['variant'], hasLength(1));
-    expect(bySource['seed'], hasLength(3));
-    expect(bySource['diagnostic'], hasLength(1));
+    expect(bySource.containsKey('seed'), isFalse);
+    expect(bySource.containsKey('diagnostic'), isFalse);
 
     final original = bySource['original']!.single;
     expect(original.questionId, 'q1');
@@ -65,17 +65,10 @@ void main() {
     expect(original.snapshot['options'], isA<List<dynamic>>());
     expect((original.snapshot['options'] as List).length, greaterThanOrEqualTo(2));
 
-    final seeds = bySource['seed']!;
-    final numeric = seeds.firstWhere((c) => c.seedQuestionId == 's2');
-    expect(numeric.questionType, 'fill');
-
     final variant = bySource['variant']!.single;
     expect(variant.exerciseId, 'ex1');
     expect(variant.questionType, 'choice');
 
-    final diagnostic = bySource['diagnostic']!.single;
-    expect(diagnostic.questionType, 'fill');
-    expect(diagnostic.prompt, '诊断题');
   });
 
   test('按蓝图生成试卷并持久化每题快照', () async {
@@ -85,21 +78,21 @@ void main() {
       grade: 9,
       semester: '上学期',
       knowledgePointIds: ['kp1', 'kp2'],
-      totalQuestions: 4,
+      totalQuestions: 2,
       totalScore: 100,
       durationMin: 40,
-      difficultyRatios: {'basic': 0.25, 'standard': 0.5, 'challenge': 0.25},
+      difficultyRatios: {'basic': 0.5, 'standard': 0.5},
     );
     final result = await generator.generate(blueprint: blueprint, random: Random(7));
     expect(result.selection.isComplete, isTrue);
-    expect(result.items, hasLength(4));
+    expect(result.items, hasLength(2));
     expect(result.paper.title, '第二单元复习卷');
     expect(result.paper.totalScore, closeTo(100, 1e-9));
     expect(result.paper.durationMin, 40);
     expect(result.paper.status, 'ready');
 
     final items = await repository.itemsOf(result.paper.id);
-    expect(items, hasLength(4));
+    expect(items, hasLength(2));
     final pointsSum = items.fold<double>(0, (s, i) => s + (i.points ?? 0));
     expect(pointsSum, closeTo(100, 1e-9));
     for (final item in items) {
@@ -121,9 +114,9 @@ void main() {
       grade: 9,
       semester: '上学期',
       knowledgePointIds: ['kp1'],
-      totalQuestions: 2,
+      totalQuestions: 1,
       totalScore: 20,
-      difficultyRatios: {'basic': 0.5, 'standard': 0.5},
+      difficultyRatios: {},
     );
     final pair = await generator.generateParallelPair(
       blueprint: blueprint,
@@ -139,8 +132,8 @@ void main() {
 
     final itemsA = await repository.itemsOf(a.paper.id);
     final itemsB = await repository.itemsOf(b.paper.id);
-    expect(itemsA, hasLength(2));
-    expect(itemsB, hasLength(2));
+    expect(itemsA, hasLength(1));
+    expect(itemsB, hasLength(1));
     String identityOf(PaperItemRow row) {
       if (row.questionId != null) return 'q:${row.questionId}';
       if (row.seedQuestionId != null) return 's:${row.seedQuestionId}';
@@ -182,6 +175,136 @@ void main() {
     expect(result.items, hasLength(1));
     expect(result.items.single.candidate.source, 'variant');
   });
+
+  test('G4 默认不纳入未关联知识点错题，显式 includePending 才纳入', () async {
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'qPending',
+            subject: 'math',
+            originalText: '未分类题',
+            correctedText: '未分类题：1+1=?',
+            masteryLevel: 'newQuestion',
+            contentStatus: 'ready',
+            createdAt: now,
+            updatedAt: now,
+            difficulty: const Value('basic'),
+            subjectId: const Value('math'),
+          ),
+        );
+    const base = PaperBlueprint(
+      title: '默认范围',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 2,
+      totalScore: 100,
+      difficultyRatios: {},
+      scopeMode: 'manual',
+    );
+    final withoutPending = await candidates.loadCandidates(base);
+    expect(withoutPending.any((c) => c.questionId == 'qPending'), isFalse);
+
+    const withPending = PaperBlueprint(
+      title: '显式纳入',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 2,
+      totalScore: 100,
+      difficultyRatios: {},
+      scopeMode: 'manual',
+      includePending: true,
+    );
+    final pending = await candidates.loadCandidates(withPending);
+    final item = pending.firstWhere((c) => c.questionId == 'qPending');
+    expect(item.knowledgePointId, PaperPendingScope.id);
+    expect(item.isPending, isTrue);
+    expect(item.snapshot['knowledgePointName'], PaperPendingScope.name);
+    expect(item.masteryScore, -1);
+  });
+
+  test('G5 候选不足时自动补变式到数量，A/B 卷题干不重叠', () async {
+    const blueprint = PaperBlueprint(
+      title: '自动补题',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 2,
+      totalScore: 100,
+      difficultyRatios: {},
+      originalMinRatio: 0,
+    );
+    final filler = _FakeVariantFiller(db);
+    final pair = await generator.generateParallelPair(
+      blueprint: blueprint,
+      variantFiller: filler,
+      random: Random(5),
+    );
+    expect(pair[0].selection.isComplete, isTrue);
+    expect(pair[1].selection.isComplete, isTrue);
+    expect(pair[0].items, hasLength(2));
+    expect(pair[1].items, hasLength(2));
+    final promptsA = pair[0].items.map((i) => i.candidate.prompt).toSet();
+    final promptsB = pair[1].items.map((i) => i.candidate.prompt).toSet();
+    expect(promptsA.intersection(promptsB), isEmpty);
+    // 原题保底为 0 且已有候选不足时，仍必须由 AI 补足到总题数。
+    expect(pair[0].items.where((i) => i.candidate.source == 'variant'), isNotEmpty);
+  });
+
+  test('G5 补题失败写入 errors 可见而不是静默丢弃', () async {
+    await (db.delete(db.generatedExercises)).go();
+    const blueprint = PaperBlueprint(
+      title: '补题失败',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 2,
+      totalScore: 100,
+      difficultyRatios: {},
+      sourceRatios: {'variant': 1.0},
+    );
+    final filler = PaperVariantFiller(
+      db: db,
+      loadQuestion: (_) async => null,
+    );
+    final result = await generator.generate(
+      blueprint: blueprint,
+      variantFiller: filler,
+      random: Random(1),
+    );
+    expect(result.errors, isNotEmpty);
+    expect(result.errors.join(), contains('AI 未配置'));
+  });
+
+  test('G6 固定随机种子与相同候选池可复现同一份试卷', () async {
+    const blueprint = PaperBlueprint(
+      title: '可复现',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1', 'kp2'],
+      totalQuestions: 2,
+      totalScore: 100,
+      difficultyRatios: {},
+      randomSeed: 42,
+    );
+    final a = await generator.generate(
+      blueprint: blueprint,
+      random: Random(blueprint.randomSeed),
+    );
+    final b = await generator.generate(
+      blueprint: blueprint,
+      random: Random(blueprint.randomSeed),
+    );
+    expect(
+      a.items.map((i) => i.candidate.identity).toList(),
+      b.items.map((i) => i.candidate.identity).toList(),
+    );
+  });
 }
 
 class _FakeVariantFiller extends PaperVariantFiller {
@@ -195,28 +318,33 @@ class _FakeVariantFiller extends PaperVariantFiller {
     PaperBlueprint blueprint,
     List<PaperCandidate> existing, {
     bool force = false,
+    int? shortfall,
+    List<String>? failures,
+    void Function(int completed, int total)? onProgress,
   }) async {
     calls++;
     final kpId = blueprint.knowledgePointIds.first;
+    final count = blueprint.totalQuestions;
     return <PaperCandidate>[
-      PaperCandidate(
-        source: 'variant',
-        knowledgePointId: kpId,
-        difficulty: 'basic',
-        questionType: 'fill',
-        prompt: 'AI 生成的变式题',
-        answer: '42',
-        snapshot: <String, dynamic>{
-          'prompt': 'AI 生成的变式题',
-          'options': const <Map<String, String>>[],
-          'answer': '42',
-          'explanation': '',
-          'questionType': 'fill',
-          'difficulty': 'basic',
-          'knowledgePointId': kpId,
-          'source': 'variant',
-        },
-      ),
+      for (var i = 0; i < count; i++)
+        PaperCandidate(
+          source: 'variant',
+          knowledgePointId: kpId,
+          difficulty: 'basic',
+          questionType: 'fill',
+          prompt: 'AI 生成的变式题 ${i + 1}',
+          answer: '42',
+          snapshot: <String, dynamic>{
+            'prompt': 'AI 生成的变式题 ${i + 1}',
+            'options': const <Map<String, String>>[],
+            'answer': '42',
+            'explanation': '',
+            'questionType': 'fill',
+            'difficulty': 'basic',
+            'knowledgePointId': kpId,
+            'source': 'variant',
+          },
+        ),
     ];
   }
 }

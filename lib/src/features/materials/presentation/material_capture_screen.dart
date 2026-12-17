@@ -512,17 +512,18 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
     );
     final linked = record.copyWith(materialId: id, subject: subject);
     await ref.read(questionRepositoryProvider).saveDraft(linked);
-    // 6.7：材料子题保留彩色原图（材料题例外），并生成展示图兜底。
-    unawaited(() async {
-      try {
-        await ref
-            .read(questionImagePostProcessorProvider)
-            .processQuestion(linked.id);
-      } catch (_) {}
-    }());
     // 材料小问保存后与单题保存走同一分类触发逻辑；失败会进入待整理并显示原因。
     final classify = ref.read(questionClassificationRunnerProvider);
     unawaited(() async {
+      try {
+        await ref.read(wrongWordsServiceProvider).saveForQuestion(linked);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('错字记录保存失败：$error')),
+          );
+        }
+      }
       try {
         await classify([linked]);
         if (mounted) invalidateQuestionList(ref);

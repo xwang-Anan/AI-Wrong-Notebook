@@ -283,6 +283,12 @@ class _PreviewItemCard extends StatelessWidget {
     final type = PaperSnapshot.questionType(snapshot);
     final difficulty = PaperSnapshot.difficultyLabel(
         snapshot['difficulty']?.toString() ?? '');
+    final snapSource =
+        snapshot['source']?.toString() ?? item.source;
+    final kpName = snapshot['knowledgePointName']?.toString() ?? '';
+    final selectionReason = snapshot['selectionReasonLabel']?.toString() ??
+        snapshot['selectionReason']?.toString() ??
+        '';
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -310,7 +316,7 @@ class _PreviewItemCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  '${PaperSnapshot.typeLabel(type)} · $difficulty · ${item.points?.toStringAsFixed(0) ?? '--'} 分 · ${PaperSnapshot.sourceLabel(item.source)}',
+                  '${PaperSnapshot.typeLabel(type)} · $difficulty · ${item.points?.toStringAsFixed(0) ?? '--'} 分 · ${PaperSnapshot.sourceLabel(snapSource)}',
                   style: const TextStyle(
                     fontSize: AppFontSizes.caption,
                     color: AppColors.inkSecondary,
@@ -319,6 +325,17 @@ class _PreviewItemCard extends StatelessWidget {
               ),
             ],
           ),
+          if (kpName.isNotEmpty || selectionReason.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              '知识点：${kpName.isEmpty ? '未标注' : kpName}'
+              '${selectionReason.isEmpty ? '' : ' · 入选理由：$selectionReason'}',
+              style: const TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: AppColors.inkSecondary,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xs),
           Text(
             prompt,

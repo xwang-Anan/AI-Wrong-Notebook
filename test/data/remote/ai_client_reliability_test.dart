@@ -93,7 +93,7 @@ void main() {
           jsonEncode({
             'error': {'message': 'busy'}
           }),
-          503,
+          429,
           headers: {
             Headers.contentTypeHeader: ['application/json; charset=utf-8'],
             'retry-after': [
@@ -110,39 +110,40 @@ void main() {
     expect(sleeps, [const Duration(seconds: 3)]);
   });
 
-  test('无 Retry-After 时指数退避带抖动', () async {
+  test('429 无 Retry-After 时指数退避带抖动', () async {
     final sleeps = <Duration>[];
-    final server = MockAiServer((_) => MockAiServer.error(500, 'boom'));
-    await expectLater(
-      _client(server, sleeps: sleeps, retryDelay: const Duration(seconds: 1))
-          .chatJson(_deepseek, messages: _messages),
-      throwsA(isA<AiJsonException>()),
-    );
+    var calls = 0;
+    final server = MockAiServer((_) {
+      calls++;
+      if (calls <= 2) return MockAiServer.error(429, 'rate limited');
+      return MockAiServer.completion('{"ok":true}');
+    });
+    final result = await _client(
+      server,
+      sleeps: sleeps,
+      retryDelay: const Duration(seconds: 1),
+    ).chatJson(_deepseek, messages: _messages);
+    expect(result['ok'], true);
+    expect(calls, 3);
     expect(sleeps.length, 2);
     // 1s * 0.75~1.25，2s * 0.75~1.25
     expect(sleeps[0].inMilliseconds, inInclusiveRange(750, 1250));
     expect(sleeps[1].inMilliseconds, inInclusiveRange(1500, 2500));
   });
 
-  test('服务端不支持 response_format 时 400 回退纯提示词 JSON', () async {
-    late Map<String, dynamic> first;
-    late Map<String, dynamic> second;
+  test('服务端不支持 response_format 时 400 不降级重发', () async {
     var calls = 0;
     final server = MockAiServer((options) {
       calls++;
-      final sent = Map<String, dynamic>.from(options.data as Map);
-      if (calls == 1) {
-        first = sent;
-        return MockAiServer.error(400, 'response_format is not supported');
-      }
-      second = sent;
-      return MockAiServer.completion('{"ok":true}');
+      return MockAiServer.error(400, 'response_format is not supported');
     });
-    final result = await _client(server).chatJson(_deepseek, messages: _messages);
-    expect(result['ok'], true);
-    expect(calls, 2);
-    expect(first.containsKey('response_format'), isTrue);
-    expect(second.containsKey('response_format'), isFalse);
+    await expectLater(
+      _client(server).chatJson(_deepseek, messages: _messages),
+      throwsA(isA<AiJsonException>()),
+    );
+    expect(calls, 1);
+    final sent = Map<String, dynamic>.from(server.requests.single.data as Map);
+    expect(sent.containsKey('response_format'), isTrue);
   });
 
   test('完整 /chat/completions 地址会被规范化，不重复路径', () async {

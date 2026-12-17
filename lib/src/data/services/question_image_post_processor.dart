@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 import 'package:smart_wrong_notebook/src/data/files/image_processing_service.dart';
 import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart' as db;
@@ -61,7 +62,20 @@ class QuestionImagePostProcessor {
         existingDisplay != null &&
         existingDisplay.isNotEmpty &&
         await File(existingDisplay).exists()) {
-      return const QuestionImageProcessingResult.skipped('already_processed');
+      final originalPath = record.imagePath.trim();
+      // C1：待核对/低置信度时曾保留原图；分类确认后再处理时需要继续删除原图。
+      // 若当前仍应保留（设置开关/待核对/材料题等）或原图已不在，才真正跳过。
+      final originalStillExists =
+          originalPath.isNotEmpty && originalPath != existingDisplay.trim();
+      if (!originalStillExists || !await File(originalPath).exists()) {
+        return const QuestionImageProcessingResult.skipped('already_processed');
+      }
+      final stillKeep =
+          (await _settings.getString(keepOriginalSettingKey)) == '1' ||
+              await _exceptionReason(record) != null;
+      if (stillKeep) {
+        return const QuestionImageProcessingResult.skipped('already_processed');
+      }
     }
 
     final originalPath = record.imagePath.trim();
@@ -137,7 +151,8 @@ class QuestionImagePostProcessor {
 
     var nextOriginalPath = record.imagePath;
     if (shouldDeleteOriginal) {
-      await _imageStorage.deleteImage(sourcePath);
+      // C3：先更新数据库指向展示图，再删除原图文件；即使删除文件前崩溃，
+      // 题目路径也不会失效，残留原图由 cleanupOrphanImages 回收。
       nextOriginalPath = displayPath;
     } else if (sourcePath != displayPath &&
         (record.imagePath.trim().isEmpty ||
@@ -155,28 +170,140 @@ class QuestionImagePostProcessor {
       ),
     );
 
-    final auditAction = shouldDeleteOriginal
+    var deletedOriginal = false;
+    var shared = false;
+    var deleteFailed = false;
+    if (shouldDeleteOriginal) {
+      shared = await _hasOtherImageReferences(sourcePath, questionId);
+      if (shared) {
+        // C2：拆分题/材料题共享原图，最后一题处理完前不删源文件。
+        // 当前题的路径已改为展示图，源文件留给其它引用者继续使用。
+      } else {
+        deletedOriginal = await _imageStorage.deleteImage(sourcePath);
+        if (!deletedOriginal) deleteFailed = true;
+      }
+    }
+    final keptReason = exception ??
+        (keepOriginalSetting
+            ? 'setting'
+            : (shared ? 'shared' : (deleteFailed ? 'delete_failed' : null)));
+    final auditAction = deletedOriginal
         ? 'deleted_original'
         : (exception != null
             ? 'kept_original:$exception'
-            : (keepOriginalSetting ? 'kept_original:setting' : 'kept_original'));
+            : (keepOriginalSetting
+                ? 'kept_original:setting'
+                : (shared
+                    ? 'kept_original:shared'
+                    : (deleteFailed ? 'delete_failed' : 'kept_original'))));
     await _appendAudit(
       QuestionImageAuditEntry(
         action: auditAction,
         questionId: questionId,
-        reason: exception,
+        reason: keptReason,
         at: _clock(),
         originalPath: sourcePath,
         displayPath: displayPath,
-        deletedOriginal: shouldDeleteOriginal,
+        deletedOriginal: deletedOriginal,
       ),
     );
 
     return QuestionImageProcessingResult.processed(
       displayPath: displayPath,
-      deletedOriginal: shouldDeleteOriginal,
-      keptOriginalReason: exception ?? (keepOriginalSetting ? 'setting' : null),
+      deletedOriginal: deletedOriginal,
+      keptOriginalReason: keptReason,
     );
+  }
+
+  /// C2：判断 [sourcePath] 是否仍被当前题之外的记录/附件/材料页引用。
+  Future<bool> _hasOtherImageReferences(
+    String sourcePath,
+    String questionId,
+  ) async {
+    final records = await (_db.select(_db.questionRecords)
+          ..where((t) =>
+              t.id.isNotValue(questionId) &
+              (t.originalImagePath.equals(sourcePath) |
+                  t.displayImagePath.equals(sourcePath))))
+        .get();
+    if (records.isNotEmpty) return true;
+    final attachments = await (_db.select(_db.questionAttachments)
+          ..where((t) => t.imagePath.equals(sourcePath)))
+        .get();
+    if (attachments.isNotEmpty) return true;
+    final pages = await (_db.select(_db.materialPages)
+          ..where((t) => t.imagePath.equals(sourcePath)))
+        .get();
+    return pages.isNotEmpty;
+  }
+
+  /// C3：清理数据库中不再被引用的图片文件（崩溃/删除中断后的孤儿）。
+  Future<OrphanImageCleanupReport> cleanupOrphanImages({
+    Iterable<Directory>? directories,
+  }) async {
+    String norm(String path) => p.normalize(path.trim());
+    final referenced = <String>{};
+    for (final row in await _db.select(_db.questionRecords).get()) {
+      final original = (row.originalImagePath ?? '').trim();
+      final display = (row.displayImagePath ?? '').trim();
+      if (original.isNotEmpty) referenced.add(norm(original));
+      if (display.isNotEmpty) referenced.add(norm(display));
+    }
+    for (final row in await _db.select(_db.questionAttachments).get()) {
+      final path = row.imagePath.trim();
+      if (path.isNotEmpty) referenced.add(norm(path));
+    }
+    for (final row in await _db.select(_db.materialPages).get()) {
+      final path = row.imagePath.trim();
+      if (path.isNotEmpty) referenced.add(norm(path));
+    }
+    for (final task in await _db.select(_db.importTasks).get()) {
+      // 待校对导入草稿/输入 JSON 中引用的文件仍属于用户数据，不当作孤儿。
+      for (final raw in <String>[task.inputJson, task.draftJson ?? '']) {
+        if (raw.trim().isEmpty) continue;
+        final patterns = RegExp(
+          r'''["']([^"']+\.(?:jpg|jpeg|png|webp|heic))["']''',
+          caseSensitive: false,
+        );
+        for (final match in patterns.allMatches(raw)) {
+          final path = match.group(1)?.trim() ?? '';
+          if (path.isNotEmpty) referenced.add(norm(path));
+        }
+      }
+    }
+    final report = OrphanImageCleanupReport();
+    final scanDirs = <String>{
+      for (final dir in directories ?? const <Directory>[])
+        if (dir.path.trim().isNotEmpty) norm(dir.path),
+      for (final path in referenced) norm(File(path).parent.path),
+    };
+    final seenFiles = <String>{};
+    for (final dirPath in scanDirs) {
+      final dir = Directory(dirPath);
+      if (!await dir.exists()) continue;
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final ext = entity.path.toLowerCase();
+        if (!(ext.endsWith('.jpg') ||
+            ext.endsWith('.jpeg') ||
+            ext.endsWith('.png') ||
+            ext.endsWith('.webp') ||
+            ext.endsWith('.heic'))) {
+          continue;
+        }
+        final normalized = norm(entity.path);
+        if (!seenFiles.add(normalized)) continue;
+        report.scanned += 1;
+        if (referenced.contains(normalized)) continue;
+        final deleted = await _imageStorage.deleteImage(normalized);
+        if (deleted) {
+          report.removed.add(normalized);
+        } else {
+          report.failed.add(normalized);
+        }
+      }
+    }
+    return report;
   }
 
   /// 存量未处理题逐批处理；对新建/已处理题幂等，可中断后继续。
@@ -222,6 +349,10 @@ class QuestionImagePostProcessor {
         await Future<void>.delayed(Duration.zero);
       }
     }
+    // C3：顺带清理旧版本/中途崩溃遗留的孤儿图片；失败数量纳入报告。
+    final cleanup = await cleanupOrphanImages();
+    report.orphanRemoved = cleanup.removed.length;
+    report.orphanFailures = cleanup.failed.length;
     return report;
   }
 
@@ -255,6 +386,15 @@ class QuestionImagePostProcessor {
     );
     if (pending != null && pending.trim().isNotEmpty) {
       return 'pending_review';
+    }
+    final migrationPending = await (_db.select(_db.questionKnowledgePoints)
+          ..where((t) =>
+              t.questionId.equals(record.id) &
+              t.source.equals('migration_pending'))
+          ..limit(1))
+        .get();
+    if (migrationPending.isNotEmpty) {
+      return 'migration_pending';
     }
     if (record.analysisResult?.visualAssumptions?.needsManualReview == true) {
       return 'low_confidence';
@@ -384,9 +524,20 @@ class ImageMigrationReport {
   int failed = 0;
   int deletedOriginals = 0;
   int keptOriginal = 0;
+  int orphanRemoved = 0;
+  int orphanFailures = 0;
   final List<String> failedQuestionIds = <String>[];
 
-  bool get isComplete => failed == 0;
+  bool get isComplete => failed == 0 && orphanFailures == 0;
+}
+
+/// C3：孤儿图片清理结果。
+class OrphanImageCleanupReport {
+  int scanned = 0;
+  final List<String> removed = <String>[];
+  final List<String> failed = <String>[];
+
+  bool get isComplete => failed.isEmpty;
 }
 
 class QuestionImageAuditEntry {

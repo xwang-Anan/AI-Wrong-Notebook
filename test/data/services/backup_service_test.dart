@@ -340,4 +340,68 @@ void main() {
         (await target.select(target.questionAttachments).get()).single;
     expect(restoredAttachment.imagePath, restoredQuestion.originalImagePath);
   });
+
+  test('G2 自建先修边随备份导出并恢复', () async {
+    final source = AppDatabase.memory();
+    addTearDown(source.close);
+    await source.into(source.subjects).insert(
+          SubjectsCompanion.insert(
+            id: 'my_subject',
+            name: '我的学科',
+            isSeed: const Value(false),
+          ),
+        );
+    await source.into(source.knowledgePoints).insert(
+          KnowledgePointsCompanion.insert(
+            id: 'my_kp1',
+            subjectId: 'my_subject',
+            name: '点一',
+            grade: 7,
+            semester: '上学期',
+            source: const Value('custom'),
+            isSeed: const Value(false),
+          ),
+        );
+    await source.into(source.knowledgePoints).insert(
+          KnowledgePointsCompanion.insert(
+            id: 'my_kp2',
+            subjectId: 'my_subject',
+            name: '点二',
+            grade: 7,
+            semester: '上学期',
+            source: const Value('custom'),
+            isSeed: const Value(false),
+          ),
+        );
+    await source.into(source.knowledgePrerequisites).insert(
+          KnowledgePrerequisitesCompanion.insert(
+            knowledgePointId: 'my_kp1',
+            prerequisiteId: 'my_kp2',
+            taxonomyVersion: const Value(''),
+            source: const Value('custom'),
+          ),
+        );
+
+    final exported = await BackupService(source).exportBackup();
+    final envelope =
+        jsonDecode(utf8.decode(gzip.decode(exported.bytes))) as Map<String, dynamic>;
+    final tables =
+        (envelope['payload'] as Map<String, dynamic>)['tables'] as Map<String, dynamic>;
+    final exportedEdges = tables['knowledge_prerequisites'] as List;
+    expect(exportedEdges, hasLength(1));
+    expect((exportedEdges.single as Map)['source'], 'custom');
+
+    final target = AppDatabase.memory();
+    addTearDown(target.close);
+    await BackupService(
+      target,
+      imageDirectoryProvider: () async =>
+          Directory.systemTemp.createTempSync('backup_g2_restore'),
+    ).restoreBackup(exported.bytes);
+    final edges = await target.select(target.knowledgePrerequisites).get();
+    expect(edges, hasLength(1));
+    expect(edges.single.knowledgePointId, 'my_kp1');
+    expect(edges.single.prerequisiteId, 'my_kp2');
+    expect(edges.single.source, 'custom');
+  });
 }

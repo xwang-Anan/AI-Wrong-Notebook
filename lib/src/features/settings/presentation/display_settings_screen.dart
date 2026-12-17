@@ -484,15 +484,23 @@ class _ImageMigrationDialogState extends ConsumerState<_ImageMigrationDialog> {
             Text('已处理 ${report.processed} 道'
                 '（删除原图 ${report.deletedOriginals}，保留原图 ${report.keptOriginal}）'),
             Text('跳过 ${report.skipped}，失败 ${report.failed}'),
+            if (report.orphanRemoved > 0 || report.orphanFailures > 0)
+              Text('孤儿图片清理：删除 ${report.orphanRemoved}，'
+                  '失败 ${report.orphanFailures}'),
             if (failed > 0) ...<Widget>[
               const SizedBox(height: 8),
               Text('有 $failed 道失败，已保留彩色原图，可重试。'),
+            ],
+            if (report.orphanFailures > 0) ...<Widget>[
+              const SizedBox(height: 8),
+              Text('有 ${report.orphanFailures} 张孤儿图片清理失败，请检查存储权限后重试。'),
             ],
           ],
         ],
       ),
       actions: <Widget>[
-        if (!_running && (_error != null || failed > 0))
+        if (!_running &&
+            (_error != null || failed > 0 || (report?.orphanFailures ?? 0) > 0))
           TextButton(
             key: const Key('retry-image-migration'),
             onPressed: _run,

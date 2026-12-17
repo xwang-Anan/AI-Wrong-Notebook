@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
-    show KnowledgePointRow, SeedQuestionRow;
+    show KnowledgePointRow;
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
@@ -552,7 +552,7 @@ class _PrerequisiteDiagnosisSheet extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   for (final point in prerequisites.take(6))
-                    _PrerequisiteCard(point: point, repo: repo),
+                    _PrerequisiteCard(point: point),
                   const SizedBox(height: AppSpacing.sm),
                   Align(
                     alignment: Alignment.centerRight,
@@ -572,10 +572,9 @@ class _PrerequisiteDiagnosisSheet extends ConsumerWidget {
 }
 
 class _PrerequisiteCard extends StatelessWidget {
-  const _PrerequisiteCard({required this.point, required this.repo});
+  const _PrerequisiteCard({required this.point});
 
   final KnowledgePointRow point;
-  final TaxonomyRepository repo;
 
   @override
   Widget build(BuildContext context) {
@@ -595,30 +594,9 @@ class _PrerequisiteCard extends StatelessWidget {
             style: AppTextStyles.bodyStrong(color: AppColors.ink),
           ),
           const SizedBox(height: AppSpacing.xs),
-          FutureBuilder<List<SeedQuestionRow>>(
-            future: repo.seedQuestionsFor(point.id),
-            builder: (BuildContext context, AsyncSnapshot<List<SeedQuestionRow>> snapshot) {
-              if (!snapshot.hasData) {
-                return const Text('基础诊断题载入中…');
-              }
-              final questions = snapshot.data!;
-              if (questions.isEmpty) {
-                return Text('暂无种子诊断题', style: AppTextStyles.secondary(color: AppColors.inkSecondary));
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  for (final q in questions.take(2))
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(
-                        '· ${q.prompt}（参考：${(q.answer ?? '').isEmpty ? '略' : q.answer}）',
-                        style: AppTextStyles.secondary(color: AppColors.inkSecondary),
-                      ),
-                    ),
-                ],
-              );
-            },
+          Text(
+            '不再展示种子诊断题；组卷时如该前置点有错题，会按真实掌握度自动纳入，并由 AI 按需补充变式题。',
+            style: AppTextStyles.secondary(color: AppColors.inkSecondary),
           ),
         ],
       ),

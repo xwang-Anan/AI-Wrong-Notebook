@@ -6,8 +6,11 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/seed_importer.dart';
+import 'package:smart_wrong_notebook/src/data/services/knowledge_point_governance_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/wrong_words_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_batch_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/notebook_knowledge_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/inbox_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_link_editor.dart';
@@ -556,6 +559,62 @@ final FutureProvider<List<QuestionRecord>> filteredQuestionListProvider =
   }).toList();
 });
 
+// --- H: 错题本知识点索引与筛选状态 ---
+
+final StateProvider<NotebookPointFilter> notebookPointFilterProvider =
+    StateProvider<NotebookPointFilter>((ref) => NotebookPointFilter.unmastered);
+
+final StateProvider<NotebookPointSort> notebookPointSortProvider =
+    StateProvider<NotebookPointSort>((ref) => NotebookPointSort.priority);
+
+/// null 表示左栏显示全部学科；`__notebook_pending__` 表示待整理/通用兜底桶。
+final StateProvider<String?> selectedNotebookPointProvider =
+    StateProvider<String?>((ref) => null);
+
+/// 左栏学科标签只从「实际存在错题」的题目中推导，不读种子库全量学科。
+final FutureProvider<List<QuestionRecord>> notebookAllQuestionsProvider =
+    FutureProvider<List<QuestionRecord>>((ref) async {
+  ref.watch(_listVersionProvider);
+  return ref.read(questionRepositoryProvider).listAll();
+});
+
+final FutureProvider<NotebookKnowledgeIndex> notebookIndexProvider =
+    FutureProvider<NotebookKnowledgeIndex>((ref) async {
+  final questions = await ref.watch(notebookAllQuestionsProvider.future);
+  try {
+    return await ref
+        .read(notebookKnowledgeServiceProvider)
+        .load(questions: questions);
+  } catch (error) {
+    // 纯内存仓库测试 / 数据库初始化失败时，退路仍按题目已有知识点文本显示，
+    // 并返回 warning 供界面显式提示，不伪装成“没有知识点”。
+    return ref
+        .read(notebookKnowledgeServiceProvider)
+        .fallback(questions, warning: '知识点数据暂不可用，已按题目已有知识点文本归类：$error');
+  }
+});
+
+final Provider<NotebookKnowledgeService> notebookKnowledgeServiceProvider =
+    Provider<NotebookKnowledgeService>((ref) {
+  return NotebookKnowledgeService(ref.watch(appDatabaseProvider));
+});
+
+final FutureProvider<List<QuestionRecord>> notebookVisibleQuestionsProvider =
+    FutureProvider<List<QuestionRecord>>((ref) async {
+  final filtered = await ref.watch(filteredQuestionListProvider.future);
+  final selected = ref.watch(selectedNotebookPointProvider);
+  if (selected == null) return filtered;
+  final index = await ref.watch(notebookIndexProvider.future);
+  if (selected == NotebookKnowledgeIndex.pendingId) {
+    return filtered
+        .where((q) => index.pendingQuestionIds.contains(q.id))
+        .toList();
+  }
+  final point = index.point(selected);
+  if (point == null) return const <QuestionRecord>[];
+  return filtered.where((q) => point.questionIds.contains(q.id)).toList();
+});
+
 // --- Theme mode ---
 
 final StateNotifierProvider<ThemeModeNotifier, ThemeMode> themeModeProvider =
@@ -698,7 +757,24 @@ final Provider<QuestionClassificationService>
     db: ref.watch(appDatabaseProvider),
     taxonomy: ref.watch(taxonomyRepositoryProvider),
     settingsRepository: ref.watch(settingsRepositoryProvider),
+    governance: ref.watch(knowledgePointGovernanceServiceProvider),
   );
+});
+
+/// 阶段 F：知识点自动建点/查重/合并/兜底。
+final Provider<KnowledgePointGovernanceService>
+    knowledgePointGovernanceServiceProvider =
+    Provider<KnowledgePointGovernanceService>((ref) {
+  return KnowledgePointGovernanceService(
+    db: ref.watch(appDatabaseProvider),
+    taxonomy: ref.watch(taxonomyRepositoryProvider),
+  );
+});
+
+/// 阶段 F7：语文错字记录与统计。
+final Provider<WrongWordsService> wrongWordsServiceProvider =
+    Provider<WrongWordsService>((ref) {
+  return WrongWordsService(ref.watch(appDatabaseProvider));
 });
 
 /// 当前学生档案解析出的年级/学期（未配置时为 null）。
@@ -822,6 +898,11 @@ final Provider<InboxService> inboxServiceProvider =
           await ref.read(questionRepositoryProvider).getById(questionId);
       if (question == null) return;
       await ref.read(questionClassificationRunnerProvider)([question]);
+    },
+    onClassificationConfirmed: (questionId) async {
+      await ref
+          .read(questionImagePostProcessorProvider)
+          .processQuestion(questionId);
     },
   );
 });

@@ -36,8 +36,22 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
   int? _grade;
   String? _semester;
   bool _termInitialized = false;
-  bool _includeVariant = false;
+  String _scopeMode = 'unmastered';
+  bool _includePending = false;
+  double _originalMinRatio = 0.5;
+  final Map<String, double> _difficultyRatios = <String, double>{
+    'basic': 0.4,
+    'standard': 0.4,
+    'challenge': 0.2,
+  };
+  final Map<String, double> _typeRatios = <String, double>{
+    'choice': 0.4,
+    'fill': 0.3,
+    'solution': 0.3,
+  };
+  final int _randomSeed = DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
   bool _generating = false;
+  String? _progressText;
   final Set<String> _selectedPointIds = <String>{};
   Future<List<KnowledgePointRow>>? _pointsFuture;
 
@@ -108,44 +122,85 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
       subjectId: _subjectId!,
       grade: _grade,
       semester: _semester,
-      knowledgePointIds: _selectedPointIds.toList(growable: false),
+      // G4：选点仅在手动范围生效，切回全部/未掌握时不能残留旧选择。
+      knowledgePointIds: _scopeMode == 'manual'
+          ? _selectedPointIds.toList(growable: false)
+          : const <String>[],
       totalQuestions: questions,
       totalScore: totalScore,
       durationMin: duration > 0 ? duration : null,
-      difficultyRatios: const <String, double>{
-        'basic': 0.4,
-        'standard': 0.4,
-        'challenge': 0.2,
-      },
-      sourceRatios: _includeVariant
-          ? const <String, double>{'variant': 0.5}
-          : const <String, double>{},
-      weakPointIds: _selectedPointIds.toList(growable: false),
+      difficultyRatios: _difficultyRatios,
+      sourceRatios: const <String, double>{},
+      questionTypeRatios: _typeRatios,
+      scopeMode: _scopeMode,
+      includePending: _includePending,
+      originalMinRatio: _originalMinRatio,
+      randomSeed: _randomSeed,
     );
   }
 
-  Future<void> _generate({required bool parallel}) async {
+  Future<void> _generate({required bool parallel, PaperBlueprint? retryBlueprint}) async {
     final subjectId = _subjectId;
     if (subjectId == null) {
       _showMessage('请先选择科目');
       return;
     }
+    if (retryBlueprint == null &&
+        _scopeMode == 'manual' &&
+        _selectedPointIds.isEmpty &&
+        !_includePending) {
+      _showMessage('手动选点模式请至少选择一个知识点，或开启“包含待整理/通用兜底”');
+      return;
+    }
     if (_generating) return;
-    setState(() => _generating = true);
+    setState(() {
+      _generating = true;
+      _progressText = '准备生成…';
+    });
     try {
-      final blueprint = _buildBlueprint();
+      final blueprint = retryBlueprint ?? _buildBlueprint();
       final generator = ref.read(paperGenerationServiceProvider);
-      final filler = _includeVariant ? ref.read(paperVariantFillerProvider) : null;
+      // G5：默认始终启用自动补题，不再要求用户先打开开关并手选知识点。
+      final filler = ref.read(paperVariantFillerProvider);
       if (parallel) {
         final results = await generator.generateParallelPair(
           blueprint: blueprint,
           variantFiller: filler,
-          random: Random(),
+          random: Random(blueprint.randomSeed ?? _randomSeed),
+          onProgress: (stage, completed, total, detail) {
+            if (!mounted) return;
+            setState(() => _progressText = detail ?? stage);
+          },
         );
         if (!mounted) return;
         final incomplete = results.where((r) => !r.selection.isComplete).toList();
         if (incomplete.isNotEmpty) {
-          _showMessage('已生成 A/B 卷，其中 ${incomplete.length} 份未完全满足蓝图要求');
+          final details = <String>[];
+          for (var i = 0; i < results.length; i++) {
+            final r = results[i];
+            final label = i == 0 ? 'A 卷' : 'B 卷';
+            if (r.selection.isComplete) continue;
+            details.add('$label：${r.selection.missingReason ?? '候选题目不足'}');
+            for (final e in r.errors.take(3)) {
+              details.add('  · $e');
+            }
+          }
+          await showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('已生成 A/B 卷，但存在缺口'),
+              content: SingleChildScrollView(
+                child: Text(details.join('\n')),
+              ),
+              actions: <Widget>[
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('查看 A 卷'),
+                ),
+              ],
+            ),
+          );
+          if (!mounted) return;
         }
         await Navigator.of(context).pushReplacement<void, void>(
           MaterialPageRoute<void>(
@@ -157,11 +212,57 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
         final result = await generator.generate(
           blueprint: blueprint,
           variantFiller: filler,
-          random: Random(),
+          random: Random(blueprint.randomSeed ?? _randomSeed),
+          onProgress: (stage, completed, total, detail) {
+            if (!mounted) return;
+            setState(() => _progressText = detail ?? stage);
+          },
         );
         if (!mounted) return;
-        if (!result.selection.isComplete) {
-          _showMessage(result.selection.missingReason ?? '候选不足，已生成草稿卷');
+        if (result.selection.isComplete) {
+          await Navigator.of(context).pushReplacement<void, void>(
+            MaterialPageRoute<void>(
+              builder: (_) => PaperPreviewScreen(paperId: result.paper.id),
+            ),
+          );
+          return;
+        }
+        // G5：部分成功可见，保留草稿并允许一键重试缺口。
+        final retry = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('已生成草稿，但存在缺口'),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(result.selection.missingReason ?? '候选题目不足'),
+                  if (result.errors.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    for (final e in result.errors.take(5))
+                      Text('· $e', style: const TextStyle(fontSize: AppFontSizes.label)),
+                  ],
+                ],
+              ),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('查看草稿'),
+              ),
+              FilledButton(
+                key: const Key('paper-retry-missing-button'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('重试补齐缺口'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (retry == true) {
+          setState(() => _generating = false);
+          await _generate(parallel: false, retryBlueprint: blueprint);
+          return;
         }
         await Navigator.of(context).pushReplacement<void, void>(
           MaterialPageRoute<void>(
@@ -172,7 +273,12 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
     } catch (e) {
       if (mounted) _showMessage('生成失败：$e');
     } finally {
-      if (mounted) setState(() => _generating = false);
+      if (mounted) {
+        setState(() {
+          _generating = false;
+          _progressText = null;
+        });
+      }
     }
   }
 
@@ -320,130 +426,250 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  SwitchListTile(
-                    key: const Key('paper-variant-switch'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('包含变式题（不足时由 AI 补充）'),
-                    subtitle: const Text('使用举一反三生成并校验的变式题'),
-                    value: _includeVariant,
-                    onChanged: (v) => setState(() => _includeVariant = v),
+                  Text(
+                    '原题保底比例：${(_originalMinRatio * 100).round()}%（不足部分由 AI 自动补变式题）',
+                    style: const TextStyle(fontSize: AppFontSizes.label),
+                  ),
+                  Slider(
+                    key: const Key('paper-original-ratio-slider'),
+                    value: _originalMinRatio,
+                    min: 0,
+                    max: 1,
+                    divisions: 10,
+                    label: '${(_originalMinRatio * 100).round()}%',
+                    onChanged: (v) => setState(() => _originalMinRatio = v),
+                  ),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: <Widget>[
+                      _ratioSlider(
+                        key: 'paper-difficulty-basic-slider',
+                        label: '基础',
+                        map: _difficultyRatios,
+                        field: 'basic',
+                      ),
+                      _ratioSlider(
+                        key: 'paper-difficulty-standard-slider',
+                        label: '中档',
+                        map: _difficultyRatios,
+                        field: 'standard',
+                      ),
+                      _ratioSlider(
+                        key: 'paper-difficulty-challenge-slider',
+                        label: '较难',
+                        map: _difficultyRatios,
+                        field: 'challenge',
+                      ),
+                    ],
+                  ),
+                  const Text(
+                    '题型比例（标签不可靠时按实际题型降级并按缺口说明）',
+                    style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: AppColors.inkSecondary,
+                    ),
+                  ),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: <Widget>[
+                      _ratioSlider(
+                        key: 'paper-type-choice-slider',
+                        label: '选择',
+                        map: _typeRatios,
+                        field: 'choice',
+                      ),
+                      _ratioSlider(
+                        key: 'paper-type-fill-slider',
+                        label: '填空',
+                        map: _typeRatios,
+                        field: 'fill',
+                      ),
+                      _ratioSlider(
+                        key: 'paper-type-solution-slider',
+                        label: '解答',
+                        map: _typeRatios,
+                        field: 'solution',
+                      ),
+                    ],
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
               _SectionCard(
-                title: '知识点范围（不选则使用该科目范围全部知识点）',
+                title: '组卷范围',
                 children: <Widget>[
-                  TextField(
-                    controller: _searchController,
-                    decoration: const InputDecoration(
-                      labelText: '搜索知识点',
-                      prefixIcon: Icon(Icons.search),
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  FutureBuilder<List<KnowledgePointRow>>(
-                    future: _pointsFuture,
-                    builder: (BuildContext context,
-                        AsyncSnapshot<List<KnowledgePointRow>> snapshot) {
-                      if (snapshot.connectionState != ConnectionState.done) {
-                        return const Padding(
-                          padding: EdgeInsets.all(AppSpacing.md),
-                          child: Text('加载知识点…'),
-                        );
-                      }
-                      if (snapshot.hasError) {
-                        return Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: Text('加载知识点失败：${snapshot.error}'),
-                        );
-                      }
-                      final points = snapshot.data ?? const <KnowledgePointRow>[];
-                      final keyword =
-                          _searchController.text.trim().toLowerCase();
-                      final filtered = keyword.isEmpty
-                          ? points
-                          : points
-                              .where((p) => p.name
-                                  .toLowerCase()
-                                  .contains(keyword))
-                              .toList(growable: false);
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              Text(
-                                '共 ${points.length} 个知识点，已选 ${_selectedPointIds.length}',
-                                style: const TextStyle(
-                                  fontSize: AppFontSizes.label,
-                                  color: AppColors.inkSecondary,
-                                ),
-                              ),
-                              const Spacer(),
-                              if (_selectedPointIds.isNotEmpty)
-                                TextButton(
-                                  onPressed: () =>
-                                      setState(_selectedPointIds.clear),
-                                  child: const Text('清空选择'),
-                                ),
-                            ],
-                          ),
-                          if (points.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.all(AppSpacing.md),
-                              child: Text('该范围暂无知识点，请先导入种子数据'),
-                            )
-                          else
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 320),
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: filtered.length,
-                                itemBuilder:
-                                    (BuildContext context, int index) {
-                                  final point = filtered[index];
-                                  final selected =
-                                      _selectedPointIds.contains(point.id);
-                                  return CheckboxListTile(
-                                    value: selected,
-                                    dense: true,
-                                    title: Text(
-                                      point.name,
-                                      style: const TextStyle(
-                                        fontSize: AppFontSizes.secondary,
-                                        color: AppColors.ink,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      '${point.grade} 年级 · ${point.semester}'
-                                      '${point.domain.isEmpty ? '' : ' · ${point.domain}'}',
-                                      style: const TextStyle(
-                                        fontSize: AppFontSizes.caption,
-                                        color: AppColors.inkSecondary,
-                                      ),
-                                    ),
-                                    onChanged: (bool? value) {
-                                      setState(() {
-                                        if (value == true) {
-                                          _selectedPointIds.add(point.id);
-                                        } else {
-                                          _selectedPointIds.remove(point.id);
-                                        }
-                                      });
-                                    },
-                                  );
-                                },
-                              ),
-                            ),
-                        ],
-                      );
+                  DropdownButtonFormField<String>(
+                    key: const Key('paper-scope-mode-dropdown'),
+                    initialValue: _scopeMode,
+                    decoration: const InputDecoration(labelText: '范围模式'),
+                    items: const <DropdownMenuItem<String>>[
+                      DropdownMenuItem<String>(
+                        value: 'unmastered',
+                        child: Text('未掌握知识点（默认）'),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'allWrong',
+                        child: Text('全部错题涉及知识点'),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'manual',
+                        child: Text('手动选择知识点'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() => _scopeMode = v);
                     },
                   ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    _scopeMode == 'manual'
+                        ? '手动选点仍按当前科目/年级/学期过滤'
+                        : (_scopeMode == 'unmastered'
+                            ? '自动按真实掌握度（无作答记录不参与判断，low=<60%）筛出薄弱点'
+                            : '汇总当前科目错题所涉及的全部知识点'),
+                    style: const TextStyle(
+                      fontSize: AppFontSizes.label,
+                      color: AppColors.inkSecondary,
+                    ),
+                  ),
+                  SwitchListTile(
+                    key: const Key('paper-include-pending-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('包含待整理/通用兜底错题'),
+                    subtitle: const Text('未关联知识点或落入兜底点的错题，建议先补分类'),
+                    value: _includePending,
+                    onChanged: (v) => setState(() => _includePending = v),
+                  ),
+                  if (_scopeMode == 'manual') ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    TextField(
+                      controller: _searchController,
+                      decoration: const InputDecoration(
+                        labelText: '搜索知识点',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    FutureBuilder<List<KnowledgePointRow>>(
+                      future: _pointsFuture,
+                      builder: (BuildContext context,
+                          AsyncSnapshot<List<KnowledgePointRow>> snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const Padding(
+                            padding: EdgeInsets.all(AppSpacing.md),
+                            child: Text('加载知识点…'),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Text('加载知识点失败：${snapshot.error}'),
+                          );
+                        }
+                        final points =
+                            snapshot.data ?? const <KnowledgePointRow>[];
+                        final keyword =
+                            _searchController.text.trim().toLowerCase();
+                        final filtered = keyword.isEmpty
+                            ? points
+                            : points
+                                .where((p) =>
+                                    p.name.toLowerCase().contains(keyword))
+                                .toList(growable: false);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Text(
+                                  '共 ${points.length} 个知识点，已选 ${_selectedPointIds.length}',
+                                  style: const TextStyle(
+                                    fontSize: AppFontSizes.label,
+                                    color: AppColors.inkSecondary,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (_selectedPointIds.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(_selectedPointIds.clear),
+                                    child: const Text('清空选择'),
+                                  ),
+                              ],
+                            ),
+                            if (points.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.all(AppSpacing.md),
+                                child: Text('该范围暂无知识点，请先在知识点管理中创建'),
+                              )
+                            else
+                              ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxHeight: 320),
+                                child: ListView.builder(
+                                  shrinkWrap: true,
+                                  itemCount: filtered.length,
+                                  itemBuilder:
+                                      (BuildContext context, int index) {
+                                    final point = filtered[index];
+                                    final selected =
+                                        _selectedPointIds.contains(point.id);
+                                    return CheckboxListTile(
+                                      value: selected,
+                                      dense: true,
+                                      title: Text(
+                                        point.name,
+                                        style: const TextStyle(
+                                          fontSize: AppFontSizes.secondary,
+                                          color: AppColors.ink,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${point.grade} 年级 · ${point.semester}'
+                                        '${point.domain.isEmpty ? '' : ' · ${point.domain}'}',
+                                        style: const TextStyle(
+                                          fontSize: AppFontSizes.caption,
+                                          color: AppColors.inkSecondary,
+                                        ),
+                                      ),
+                                      onChanged: (bool? value) {
+                                        setState(() {
+                                          if (value == true) {
+                                            _selectedPointIds.add(point.id);
+                                          } else {
+                                            _selectedPointIds.remove(point.id);
+                                          }
+                                        });
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
+              if (_progressText != null) ...<Widget>[
+                const LinearProgressIndicator(),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _progressText!,
+                  key: const Key('paper-generation-progress'),
+                  style: const TextStyle(
+                    fontSize: AppFontSizes.label,
+                    color: AppColors.inkSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               FilledButton(
                 key: const Key('paper-generate-button'),
                 onPressed: _generating ? null : () => _generate(parallel: false),
@@ -470,6 +696,34 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _ratioSlider({
+    required String key,
+    required String label,
+    required Map<String, double> map,
+    required String field,
+  }) {
+    return SizedBox(
+      width: 140,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '$label ${((map[field] ?? 0) * 100).round()}%',
+            style: const TextStyle(fontSize: AppFontSizes.label),
+          ),
+          Slider(
+            key: Key(key),
+            value: (map[field] ?? 0).clamp(0, 1),
+            min: 0,
+            max: 1,
+            divisions: 10,
+            onChanged: (v) => setState(() => map[field] = v),
+          ),
+        ],
       ),
     );
   }

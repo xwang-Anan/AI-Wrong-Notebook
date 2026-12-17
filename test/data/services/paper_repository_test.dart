@@ -72,7 +72,13 @@ void main() {
     expect(items[0].source, 'original');
     expect(items[0].answerSnapshot, '答案 q1');
     expect(items[0].points, 5);
-    expect(jsonDecode(items[0].questionSnapshotJson), {'prompt': '题干 q1', 'options': ['A', 'B']});
+    final snapshot =
+        jsonDecode(items[0].questionSnapshotJson) as Map<String, dynamic>;
+    expect(snapshot['prompt'], '题干 q1');
+    expect(snapshot['options'], ['A', 'B']);
+    expect(snapshot['source'], 'original');
+    expect(snapshot['knowledgePointName'], 'kp1');
+    expect(snapshot['selectionReason'], 'priority');
     expect(items[1].seedQuestionId, 's1');
     expect(items[1].source, 'seed');
 

@@ -199,4 +199,81 @@ void main() {
     );
     expect(term.questionCount, 1);
   });
+
+  test('D1：作答按 attempt 去重、过滤范围外与软删除题目，并改用 scoreRate 判定正确', () async {
+    // 范围外题目（不同年级）与软删除题目的作答都不应计入当前筛选。
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'q2',
+            subject: '数学',
+            originalText: '2/3 × 3 = ?',
+            correctedText: '2/3 × 3 = ?',
+            masteryLevel: 'newQuestion',
+            contentStatus: 'active',
+            subjectId: const Value('math'),
+            grade: const Value(6),
+            semester: const Value('下学期'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'q3',
+            subject: '数学',
+            originalText: '已删除题',
+            correctedText: '已删除题',
+            masteryLevel: 'newQuestion',
+            contentStatus: 'active',
+            subjectId: const Value('math'),
+            grade: const Value(5),
+            semester: const Value('上学期'),
+            deletedAt: Value(now),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    // 当前范围内一道题，同一 attempt 关联两个知识点：
+    // score=9/points=10（若误用 score/points 会判对），但 scoreRate=0.5 应判错。
+    await mastery.recordAttempt(
+      questionId: 'q1',
+      context: 'practice',
+      result: 'graded',
+      score: 9,
+      points: 10,
+      scoreRate: 0.5,
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-add'),
+        AttemptKnowledgeLink(knowledgePointId: 'kp-mul', role: 'secondary'),
+      ],
+      createdAt: now.subtract(const Duration(hours: 1)),
+    );
+    await mastery.recordAttempt(
+      questionId: 'q2',
+      isCorrect: true,
+      context: 'practice',
+      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-add')],
+      createdAt: now.subtract(const Duration(hours: 2)),
+    );
+    await mastery.recordAttempt(
+      questionId: 'q3',
+      isCorrect: true,
+      context: 'practice',
+      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-add')],
+      createdAt: now.subtract(const Duration(hours: 3)),
+    );
+
+    final report = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(report.attemptCount, 1);
+    expect(report.correctAttemptCount, 0);
+    expect(report.accuracy, 0.0);
+    expect(report.chapters.single.attemptCount, 1);
+    expect(report.chapters.single.correctAttemptCount, 0);
+  });
 }

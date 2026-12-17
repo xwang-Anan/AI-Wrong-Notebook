@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 
 class SharedPrefsQuestionRepository implements QuestionRepository {
   SharedPreferences? _prefs;
@@ -63,6 +64,31 @@ class SharedPrefsQuestionRepository implements QuestionRepository {
   @override
   Future<void> update(QuestionRecord record) async {
     await saveDraft(record);
+  }
+
+  @override
+  Future<void> saveExercises(
+    String questionId,
+    List<GeneratedExercise> exercises,
+  ) async {
+    final all = await listAll();
+    final index = all.indexWhere((q) => q.id == questionId);
+    if (index < 0) {
+      throw QuestionSaveException('练习题保存失败：题目不存在（$questionId）');
+    }
+    final merged = <String, GeneratedExercise>{
+      for (final exercise in all[index].savedExercises) exercise.id: exercise,
+    };
+    for (var i = 0; i < exercises.length; i++) {
+      final exercise = exercises[i];
+      final roundIndex = exercise.roundIndex ?? 1;
+      final id = exercise.id.trim().isNotEmpty
+          ? exercise.id.trim()
+          : '$questionId-round-$roundIndex-exercise-${(exercise.order ?? 0) + 1}';
+      merged[id] = exercise.copyWith(id: id, questionId: questionId);
+    }
+    all[index] = all[index].copyWith(savedExercises: merged.values.toList());
+    await _saveAll(all);
   }
 
   @override
