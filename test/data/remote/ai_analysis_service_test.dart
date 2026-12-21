@@ -149,8 +149,8 @@ void main() {
       expect(requests.single, isNot(contains('image_url')));
       expect(requests.single, contains('只生成练习题'));
       expect(requests.single, contains('不重新识别图片'));
-      expect(requests.single, contains('generatedExercises 最多 3 道'));
-      expect(requests.single, contains('无法保证质量，可以少于 3 道'));
+      expect(requests.single, contains('generatedExercises 必须 1-3 道'));
+      expect(requests.single, contains('绝不能返回空数组或占位题'));
       expect(requests.single, isNot(contains('generatedExercises 必须恰好 3 道')));
       expect(requests.single, isNot(contains('请先做题目结构化提取')));
       expect(requests.single, isNot(contains('解析优先模式')));
@@ -331,8 +331,8 @@ void main() {
           ExerciseGenerationMode.materialRequestion);
       expect(exercises.single.question, contains('【材料】'));
       expect(exercises.single.question, contains('春天来了，万物复苏。'));
-      expect(requests.single, contains('春天来了，万物复苏。'));
-      expect(requests.single, contains('materialRequestion'));
+      expect(requests.first, contains('春天来了，万物复苏。'));
+      expect(requests.first, contains('materialRequestion'));
     } finally {
       await handler.cancel();
       await server.close(force: true);

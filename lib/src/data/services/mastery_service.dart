@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_mastery_model.dart';
 import 'package:smart_wrong_notebook/src/domain/services/weak_point_ranking.dart';
 
@@ -165,6 +166,7 @@ class MasteryService {
   /// 主考点权重 1.0，次考点 0.6，相关 0.3。
   Future<RecordedAttempt> recordAttemptForQuestion({
     required String questionId,
+    String? exerciseId,
     required bool isCorrect,
     double? score,
     double? points,
@@ -175,6 +177,7 @@ class MasteryService {
     bool hintUsed = false,
     String? errorType,
     int? analysisVersion,
+    ExerciseGenerationLevel? generationLevel,
     DateTime? createdAt,
   }) async {
     final rows = await (db.select(db.questionKnowledgePoints)
@@ -182,18 +185,24 @@ class MasteryService {
               t.questionId.equals(questionId) &
               t.mistakeRelated.equals(true)))
         .get();
-    final links = <AttemptKnowledgeLink>[
-      for (final row in rows)
-        AttemptKnowledgeLink(
-          knowledgePointId: row.knowledgePointId,
-          role: row.role,
-          weight: row.role == 'primary'
-              ? 1
-              : (row.role == 'secondary' ? 0.6 : 0.3),
-        ),
-    ];
+    final levelWeight =
+        (generationLevel ?? ExerciseGenerationLevel.strict).masteryWeight;
+    final links = levelWeight <= 0
+        ? const <AttemptKnowledgeLink>[]
+        : <AttemptKnowledgeLink>[
+            for (final row in rows)
+              AttemptKnowledgeLink(
+                knowledgePointId: row.knowledgePointId,
+                role: row.role,
+                weight: (row.role == 'primary'
+                        ? 1
+                        : (row.role == 'secondary' ? 0.6 : 0.3)) *
+                    levelWeight,
+              ),
+          ];
     return recordAttempt(
       questionId: questionId,
+      exerciseId: exerciseId,
       isCorrect: isCorrect,
       score: score,
       points: points,

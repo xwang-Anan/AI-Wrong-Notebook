@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_snapshot.dart';
 
@@ -227,6 +228,11 @@ class PaperCandidateService {
     // 2) 变式题
     for (final exercise in exercises) {
       if (exercise.qualityStatus == 'stale_analysis') continue;
+      final generationLevel =
+          ExerciseGenerationLevelSpec.parse(exercise.generationLevel);
+      if (generationLevel == ExerciseGenerationLevel.originalRetry) {
+        continue;
+      }
       var kpId = exercise.knowledgePointId;
       if (kpId == null || !pointIds.contains(kpId)) {
         kpId = linkByQuestion[exercise.questionId]?.knowledgePointId;
@@ -256,6 +262,7 @@ class PaperCandidateService {
         'knowledgePointName': pointName[kpId] ?? '',
         'source': 'variant',
         'exerciseId': exercise.id,
+        'generationLevel': generationLevel.name,
         'originalQuestionId': exercise.questionId,
         'diagramDataJson': exercise.diagramDataJson,
         'generationMode': exercise.generationMode,
@@ -267,6 +274,7 @@ class PaperCandidateService {
       out.add(PaperCandidate(
         source: 'variant',
         exerciseId: exercise.id,
+        generationLevel: generationLevel,
         knowledgePointId: kpId,
         difficulty: PaperSnapshot.normalizeDifficulty(exercise.difficulty),
         questionType: questionType,

@@ -82,7 +82,7 @@ void main() {
           'normalized_length, deleted_at, source FROM question_records ORDER BY id',
         )
         .get();
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
 
     final byId = {for (final r in rows) r.read<String>('id'): r};
     expect(byId['q1']!.read<String>('subject_id'), 'math');
@@ -259,7 +259,7 @@ void main() {
     final items = await db.select(db.paperItems).get();
     expect(items.single.id, 'pi1');
     expect(items.single.sortOrder, 2);
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
   });
 
   test('v9 → v12：组卷、作答、展示图列累进补齐，已有数据保留', () async {
@@ -388,7 +388,7 @@ void main() {
         .getSingle();
     expect(question.data['id'], 'q1');
     expect(question.data['display_image_path'], isNull);
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
   });
 
   test('v12 → v13：import_tasks 按 client_request_id 去重并建立唯一索引', () async {
@@ -417,7 +417,7 @@ void main() {
             'SELECT id, client_request_id FROM import_tasks ORDER BY id')
         .get();
     expect(rows.map((r) => r.read<String>('id')).toList(), ['t1', 't3']);
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
     final indexes = await db
         .customSelect("PRAGMA index_list('import_tasks')")
         .get();
@@ -456,7 +456,7 @@ void main() {
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
     expect(
       names,
       containsAll(<String>[
@@ -497,7 +497,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
     final columns = await db
         .customSelect("PRAGMA table_info('knowledge_prerequisites')")
         .get();
@@ -541,7 +541,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
     expect(
       await _columns(db, 'question_knowledge_points'),
       contains('mistake_related'),

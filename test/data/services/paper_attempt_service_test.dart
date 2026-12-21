@@ -4,6 +4,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 
 void main() {
   late AppDatabase db;
@@ -261,6 +262,84 @@ void main() {
     expect(rows, hasLength(3));
     final attempts = await db.select(db.attempts).get();
     expect(attempts.where((a) => a.context == 'paper'), hasLength(3));
+  });
+
+  test('J11：试卷作答按生成等级缩放掌握度权重，原题重练不写知识点关联', () async {
+    PaperSelectedItem itemFor(String level) {
+      final parsed = ExerciseGenerationLevel.values
+          .firstWhere((item) => item.name == level);
+      final snapshot = <String, dynamic>{
+        'prompt': '题目 $level',
+        'options': <Map<String, String>>[
+          {'key': 'A', 'text': '1'},
+          {'key': 'B', 'text': '2'},
+        ],
+        'answer': 'A',
+        'explanation': '',
+        'questionType': 'choice',
+        'difficulty': 'standard',
+        'knowledgePointId': 'kp1',
+        'source': 'variant',
+        'exerciseId': 'ex-$level',
+        'generationLevel': level,
+      };
+      return PaperSelectedItem(
+        candidate: PaperCandidate(
+          source: 'variant',
+          exerciseId: 'ex-$level',
+          generationLevel: parsed,
+          knowledgePointId: 'kp1',
+          difficulty: 'standard',
+          questionType: 'choice',
+          prompt: '题目 $level',
+          answer: 'A',
+          snapshot: snapshot,
+        ),
+        priorityScore: 1,
+        reason: 'J11',
+        points: 10,
+      );
+    }
+
+    final levelPaper = await repository.createPaper(
+      blueprint: const PaperBlueprint(
+        title: 'J11 等级权重',
+        subjectId: 'math',
+        knowledgePointIds: ['kp1'],
+        totalQuestions: 3,
+        totalScore: 30,
+      ),
+      items: [
+        itemFor('strict'),
+        itemFor('degraded'),
+        itemFor('originalRetry'),
+      ],
+      source: 'test',
+      status: 'ready',
+      note: 'J11',
+    );
+    final attempt = await service.startAttempt(levelPaper.id);
+    final levelItems = await repository.itemsOf(levelPaper.id);
+    final answers = <String, String>{
+      for (final item in levelItems) item.id: 'A',
+    };
+    final submitted = await service.submitAttempt(
+      attemptId: attempt.id,
+      answers: answers,
+    );
+    expect(submitted.status, 'submitted');
+    final paperAttempts = await db
+        .select(db.attempts)
+        .get()
+        .then((rows) => rows.where((a) => a.context == 'paper').toList());
+    expect(paperAttempts, hasLength(3));
+    expect(
+      paperAttempts.any((a) => a.exerciseId == 'ex-originalRetry'),
+      isTrue,
+    );
+    final links = await db.select(db.attemptKnowledgePoints).get();
+    expect(links, hasLength(2));
+    expect(links.map((l) => l.weight).toSet(), {1.0, 0.5});
   });
 }
 

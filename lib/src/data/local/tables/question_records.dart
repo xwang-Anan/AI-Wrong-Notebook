@@ -49,6 +49,11 @@ class QuestionRecords extends Table {
   TextColumn get schoolYear => text().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
+  // v17（J11）：题型判定结果（JSON）与家长纠正锁定。
+  TextColumn get questionTypeDecisionJson => text().nullable()();
+  BoolColumn get questionTypeLocked =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

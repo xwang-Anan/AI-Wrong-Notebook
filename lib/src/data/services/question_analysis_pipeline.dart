@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/shared/utils/composite_worksheet_detector.dart';
@@ -131,13 +132,33 @@ class QuestionAnalysisPipeline {
       );
     }
 
+    final finalSubject = analysis.subject ?? working.subject;
+    final finalText = working.normalizedQuestionText.trim().isNotEmpty
+        ? working.normalizedQuestionText
+        : working.extractedQuestionText;
+    final existingDecision = working.questionTypeDecision;
+    final typeDecision = working.questionTypeLocked && existingDecision != null
+        ? existingDecision
+        : ExerciseQuestionTypeClassifier.classify(
+            questionText: finalText,
+            subject: finalSubject,
+            aiTags: analysis.aiTags,
+            knowledgePointNames: analysis.knowledgePointNames,
+            metaText: [
+              finalSubject.label,
+              if (working.grade != null) '${working.grade}年级',
+              if ((working.semester ?? '').trim().isNotEmpty)
+                working.semester!,
+            ].join(' '),
+          );
     return working.copyWith(
       contentStatus: ContentStatus.ready,
       analysisResult: analysis,
       savedExercises: const [],
-      subject: analysis.subject ?? working.subject,
+      subject: finalSubject,
       aiTags: analysis.aiTags,
       aiKnowledgePoints: analysis.knowledgePointNames,
+      questionTypeDecision: typeDecision,
       candidateAnalyses: candidatePayloads.map((payload) {
         return CandidateAnalysisSnapshot(
           candidateId: payload.candidateId,

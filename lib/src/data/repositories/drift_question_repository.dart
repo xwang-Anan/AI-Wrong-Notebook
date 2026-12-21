@@ -6,6 +6,7 @@ import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
@@ -490,6 +491,12 @@ class DriftQuestionRepository implements QuestionRepository {
             semester: Value(record.semester ?? term?.semester),
             schoolYear: Value(record.schoolYear ?? term?.schoolYear),
             deletedAt: Value(record.deletedAt),
+            questionTypeDecisionJson: Value(
+              record.questionTypeDecision != null
+                  ? jsonEncode(record.questionTypeDecision!.toJson())
+                  : existingRecord?.questionTypeDecisionJson,
+            ),
+            questionTypeLocked: Value(record.questionTypeLocked),
           ),
         );
 
@@ -566,6 +573,16 @@ class DriftQuestionRepository implements QuestionRepository {
                 Value(exercise.analysisVersion ?? existing?.analysisVersion),
             qualityStatus:
                 Value(exercise.qualityStatus ?? existing?.qualityStatus),
+            questionType:
+                Value(exercise.questionType ?? existing?.questionType),
+            generationLevel: Value(
+                exercise.generationLevel?.name ?? existing?.generationLevel),
+            planJson: Value(exercise.plan != null
+                ? jsonEncode(exercise.plan)
+                : existing?.planJson),
+            verificationJson: Value(exercise.verification != null
+                ? jsonEncode(exercise.verification)
+                : existing?.verificationJson),
           ),
           mode: InsertMode.insertOrReplace,
         );
@@ -670,6 +687,9 @@ class DriftQuestionRepository implements QuestionRepository {
       semester: row.semester,
       schoolYear: row.schoolYear,
       deletedAt: row.deletedAt,
+      questionTypeDecision: _parseJsonObject(row.questionTypeDecisionJson)
+          ?._toQuestionTypeDecision(),
+      questionTypeLocked: row.questionTypeLocked,
     );
   }
 
@@ -713,6 +733,31 @@ class DriftQuestionRepository implements QuestionRepository {
       seedQuestionId: row.seedQuestionId,
       analysisVersion: row.analysisVersion,
       qualityStatus: row.qualityStatus,
+      questionType: row.questionType,
+      generationLevel: row.generationLevel == null
+          ? null
+          : ExerciseGenerationLevelSpec.parse(row.generationLevel),
+      plan: _parseJsonObject(row.planJson),
+      verification: _parseJsonObject(row.verificationJson),
     );
+  }
+
+  static Map<String, dynamic>? _parseJsonObject(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return null;
+  }
+}
+
+extension _DecisionMapX on Map<String, dynamic> {
+  ExerciseQuestionTypeDecision? _toQuestionTypeDecision() {
+    try {
+      return ExerciseQuestionTypeDecision.fromJson(this);
+    } catch (_) {
+      return null;
+    }
   }
 }

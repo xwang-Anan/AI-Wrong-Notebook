@@ -1,5 +1,6 @@
 import 'analysis_result.dart';
 import 'content_status.dart';
+import 'exercise_generation_spec.dart';
 import 'generated_exercise.dart';
 import 'mastery_level.dart';
 import 'question_split_result.dart';
@@ -180,6 +181,8 @@ class QuestionRecord {
     this.semester,
     this.schoolYear,
     this.deletedAt,
+    this.questionTypeDecision,
+    this.questionTypeLocked = false,
   });
 
   factory QuestionRecord.draft({
@@ -317,6 +320,10 @@ class QuestionRecord {
       deletedAt: json['deletedAt'] != null
           ? DateTime.tryParse(json['deletedAt'] as String)
           : null,
+      questionTypeDecision: _parseQuestionTypeDecision(
+        json['questionTypeDecision'],
+      ),
+      questionTypeLocked: json['questionTypeLocked'] as bool? ?? false,
     );
   }
 
@@ -367,6 +374,8 @@ class QuestionRecord {
       'semester': semester,
       'schoolYear': schoolYear,
       'deletedAt': deletedAt?.toIso8601String(),
+      'questionTypeDecision': questionTypeDecision?.toJson(),
+      'questionTypeLocked': questionTypeLocked,
     };
   }
 
@@ -416,6 +425,8 @@ class QuestionRecord {
   final String? semester;
   final String? schoolYear;
   final DateTime? deletedAt;
+  final ExerciseQuestionTypeDecision? questionTypeDecision;
+  final bool questionTypeLocked;
 
   String get recognizedText => extractedQuestionText;
   String get correctedText => normalizedQuestionText;
@@ -498,6 +509,8 @@ class QuestionRecord {
     String? semester,
     String? schoolYear,
     DateTime? deletedAt,
+    ExerciseQuestionTypeDecision? questionTypeDecision,
+    bool? questionTypeLocked,
     String? displayImagePath,
   }) {
     return QuestionRecord(
@@ -544,9 +557,21 @@ class QuestionRecord {
       semester: semester ?? this.semester,
       schoolYear: schoolYear ?? this.schoolYear,
       deletedAt: deletedAt ?? this.deletedAt,
+      questionTypeDecision: questionTypeDecision ?? this.questionTypeDecision,
+      questionTypeLocked: questionTypeLocked ?? this.questionTypeLocked,
     );
   }
 
   /// 学段/年级快照是否已写入（旧数据可能为空）。
   bool get hasSchoolSnapshot => stage != null && grade != null;
+}
+
+ExerciseQuestionTypeDecision? _parseQuestionTypeDecision(Object? value) {
+  if (value is Map) {
+    return ExerciseQuestionTypeDecision.fromJson(
+      Map<String, dynamic>.from(value),
+    );
+  }
+  if (value is String) return ExerciseQuestionTypeDecision.tryParse(value);
+  return null;
 }

@@ -11,6 +11,7 @@ import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.d
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
@@ -174,46 +175,45 @@ void main() {
     expect(exercises, hasLength(3));
   });
 
-  test('B4 两档都失败时明确报错且不回落默认模板', () async {
-    responseContents = <String>[_invalidContent(), _invalidContent()];
+  test('B4 两档都失败时降级原题重练且不回落默认模板', () async {
+    responseContents = <String>[
+      _invalidContent(),
+      _invalidContent(),
+      _invalidContent(),
+      _invalidContent(),
+    ];
     final service = await buildService();
-    await expectLater(
-      service.generateExercisesForQuestion(_question()),
-      throwsA(
-        isA<AiAnalysisException>()
-            .having(
-              (e) => e.message,
-              'message',
-              allOf(
-                contains('AI 生成举一反三失败'),
-                contains('low 档（8192 tokens）失败'),
-                contains('high 档（12000 tokens）重试仍失败'),
-                contains('全部未通过质量校验'),
-              ),
-            ),
+    final exercises = await service.generateExercisesForQuestion(_question());
+    expect(requests, hasLength(4));
+    expect(exercises, hasLength(1));
+    expect(exercises.single.difficulty, '原题重练');
+    expect(
+      exercises.single.generationLevel,
+      ExerciseGenerationLevel.originalRetry,
+    );
+  });
+
+  test('B4 复杂题直接 high 12000 并走降级链', () async {
+    final service = await buildService();
+    final exercises = await service.generateExercisesForQuestion(
+      _question(
+        text: '已知三角形 ABC，求证：∠A+∠B+∠C=180°。',
+        steps: const <String>[
+          '过点 A 作平行线',
+          '利用平行线性质转化角',
+          '等量代换得到 180°',
+        ],
       ),
     );
     expect(requests, hasLength(2));
-  });
-
-  test('B4 复杂题直接 high 12000 且只调用一次', () async {
-    final service = await buildService();
-    await expectLater(
-      service.generateExercisesForQuestion(
-        _question(
-          text: '已知三角形 ABC，求证：∠A+∠B+∠C=180°。',
-          steps: const <String>[
-            '过点 A 作平行线',
-            '利用平行线性质转化角',
-            '等量代换得到 180°',
-          ],
-        ),
-      ),
-      throwsA(isA<AiAnalysisException>()),
+    expect(requests.first['reasoning_effort'], 'high');
+    expect(requests.first['max_tokens'], 12000);
+    expect(requests.every((r) => r['reasoning_effort'] == 'high'), isTrue);
+    expect(exercises, hasLength(1));
+    expect(
+      exercises.single.generationLevel,
+      ExerciseGenerationLevel.originalRetry,
     );
-    expect(requests, hasLength(1));
-    expect(requests.single['reasoning_effort'], 'high');
-    expect(requests.single['max_tokens'], 12000);
   });
 
   test('B4 taxonomy 仅注入参考知识点名称/章节/年级，不注入种子题题干',
@@ -250,7 +250,7 @@ void main() {
     expect(prompt, isNot(contains('种子题题干')));
   });
 
-  test('B4 阅读材料题与普通题同预算且原文只传一次', () async {
+  test('B4 阅读材料题按题型预算且原文只传一次', () async {
     const material = '阅读材料：小明家有12箱苹果，每箱15个。';
     responseContents = <String>[
       jsonEncode(<String, dynamic>{
@@ -272,14 +272,14 @@ void main() {
       materialContext: material,
     );
     expect(exercises, hasLength(1));
-    expect(requests, hasLength(1));
-    expect(requests.single['reasoning_effort'], 'low');
-    expect(requests.single['max_tokens'], 8192);
-    final messages = requests.single['messages'].toString();
+    expect(requests, isNotEmpty);
+    expect(requests.first['reasoning_effort'], 'high');
+    expect(requests.first['max_tokens'], 12000);
+    final messages = requests.first['messages'].toString();
     expect(messages.split(material).length - 1, 1);
   });
 
-  test('B4 小学新材料短文超过 800 字被拒绝且不回落默认模板', () async {
+  test('B4 小学新材料短文超过 800 字被拒绝并回落原题重练', () async {
     final tooLong = jsonEncode(<String, dynamic>{
       'generatedExercises': <Map<String, dynamic>>[
         <String, dynamic>{
@@ -292,23 +292,21 @@ void main() {
         },
       ],
     });
-    responseContents = <String>[tooLong, tooLong];
+    responseContents = <String>[tooLong, tooLong, tooLong, tooLong];
     final service = await buildService();
-    await expectLater(
-      service.generateMaterialExercisesForQuestion(
-        _question(text: '根据短文回答问题。'),
-        mode: ExerciseGenerationMode.materialNewPassage,
-      ),
-      throwsA(
-        isA<AiAnalysisException>().having(
-          (e) => e.message,
-          'message',
-          contains('新材料超过 800 字'),
-        ),
-      ),
+    final exercises = await service.generateMaterialExercisesForQuestion(
+      _question(text: '根据短文回答问题。'),
+      mode: ExerciseGenerationMode.materialNewPassage,
     );
     expect(requests, hasLength(2));
-    expect(requests[0]['max_tokens'], 8192);
+    expect(requests[0]['max_tokens'], 12000);
     expect(requests[1]['max_tokens'], 12000);
+    expect(requests[0]['reasoning_effort'], 'high');
+    expect(requests[1]['reasoning_effort'], 'high');
+    expect(exercises, hasLength(1));
+    expect(
+      exercises.single.generationLevel,
+      ExerciseGenerationLevel.originalRetry,
+    );
   });
 }

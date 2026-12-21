@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'exercise_generation_spec.dart';
+
 enum ExerciseGenerationMode {
   practice,
   similar,
@@ -60,6 +62,10 @@ class GeneratedExercise {
     this.seedQuestionId,
     this.analysisVersion,
     this.qualityStatus,
+    this.questionType,
+    this.generationLevel,
+    this.plan,
+    this.verification,
   });
 
   factory GeneratedExercise.fromJson(Map<String, dynamic> json) {
@@ -98,7 +104,26 @@ class GeneratedExercise {
       seedQuestionId: json['seedQuestionId'] as String?,
       analysisVersion: json['analysisVersion'] as String?,
       qualityStatus: json['qualityStatus'] as String?,
+      questionType: json['questionType'] as String?,
+      generationLevel: json['generationLevel'] == null
+          ? null
+          : ExerciseGenerationLevelSpec.parse(json['generationLevel']),
+      plan: _parseMapField(json['plan']),
+      verification: _parseMapField(json['verification']),
     );
+  }
+
+  static Map<String, dynamic>? _parseMapField(Object? value) {
+    if (value == null) return null;
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String && value.isNotEmpty) {
+      try {
+        final decoded = const JsonDecoder().convert(value);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    return null;
   }
 
   static Map<String, dynamic>? _parseDiagramDataField(Object? value) {
@@ -139,6 +164,10 @@ class GeneratedExercise {
       'seedQuestionId': seedQuestionId,
       'analysisVersion': analysisVersion,
       'qualityStatus': qualityStatus,
+      'questionType': questionType,
+      'generationLevel': generationLevel?.name,
+      'plan': plan,
+      'verification': verification,
     };
   }
 
@@ -164,6 +193,19 @@ class GeneratedExercise {
   final String? seedQuestionId;
   final String? analysisVersion;
   final String? qualityStatus;
+  final String? questionType;
+
+  /// J11：生成等级；旧练习为 null（读取时按 strict 处理，统计单列旧数据）。
+  final ExerciseGenerationLevel? generationLevel;
+
+  /// J11：先 plan 调试字段，随批保存、不展示。
+  final Map<String, dynamic>? plan;
+
+  /// J11：语义验证结论（pass/failedCriteria/evidence/repairHint）。
+  final Map<String, dynamic>? verification;
+
+  ExerciseGenerationLevel get effectiveGenerationLevel =>
+      generationLevel ?? ExerciseGenerationLevel.strict;
 
   GeneratedExercise copyWith({
     String? id,
@@ -183,6 +225,10 @@ class GeneratedExercise {
     Object? seedQuestionId = _sentinel,
     Object? analysisVersion = _sentinel,
     Object? qualityStatus = _sentinel,
+    Object? questionType = _sentinel,
+    Object? generationLevel = _sentinel,
+    Object? plan = _sentinel,
+    Object? verification = _sentinel,
   }) {
     return GeneratedExercise(
       id: id ?? this.id,
@@ -220,6 +266,18 @@ class GeneratedExercise {
       qualityStatus: identical(qualityStatus, _sentinel)
           ? this.qualityStatus
           : qualityStatus as String?,
+      questionType: identical(questionType, _sentinel)
+          ? this.questionType
+          : questionType as String?,
+      generationLevel: identical(generationLevel, _sentinel)
+          ? this.generationLevel
+          : generationLevel as ExerciseGenerationLevel?,
+      plan: identical(plan, _sentinel)
+          ? this.plan
+          : plan as Map<String, dynamic>?,
+      verification: identical(verification, _sentinel)
+          ? this.verification
+          : verification as Map<String, dynamic>?,
     );
   }
 }

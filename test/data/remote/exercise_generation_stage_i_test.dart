@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
@@ -214,7 +215,7 @@ void main() {
     expect(exercises.map((exercise) => exercise.id), <String>['n1']);
   });
 
-  test('stage I reports an error instead of returning default exercises',
+  test('stage I degrades to original retry instead of returning default exercises',
       () async {
     final requests = <String>[];
     final server = await _startServer(
@@ -233,11 +234,13 @@ void main() {
     );
     final service = AiAnalysisService(settingsRepository: settings);
     try {
-      await expectLater(
-        service.generateExercisesForQuestion(_question()),
-        throwsA(isA<AiAnalysisException>()),
-      );
+      final exercises = await service.generateExercisesForQuestion(_question());
       expect(requests, isNotEmpty);
+      expect(exercises, hasLength(1));
+      expect(
+        exercises.single.generationLevel,
+        ExerciseGenerationLevel.originalRetry,
+      );
     } finally {
       await server.close(force: true);
     }

@@ -234,6 +234,22 @@ class $QuestionRecordsTable extends QuestionRecords
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
       'deleted_at', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _questionTypeDecisionJsonMeta =
+      const VerificationMeta('questionTypeDecisionJson');
+  @override
+  late final GeneratedColumn<String> questionTypeDecisionJson =
+      GeneratedColumn<String>('question_type_decision_json', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _questionTypeLockedMeta =
+      const VerificationMeta('questionTypeLocked');
+  @override
+  late final GeneratedColumn<bool> questionTypeLocked = GeneratedColumn<bool>(
+      'question_type_locked', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("question_type_locked" IN (0, 1))'),
+      defaultValue: const Constant(false));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -271,7 +287,9 @@ class $QuestionRecordsTable extends QuestionRecords
         grade,
         semester,
         schoolYear,
-        deletedAt
+        deletedAt,
+        questionTypeDecisionJson,
+        questionTypeLocked
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -484,6 +502,19 @@ class $QuestionRecordsTable extends QuestionRecords
       context.handle(_deletedAtMeta,
           deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
+    if (data.containsKey('question_type_decision_json')) {
+      context.handle(
+          _questionTypeDecisionJsonMeta,
+          questionTypeDecisionJson.isAcceptableOrUnknown(
+              data['question_type_decision_json']!,
+              _questionTypeDecisionJsonMeta));
+    }
+    if (data.containsKey('question_type_locked')) {
+      context.handle(
+          _questionTypeLockedMeta,
+          questionTypeLocked.isAcceptableOrUnknown(
+              data['question_type_locked']!, _questionTypeLockedMeta));
+    }
     return context;
   }
 
@@ -565,6 +596,11 @@ class $QuestionRecordsTable extends QuestionRecords
           .read(DriftSqlType.string, data['${effectivePrefix}school_year']),
       deletedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      questionTypeDecisionJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}question_type_decision_json']),
+      questionTypeLocked: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}question_type_locked'])!,
     );
   }
 
@@ -611,6 +647,8 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
   final String? semester;
   final String? schoolYear;
   final DateTime? deletedAt;
+  final String? questionTypeDecisionJson;
+  final bool questionTypeLocked;
   const QuestionRecord(
       {required this.id,
       required this.subject,
@@ -647,7 +685,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       this.grade,
       this.semester,
       this.schoolYear,
-      this.deletedAt});
+      this.deletedAt,
+      this.questionTypeDecisionJson,
+      required this.questionTypeLocked});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -727,6 +767,11 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    if (!nullToAbsent || questionTypeDecisionJson != null) {
+      map['question_type_decision_json'] =
+          Variable<String>(questionTypeDecisionJson);
+    }
+    map['question_type_locked'] = Variable<bool>(questionTypeLocked);
     return map;
   }
 
@@ -805,6 +850,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      questionTypeDecisionJson: questionTypeDecisionJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionTypeDecisionJson),
+      questionTypeLocked: Value(questionTypeLocked),
     );
   }
 
@@ -849,6 +898,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       semester: serializer.fromJson<String?>(json['semester']),
       schoolYear: serializer.fromJson<String?>(json['schoolYear']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      questionTypeDecisionJson:
+          serializer.fromJson<String?>(json['questionTypeDecisionJson']),
+      questionTypeLocked: serializer.fromJson<bool>(json['questionTypeLocked']),
     );
   }
   @override
@@ -891,6 +943,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       'semester': serializer.toJson<String?>(semester),
       'schoolYear': serializer.toJson<String?>(schoolYear),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'questionTypeDecisionJson':
+          serializer.toJson<String?>(questionTypeDecisionJson),
+      'questionTypeLocked': serializer.toJson<bool>(questionTypeLocked),
     };
   }
 
@@ -930,7 +985,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           Value<int?> grade = const Value.absent(),
           Value<String?> semester = const Value.absent(),
           Value<String?> schoolYear = const Value.absent(),
-          Value<DateTime?> deletedAt = const Value.absent()}) =>
+          Value<DateTime?> deletedAt = const Value.absent(),
+          Value<String?> questionTypeDecisionJson = const Value.absent(),
+          bool? questionTypeLocked}) =>
       QuestionRecord(
         id: id ?? this.id,
         subject: subject ?? this.subject,
@@ -979,6 +1036,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
         semester: semester.present ? semester.value : this.semester,
         schoolYear: schoolYear.present ? schoolYear.value : this.schoolYear,
         deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        questionTypeDecisionJson: questionTypeDecisionJson.present
+            ? questionTypeDecisionJson.value
+            : this.questionTypeDecisionJson,
+        questionTypeLocked: questionTypeLocked ?? this.questionTypeLocked,
       );
   QuestionRecord copyWithCompanion(QuestionRecordsCompanion data) {
     return QuestionRecord(
@@ -1053,6 +1114,12 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       schoolYear:
           data.schoolYear.present ? data.schoolYear.value : this.schoolYear,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      questionTypeDecisionJson: data.questionTypeDecisionJson.present
+          ? data.questionTypeDecisionJson.value
+          : this.questionTypeDecisionJson,
+      questionTypeLocked: data.questionTypeLocked.present
+          ? data.questionTypeLocked.value
+          : this.questionTypeLocked,
     );
   }
 
@@ -1094,7 +1161,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           ..write('grade: $grade, ')
           ..write('semester: $semester, ')
           ..write('schoolYear: $schoolYear, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('questionTypeDecisionJson: $questionTypeDecisionJson, ')
+          ..write('questionTypeLocked: $questionTypeLocked')
           ..write(')'))
         .toString();
   }
@@ -1136,7 +1205,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
         grade,
         semester,
         schoolYear,
-        deletedAt
+        deletedAt,
+        questionTypeDecisionJson,
+        questionTypeLocked
       ]);
   @override
   bool operator ==(Object other) =>
@@ -1177,7 +1248,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           other.grade == this.grade &&
           other.semester == this.semester &&
           other.schoolYear == this.schoolYear &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.questionTypeDecisionJson == this.questionTypeDecisionJson &&
+          other.questionTypeLocked == this.questionTypeLocked);
 }
 
 class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
@@ -1217,6 +1290,8 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
   final Value<String?> semester;
   final Value<String?> schoolYear;
   final Value<DateTime?> deletedAt;
+  final Value<String?> questionTypeDecisionJson;
+  final Value<bool> questionTypeLocked;
   final Value<int> rowid;
   const QuestionRecordsCompanion({
     this.id = const Value.absent(),
@@ -1255,6 +1330,8 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.semester = const Value.absent(),
     this.schoolYear = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.questionTypeDecisionJson = const Value.absent(),
+    this.questionTypeLocked = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuestionRecordsCompanion.insert({
@@ -1294,6 +1371,8 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.semester = const Value.absent(),
     this.schoolYear = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.questionTypeDecisionJson = const Value.absent(),
+    this.questionTypeLocked = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         subject = Value(subject),
@@ -1340,6 +1419,8 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     Expression<String>? semester,
     Expression<String>? schoolYear,
     Expression<DateTime>? deletedAt,
+    Expression<String>? questionTypeDecisionJson,
+    Expression<bool>? questionTypeLocked,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1379,6 +1460,10 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       if (semester != null) 'semester': semester,
       if (schoolYear != null) 'school_year': schoolYear,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (questionTypeDecisionJson != null)
+        'question_type_decision_json': questionTypeDecisionJson,
+      if (questionTypeLocked != null)
+        'question_type_locked': questionTypeLocked,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1420,6 +1505,8 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       Value<String?>? semester,
       Value<String?>? schoolYear,
       Value<DateTime?>? deletedAt,
+      Value<String?>? questionTypeDecisionJson,
+      Value<bool>? questionTypeLocked,
       Value<int>? rowid}) {
     return QuestionRecordsCompanion(
       id: id ?? this.id,
@@ -1458,6 +1545,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       semester: semester ?? this.semester,
       schoolYear: schoolYear ?? this.schoolYear,
       deletedAt: deletedAt ?? this.deletedAt,
+      questionTypeDecisionJson:
+          questionTypeDecisionJson ?? this.questionTypeDecisionJson,
+      questionTypeLocked: questionTypeLocked ?? this.questionTypeLocked,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1573,6 +1663,13 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (questionTypeDecisionJson.present) {
+      map['question_type_decision_json'] =
+          Variable<String>(questionTypeDecisionJson.value);
+    }
+    if (questionTypeLocked.present) {
+      map['question_type_locked'] = Variable<bool>(questionTypeLocked.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1618,6 +1715,8 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
           ..write('semester: $semester, ')
           ..write('schoolYear: $schoolYear, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('questionTypeDecisionJson: $questionTypeDecisionJson, ')
+          ..write('questionTypeLocked: $questionTypeLocked, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1763,6 +1862,30 @@ class $GeneratedExercisesTable extends GeneratedExercises
   late final GeneratedColumn<String> qualityStatus = GeneratedColumn<String>(
       'quality_status', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _questionTypeMeta =
+      const VerificationMeta('questionType');
+  @override
+  late final GeneratedColumn<String> questionType = GeneratedColumn<String>(
+      'question_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _generationLevelMeta =
+      const VerificationMeta('generationLevel');
+  @override
+  late final GeneratedColumn<String> generationLevel = GeneratedColumn<String>(
+      'generation_level', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _planJsonMeta =
+      const VerificationMeta('planJson');
+  @override
+  late final GeneratedColumn<String> planJson = GeneratedColumn<String>(
+      'plan_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _verificationJsonMeta =
+      const VerificationMeta('verificationJson');
+  @override
+  late final GeneratedColumn<String> verificationJson = GeneratedColumn<String>(
+      'verification_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -1792,6 +1915,10 @@ class $GeneratedExercisesTable extends GeneratedExercises
         seedQuestionId,
         analysisVersion,
         qualityStatus,
+        questionType,
+        generationLevel,
+        planJson,
+        verificationJson,
         createdAt
       ];
   @override
@@ -1929,6 +2056,28 @@ class $GeneratedExercisesTable extends GeneratedExercises
           qualityStatus.isAcceptableOrUnknown(
               data['quality_status']!, _qualityStatusMeta));
     }
+    if (data.containsKey('question_type')) {
+      context.handle(
+          _questionTypeMeta,
+          questionType.isAcceptableOrUnknown(
+              data['question_type']!, _questionTypeMeta));
+    }
+    if (data.containsKey('generation_level')) {
+      context.handle(
+          _generationLevelMeta,
+          generationLevel.isAcceptableOrUnknown(
+              data['generation_level']!, _generationLevelMeta));
+    }
+    if (data.containsKey('plan_json')) {
+      context.handle(_planJsonMeta,
+          planJson.isAcceptableOrUnknown(data['plan_json']!, _planJsonMeta));
+    }
+    if (data.containsKey('verification_json')) {
+      context.handle(
+          _verificationJsonMeta,
+          verificationJson.isAcceptableOrUnknown(
+              data['verification_json']!, _verificationJsonMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -1986,6 +2135,14 @@ class $GeneratedExercisesTable extends GeneratedExercises
           DriftSqlType.string, data['${effectivePrefix}analysis_version']),
       qualityStatus: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}quality_status']),
+      questionType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}question_type']),
+      generationLevel: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}generation_level']),
+      planJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}plan_json']),
+      verificationJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}verification_json']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
@@ -2020,6 +2177,10 @@ class GeneratedExercise extends DataClass
   final String? seedQuestionId;
   final String? analysisVersion;
   final String? qualityStatus;
+  final String? questionType;
+  final String? generationLevel;
+  final String? planJson;
+  final String? verificationJson;
   final DateTime createdAt;
   const GeneratedExercise(
       {required this.id,
@@ -2043,6 +2204,10 @@ class GeneratedExercise extends DataClass
       this.seedQuestionId,
       this.analysisVersion,
       this.qualityStatus,
+      this.questionType,
+      this.generationLevel,
+      this.planJson,
+      this.verificationJson,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2095,6 +2260,18 @@ class GeneratedExercise extends DataClass
     }
     if (!nullToAbsent || qualityStatus != null) {
       map['quality_status'] = Variable<String>(qualityStatus);
+    }
+    if (!nullToAbsent || questionType != null) {
+      map['question_type'] = Variable<String>(questionType);
+    }
+    if (!nullToAbsent || generationLevel != null) {
+      map['generation_level'] = Variable<String>(generationLevel);
+    }
+    if (!nullToAbsent || planJson != null) {
+      map['plan_json'] = Variable<String>(planJson);
+    }
+    if (!nullToAbsent || verificationJson != null) {
+      map['verification_json'] = Variable<String>(verificationJson);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -2151,6 +2328,18 @@ class GeneratedExercise extends DataClass
       qualityStatus: qualityStatus == null && nullToAbsent
           ? const Value.absent()
           : Value(qualityStatus),
+      questionType: questionType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionType),
+      generationLevel: generationLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(generationLevel),
+      planJson: planJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planJson),
+      verificationJson: verificationJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(verificationJson),
       createdAt: Value(createdAt),
     );
   }
@@ -2180,6 +2369,10 @@ class GeneratedExercise extends DataClass
       seedQuestionId: serializer.fromJson<String?>(json['seedQuestionId']),
       analysisVersion: serializer.fromJson<String?>(json['analysisVersion']),
       qualityStatus: serializer.fromJson<String?>(json['qualityStatus']),
+      questionType: serializer.fromJson<String?>(json['questionType']),
+      generationLevel: serializer.fromJson<String?>(json['generationLevel']),
+      planJson: serializer.fromJson<String?>(json['planJson']),
+      verificationJson: serializer.fromJson<String?>(json['verificationJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2208,6 +2401,10 @@ class GeneratedExercise extends DataClass
       'seedQuestionId': serializer.toJson<String?>(seedQuestionId),
       'analysisVersion': serializer.toJson<String?>(analysisVersion),
       'qualityStatus': serializer.toJson<String?>(qualityStatus),
+      'questionType': serializer.toJson<String?>(questionType),
+      'generationLevel': serializer.toJson<String?>(generationLevel),
+      'planJson': serializer.toJson<String?>(planJson),
+      'verificationJson': serializer.toJson<String?>(verificationJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2234,6 +2431,10 @@ class GeneratedExercise extends DataClass
           Value<String?> seedQuestionId = const Value.absent(),
           Value<String?> analysisVersion = const Value.absent(),
           Value<String?> qualityStatus = const Value.absent(),
+          Value<String?> questionType = const Value.absent(),
+          Value<String?> generationLevel = const Value.absent(),
+          Value<String?> planJson = const Value.absent(),
+          Value<String?> verificationJson = const Value.absent(),
           DateTime? createdAt}) =>
       GeneratedExercise(
         id: id ?? this.id,
@@ -2268,6 +2469,15 @@ class GeneratedExercise extends DataClass
             : this.analysisVersion,
         qualityStatus:
             qualityStatus.present ? qualityStatus.value : this.qualityStatus,
+        questionType:
+            questionType.present ? questionType.value : this.questionType,
+        generationLevel: generationLevel.present
+            ? generationLevel.value
+            : this.generationLevel,
+        planJson: planJson.present ? planJson.value : this.planJson,
+        verificationJson: verificationJson.present
+            ? verificationJson.value
+            : this.verificationJson,
         createdAt: createdAt ?? this.createdAt,
       );
   GeneratedExercise copyWithCompanion(GeneratedExercisesCompanion data) {
@@ -2317,6 +2527,16 @@ class GeneratedExercise extends DataClass
       qualityStatus: data.qualityStatus.present
           ? data.qualityStatus.value
           : this.qualityStatus,
+      questionType: data.questionType.present
+          ? data.questionType.value
+          : this.questionType,
+      generationLevel: data.generationLevel.present
+          ? data.generationLevel.value
+          : this.generationLevel,
+      planJson: data.planJson.present ? data.planJson.value : this.planJson,
+      verificationJson: data.verificationJson.present
+          ? data.verificationJson.value
+          : this.verificationJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2345,6 +2565,10 @@ class GeneratedExercise extends DataClass
           ..write('seedQuestionId: $seedQuestionId, ')
           ..write('analysisVersion: $analysisVersion, ')
           ..write('qualityStatus: $qualityStatus, ')
+          ..write('questionType: $questionType, ')
+          ..write('generationLevel: $generationLevel, ')
+          ..write('planJson: $planJson, ')
+          ..write('verificationJson: $verificationJson, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2373,6 +2597,10 @@ class GeneratedExercise extends DataClass
         seedQuestionId,
         analysisVersion,
         qualityStatus,
+        questionType,
+        generationLevel,
+        planJson,
+        verificationJson,
         createdAt
       ]);
   @override
@@ -2400,6 +2628,10 @@ class GeneratedExercise extends DataClass
           other.seedQuestionId == this.seedQuestionId &&
           other.analysisVersion == this.analysisVersion &&
           other.qualityStatus == this.qualityStatus &&
+          other.questionType == this.questionType &&
+          other.generationLevel == this.generationLevel &&
+          other.planJson == this.planJson &&
+          other.verificationJson == this.verificationJson &&
           other.createdAt == this.createdAt);
 }
 
@@ -2425,6 +2657,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
   final Value<String?> seedQuestionId;
   final Value<String?> analysisVersion;
   final Value<String?> qualityStatus;
+  final Value<String?> questionType;
+  final Value<String?> generationLevel;
+  final Value<String?> planJson;
+  final Value<String?> verificationJson;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const GeneratedExercisesCompanion({
@@ -2449,6 +2685,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     this.seedQuestionId = const Value.absent(),
     this.analysisVersion = const Value.absent(),
     this.qualityStatus = const Value.absent(),
+    this.questionType = const Value.absent(),
+    this.generationLevel = const Value.absent(),
+    this.planJson = const Value.absent(),
+    this.verificationJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2474,6 +2714,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     this.seedQuestionId = const Value.absent(),
     this.analysisVersion = const Value.absent(),
     this.qualityStatus = const Value.absent(),
+    this.questionType = const Value.absent(),
+    this.generationLevel = const Value.absent(),
+    this.planJson = const Value.absent(),
+    this.verificationJson = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   })  : id = Value(id),
@@ -2504,6 +2748,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     Expression<String>? seedQuestionId,
     Expression<String>? analysisVersion,
     Expression<String>? qualityStatus,
+    Expression<String>? questionType,
+    Expression<String>? generationLevel,
+    Expression<String>? planJson,
+    Expression<String>? verificationJson,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -2529,6 +2777,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
       if (seedQuestionId != null) 'seed_question_id': seedQuestionId,
       if (analysisVersion != null) 'analysis_version': analysisVersion,
       if (qualityStatus != null) 'quality_status': qualityStatus,
+      if (questionType != null) 'question_type': questionType,
+      if (generationLevel != null) 'generation_level': generationLevel,
+      if (planJson != null) 'plan_json': planJson,
+      if (verificationJson != null) 'verification_json': verificationJson,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2556,6 +2808,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
       Value<String?>? seedQuestionId,
       Value<String?>? analysisVersion,
       Value<String?>? qualityStatus,
+      Value<String?>? questionType,
+      Value<String?>? generationLevel,
+      Value<String?>? planJson,
+      Value<String?>? verificationJson,
       Value<DateTime>? createdAt,
       Value<int>? rowid}) {
     return GeneratedExercisesCompanion(
@@ -2580,6 +2836,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
       seedQuestionId: seedQuestionId ?? this.seedQuestionId,
       analysisVersion: analysisVersion ?? this.analysisVersion,
       qualityStatus: qualityStatus ?? this.qualityStatus,
+      questionType: questionType ?? this.questionType,
+      generationLevel: generationLevel ?? this.generationLevel,
+      planJson: planJson ?? this.planJson,
+      verificationJson: verificationJson ?? this.verificationJson,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2651,6 +2911,18 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
     if (qualityStatus.present) {
       map['quality_status'] = Variable<String>(qualityStatus.value);
     }
+    if (questionType.present) {
+      map['question_type'] = Variable<String>(questionType.value);
+    }
+    if (generationLevel.present) {
+      map['generation_level'] = Variable<String>(generationLevel.value);
+    }
+    if (planJson.present) {
+      map['plan_json'] = Variable<String>(planJson.value);
+    }
+    if (verificationJson.present) {
+      map['verification_json'] = Variable<String>(verificationJson.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2684,6 +2956,10 @@ class GeneratedExercisesCompanion extends UpdateCompanion<GeneratedExercise> {
           ..write('seedQuestionId: $seedQuestionId, ')
           ..write('analysisVersion: $analysisVersion, ')
           ..write('qualityStatus: $qualityStatus, ')
+          ..write('questionType: $questionType, ')
+          ..write('generationLevel: $generationLevel, ')
+          ..write('planJson: $planJson, ')
+          ..write('verificationJson: $verificationJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -20085,6 +20361,8 @@ typedef $$QuestionRecordsTableCreateCompanionBuilder = QuestionRecordsCompanion
   Value<String?> semester,
   Value<String?> schoolYear,
   Value<DateTime?> deletedAt,
+  Value<String?> questionTypeDecisionJson,
+  Value<bool> questionTypeLocked,
   Value<int> rowid,
 });
 typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
@@ -20125,6 +20403,8 @@ typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
   Value<String?> semester,
   Value<String?> schoolYear,
   Value<DateTime?> deletedAt,
+  Value<String?> questionTypeDecisionJson,
+  Value<bool> questionTypeLocked,
   Value<int> rowid,
 });
 
@@ -20308,6 +20588,14 @@ class $$QuestionRecordsTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
       column: $table.deletedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionTypeDecisionJson => $composableBuilder(
+      column: $table.questionTypeDecisionJson,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get questionTypeLocked => $composableBuilder(
+      column: $table.questionTypeLocked,
+      builder: (column) => ColumnFilters(column));
 
   Expression<bool> generatedExercisesRefs(
       Expression<bool> Function($$GeneratedExercisesTableFilterComposer f) f) {
@@ -20505,6 +20793,14 @@ class $$QuestionRecordsTableOrderingComposer
 
   ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
       column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get questionTypeDecisionJson => $composableBuilder(
+      column: $table.questionTypeDecisionJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get questionTypeLocked => $composableBuilder(
+      column: $table.questionTypeLocked,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$QuestionRecordsTableAnnotationComposer
@@ -20623,6 +20919,12 @@ class $$QuestionRecordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get questionTypeDecisionJson => $composableBuilder(
+      column: $table.questionTypeDecisionJson, builder: (column) => column);
+
+  GeneratedColumn<bool> get questionTypeLocked => $composableBuilder(
+      column: $table.questionTypeLocked, builder: (column) => column);
 
   Expression<T> generatedExercisesRefs<T extends Object>(
       Expression<T> Function($$GeneratedExercisesTableAnnotationComposer a) f) {
@@ -20754,6 +21056,8 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<String?> semester = const Value.absent(),
             Value<String?> schoolYear = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
+            Value<String?> questionTypeDecisionJson = const Value.absent(),
+            Value<bool> questionTypeLocked = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               QuestionRecordsCompanion(
@@ -20793,6 +21097,8 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             semester: semester,
             schoolYear: schoolYear,
             deletedAt: deletedAt,
+            questionTypeDecisionJson: questionTypeDecisionJson,
+            questionTypeLocked: questionTypeLocked,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -20832,6 +21138,8 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<String?> semester = const Value.absent(),
             Value<String?> schoolYear = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
+            Value<String?> questionTypeDecisionJson = const Value.absent(),
+            Value<bool> questionTypeLocked = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               QuestionRecordsCompanion.insert(
@@ -20871,6 +21179,8 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             semester: semester,
             schoolYear: schoolYear,
             deletedAt: deletedAt,
+            questionTypeDecisionJson: questionTypeDecisionJson,
+            questionTypeLocked: questionTypeLocked,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -20977,6 +21287,10 @@ typedef $$GeneratedExercisesTableCreateCompanionBuilder
   Value<String?> seedQuestionId,
   Value<String?> analysisVersion,
   Value<String?> qualityStatus,
+  Value<String?> questionType,
+  Value<String?> generationLevel,
+  Value<String?> planJson,
+  Value<String?> verificationJson,
   required DateTime createdAt,
   Value<int> rowid,
 });
@@ -21003,6 +21317,10 @@ typedef $$GeneratedExercisesTableUpdateCompanionBuilder
   Value<String?> seedQuestionId,
   Value<String?> analysisVersion,
   Value<String?> qualityStatus,
+  Value<String?> questionType,
+  Value<String?> generationLevel,
+  Value<String?> planJson,
+  Value<String?> verificationJson,
   Value<DateTime> createdAt,
   Value<int> rowid,
 });
@@ -21103,6 +21421,20 @@ class $$GeneratedExercisesTableFilterComposer
 
   ColumnFilters<String> get qualityStatus => $composableBuilder(
       column: $table.qualityStatus, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get questionType => $composableBuilder(
+      column: $table.questionType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get generationLevel => $composableBuilder(
+      column: $table.generationLevel,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get planJson => $composableBuilder(
+      column: $table.planJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get verificationJson => $composableBuilder(
+      column: $table.verificationJson,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -21205,6 +21537,21 @@ class $$GeneratedExercisesTableOrderingComposer
       column: $table.qualityStatus,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get questionType => $composableBuilder(
+      column: $table.questionType,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get generationLevel => $composableBuilder(
+      column: $table.generationLevel,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get planJson => $composableBuilder(
+      column: $table.planJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get verificationJson => $composableBuilder(
+      column: $table.verificationJson,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -21298,6 +21645,18 @@ class $$GeneratedExercisesTableAnnotationComposer
   GeneratedColumn<String> get qualityStatus => $composableBuilder(
       column: $table.qualityStatus, builder: (column) => column);
 
+  GeneratedColumn<String> get questionType => $composableBuilder(
+      column: $table.questionType, builder: (column) => column);
+
+  GeneratedColumn<String> get generationLevel => $composableBuilder(
+      column: $table.generationLevel, builder: (column) => column);
+
+  GeneratedColumn<String> get planJson =>
+      $composableBuilder(column: $table.planJson, builder: (column) => column);
+
+  GeneratedColumn<String> get verificationJson => $composableBuilder(
+      column: $table.verificationJson, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -21368,6 +21727,10 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             Value<String?> seedQuestionId = const Value.absent(),
             Value<String?> analysisVersion = const Value.absent(),
             Value<String?> qualityStatus = const Value.absent(),
+            Value<String?> questionType = const Value.absent(),
+            Value<String?> generationLevel = const Value.absent(),
+            Value<String?> planJson = const Value.absent(),
+            Value<String?> verificationJson = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -21393,6 +21756,10 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             seedQuestionId: seedQuestionId,
             analysisVersion: analysisVersion,
             qualityStatus: qualityStatus,
+            questionType: questionType,
+            generationLevel: generationLevel,
+            planJson: planJson,
+            verificationJson: verificationJson,
             createdAt: createdAt,
             rowid: rowid,
           ),
@@ -21418,6 +21785,10 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             Value<String?> seedQuestionId = const Value.absent(),
             Value<String?> analysisVersion = const Value.absent(),
             Value<String?> qualityStatus = const Value.absent(),
+            Value<String?> questionType = const Value.absent(),
+            Value<String?> generationLevel = const Value.absent(),
+            Value<String?> planJson = const Value.absent(),
+            Value<String?> verificationJson = const Value.absent(),
             required DateTime createdAt,
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -21443,6 +21814,10 @@ class $$GeneratedExercisesTableTableManager extends RootTableManager<
             seedQuestionId: seedQuestionId,
             analysisVersion: analysisVersion,
             qualityStatus: qualityStatus,
+            questionType: questionType,
+            generationLevel: generationLevel,
+            planJson: planJson,
+            verificationJson: verificationJson,
             createdAt: createdAt,
             rowid: rowid,
           ),

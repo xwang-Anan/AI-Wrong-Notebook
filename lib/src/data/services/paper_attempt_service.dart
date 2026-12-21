@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_snapshot.dart';
 import 'package:smart_wrong_notebook/src/domain/services/seed_answer_judge.dart';
 
@@ -225,6 +226,9 @@ class PaperAttemptService {
             (snapshot['questionPartId'] ?? snapshot['partId'])?.toString(),
         materialId: materialId.isEmpty ? null : materialId,
         exerciseId: snapshot['exerciseId']?.toString(),
+        generationLevel: snapshot['generationLevel'] == null
+            ? ExerciseGenerationLevel.strict
+            : ExerciseGenerationLevelSpec.parse(snapshot['generationLevel']),
       );
     }
 
@@ -259,6 +263,10 @@ class PaperAttemptService {
         final grade = grades[item.id];
         if (grade == null) continue;
         final kpId = item.knowledgePointId;
+        final levelWeight = grade.generationLevel.masteryWeight;
+        final linkWeight = grade.generationLevel.countsAsNewMastery
+            ? levelWeight
+            : 0.0;
         final recorded = await _mastery.recordAttempt(
           attemptId: '$attemptId:${item.id}',
           questionId: item.questionId,
@@ -275,10 +283,14 @@ class PaperAttemptService {
           points: grade.points,
           scoreRate: grade.rate,
           isCorrect: grade.isCorrect,
-          knowledgePoints: kpId == null || kpId.isEmpty
+          knowledgePoints: kpId == null || kpId.isEmpty || linkWeight <= 0
               ? const <AttemptKnowledgeLink>[]
               : <AttemptKnowledgeLink>[
-                  AttemptKnowledgeLink(knowledgePointId: kpId, role: 'primary'),
+                  AttemptKnowledgeLink(
+                    knowledgePointId: kpId,
+                    role: 'primary',
+                    weight: linkWeight,
+                  ),
                 ],
           createdAt: now,
           recomputeMastery: grade.isCorrect != null,
@@ -407,6 +419,7 @@ class _PaperItemGrade {
     required this.questionPartId,
     required this.materialId,
     required this.exerciseId,
+    required this.generationLevel,
   });
 
   final String userAnswer;
@@ -417,4 +430,5 @@ class _PaperItemGrade {
   final String? questionPartId;
   final String? materialId;
   final String? exerciseId;
+  final ExerciseGenerationLevel generationLevel;
 }

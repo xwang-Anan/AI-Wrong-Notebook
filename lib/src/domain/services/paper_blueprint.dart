@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
+
 // 7.8 / 7.9：组卷蓝图与选题算法（纯规则，不调用 AI）。
 //
 // - 蓝图描述范围、题量、总分、时长、难度/来源比例与薄弱点配额；
@@ -118,6 +120,7 @@ class PaperCandidate {
     this.questionId,
     this.seedQuestionId,
     this.exerciseId,
+    this.generationLevel,
     this.questionType = 'choice',
     this.defaultScore = 5,
     this.lastAttemptAt,
@@ -140,6 +143,8 @@ class PaperCandidate {
   final String? questionId;
   final String? seedQuestionId;
   final String? exerciseId;
+  /// J11：变式题生成等级；null 表示旧数据/原题，按 strict 处理。
+  final ExerciseGenerationLevel? generationLevel;
   final String knowledgePointId;
   final String difficulty;
   final String questionType;
@@ -173,6 +178,7 @@ class PaperCandidate {
         questionId: questionId,
         seedQuestionId: seedQuestionId,
         exerciseId: exerciseId,
+        generationLevel: generationLevel,
         knowledgePointId: knowledgePointId,
         difficulty: difficulty,
         questionType: questionType,
@@ -282,6 +288,15 @@ class PaperItemSelector {
         c.masteryScore < 0.6) {
       score += 12;
     }
+    // J11：降级生成的变式题优先度低于严格通过题；原题重练不进入组卷候选。
+    switch (c.generationLevel ?? ExerciseGenerationLevel.strict) {
+      case ExerciseGenerationLevel.strict:
+        break;
+      case ExerciseGenerationLevel.degraded:
+        score -= 12;
+      case ExerciseGenerationLevel.originalRetry:
+        return score - 1000;
+    }
     return score;
   }
 
@@ -321,6 +336,8 @@ class PaperItemSelector {
     final all = <PaperCandidate>[];
     for (final c in candidates) {
       if (c.isPending && !blueprint.includePending) continue;
+      // J11：原题重练只是复习原题，不作为新变式题进入组卷。
+      if (c.generationLevel == ExerciseGenerationLevel.originalRetry) continue;
       if (!seen.add(QuestionIdentity.forCandidate(c))) continue;
       all.add(c);
     }

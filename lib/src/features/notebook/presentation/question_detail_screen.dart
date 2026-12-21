@@ -17,6 +17,7 @@ import 'package:smart_wrong_notebook/src/domain/models/ai_conversation_message.d
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
@@ -633,6 +634,9 @@ class QuestionDetailScreen extends ConsumerWidget {
               if (value == 'knowledge') {
                 _editKnowledgePoints(context, ref, current);
               }
+              if (value == 'question_type') {
+                _editQuestionType(context, ref, current);
+              }
             },
             itemBuilder: (_) => [
               const PopupMenuItem(
@@ -652,6 +656,16 @@ class QuestionDetailScreen extends ConsumerWidget {
                     Icon(CupertinoIcons.calendar, size: 20),
                     SizedBox(width: 8),
                     Text('修正年级/学期'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'question_type',
+                child: Row(
+                  children: [
+                    Icon(CupertinoIcons.square_list, size: 20),
+                    SizedBox(width: 8),
+                    Text('修正题型/锁定'),
                   ],
                 ),
               ),
@@ -1193,6 +1207,95 @@ class QuestionDetailScreen extends ConsumerWidget {
       invalidateQuestionList(ref);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('知识点已更新并锁定，后续 AI 分析不会覆盖')),
+      );
+    }
+  }
+
+  Future<void> _editQuestionType(
+      BuildContext context, WidgetRef ref, QuestionRecord question) async {
+    final existing = question.questionTypeDecision;
+    final displayDecision = existing ??
+        ExerciseQuestionTypeClassifier.classify(
+          questionText: question.normalizedQuestionText.trim().isNotEmpty
+              ? question.normalizedQuestionText
+              : question.extractedQuestionText,
+          subject: question.subject,
+          aiTags: question.aiTags,
+          knowledgePointNames:
+              question.analysisResult?.knowledgePointNames ?? const <String>[],
+        );
+    final selected = await showModalBottomSheet<ExerciseQuestionType>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Text(
+                  '修正题型',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '当前：${displayDecision.type.label}'
+                  '（${displayDecision.source.label}，'
+                  '${displayDecision.confidence.label}置信）'
+                  '${question.questionTypeLocked ? '，已锁定' : ''}',
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '选择后将锁定，后续自动判定不会覆盖；题型会影响举一反三的生成方式。',
+                  style: TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: <Widget>[
+                      for (final type in ExerciseQuestionType.values)
+                        ListTile(
+                          dense: true,
+                          leading: Icon(
+                            type == displayDecision.type
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            size: 20,
+                          ),
+                          title: Text(type.label),
+                          onTap: () => Navigator.of(sheetContext).pop(type),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected == null) return;
+    final decision = (existing ?? displayDecision)
+        .withParentCorrection(selected);
+    final updated = question.copyWith(
+      questionTypeDecision: decision,
+      questionTypeLocked: true,
+    );
+    try {
+      await ref.read(questionRepositoryProvider).update(updated);
+      ref.read(currentQuestionProvider.notifier).state = updated;
+      invalidateQuestionList(ref);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('题型已修正为“${selected.label}”并锁定')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('题型保存失败：$e')),
       );
     }
   }

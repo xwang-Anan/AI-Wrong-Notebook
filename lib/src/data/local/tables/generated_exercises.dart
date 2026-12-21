@@ -25,6 +25,12 @@ class GeneratedExercises extends Table {
   TextColumn get seedQuestionId => text().nullable()();
   TextColumn get analysisVersion => text().nullable()();
   TextColumn get qualityStatus => text().nullable()();
+
+  // v17（J11）：题型、生成等级、先 plan 调试字段与语义验证结论。
+  TextColumn get questionType => text().nullable()();
+  TextColumn get generationLevel => text().nullable()();
+  TextColumn get planJson => text().nullable()();
+  TextColumn get verificationJson => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 
   @override

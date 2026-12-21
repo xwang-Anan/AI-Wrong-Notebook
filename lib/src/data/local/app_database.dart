@@ -100,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -188,6 +188,38 @@ class AppDatabase extends _$AppDatabase {
               migrator,
               questionKnowledgePoints,
               questionKnowledgePoints.mistakeRelated,
+            );
+          }
+          if (from < 17) {
+            await _addColumnIfMissing(
+              migrator,
+              questionRecords,
+              questionRecords.questionTypeDecisionJson,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              questionRecords,
+              questionRecords.questionTypeLocked,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              generatedExercises,
+              generatedExercises.questionType,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              generatedExercises,
+              generatedExercises.generationLevel,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              generatedExercises,
+              generatedExercises.planJson,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              generatedExercises,
+              generatedExercises.verificationJson,
             );
           }
         },
@@ -350,6 +382,24 @@ class AppDatabase extends _$AppDatabase {
       'mistake_related',
       'INTEGER NOT NULL DEFAULT 1',
     );
+    await _ensureRuntimeColumn(
+      'question_records',
+      'question_type_decision_json',
+      'TEXT',
+    );
+    await _ensureRuntimeColumn(
+      'question_records',
+      'question_type_locked',
+      'INTEGER NOT NULL DEFAULT 0',
+    );
+    for (final column in [
+      'question_type',
+      'generation_level',
+      'plan_json',
+      'verification_json',
+    ]) {
+      await _ensureRuntimeColumn('generated_exercises', column, 'TEXT');
+    }
   }
 
   Future<void> _ensureRuntimeColumn(

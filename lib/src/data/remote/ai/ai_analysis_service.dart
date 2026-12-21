@@ -10,12 +10,14 @@ import 'package:smart_wrong_notebook/src/data/files/image_processing_service.dar
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_http_client.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_retry_policy.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/wrong_word_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
@@ -213,11 +215,25 @@ class _ExerciseGenerationFatalException implements Exception {
   String toString() => message;
 }
 
+/// 一次题型化出题请求的结果（严格档 / 降级档共用）。
+class _TypedExerciseBatch {
+  const _TypedExerciseBatch({
+    required this.exercises,
+    required this.plan,
+    required this.rejectionReasons,
+  });
+
+  final List<GeneratedExercise> exercises;
+  final Map<String, dynamic>? plan;
+  final List<String> rejectionReasons;
+}
+
 class AiAnalysisService {
   AiAnalysisService({
     required this.settingsRepository,
     this.materialContextLoader,
     this.taxonomy,
+    this.questionRepository,
     AiHttpClient? httpClient,
     ImageProcessingService? imageProcessingService,
   })  : _httpClient = httpClient ?? AiHttpClient.shared,
@@ -233,6 +249,9 @@ class AiAnalysisService {
 
   /// 本项目知识点体系（只读参考）：出题时注入名称/章节/年级，不注入种子题题干。
   final TaxonomyRepository? taxonomy;
+
+  /// J11：题型判定落库（家长纠正/自动判定）。
+  final QuestionRepository? questionRepository;
 
   /// 6.7：拍照/选图阶段预热到 AI 服务域的 TCP 连接，只做握手不发请求，
   /// 不会产生任何计费调用；失败静默忽略。
@@ -790,29 +809,39 @@ class AiAnalysisService {
         : question.extractedQuestionText.trim();
 
     final config = await _requireConfig();
+    final decision = await _resolveExerciseType(question);
+    if (!ExerciseGenerationPolicy.canUseChoicePipeline(decision.type)) {
+      throw AiAnalysisException(
+        '该题被判定为“${decision.type.label}”，不支持自动生成举一反三；'
+        '请使用原题或人工出题，或在题目详情中修正题型后重试',
+      );
+    }
     final referenceKnowledge = await _buildTaxonomyReference(question);
     final prompt = _buildExerciseGenerationPrompt(
       question,
       referenceKnowledge: referenceKnowledge,
+      decision: decision,
     );
+    final systemPrompt =
+        '$_typedExerciseGenerationSystemPrompt${await buildStudentProfilePromptSuffix(question: question)}';
 
     try {
-      return await _generateExercisesWithThinkingTiers(
+      return await _generateTypedExerciseFlow(
         config: config,
-        systemPrompt:
-            '$_exerciseGenerationSystemPrompt${await buildStudentProfilePromptSuffix(question: question)}',
-        prompt: prompt,
-        isComplex: _isComplexExerciseQuestion(question),
+        question: question,
+        decision: decision,
+        analysis: analysis,
+        sourceQuestionText: sourceQuestionText,
+        basePrompt: prompt,
+        systemPrompt: systemPrompt,
+        materialAware: false,
+        materialContext: '',
+        materialMaxChars: null,
+        mode: ExerciseGenerationMode.practice,
         failureLabel: 'AI 生成举一反三失败',
-        parse: (map) => _parseGeneratedExercises(
-          map,
-          questionId: question.id,
-          analysis: analysis,
-          sourceQuestionText: sourceQuestionText,
-          existingExercises: question.savedExercises,
-          strict: true,
-        ),
       );
+    } on _ExerciseGenerationFatalException catch (e) {
+      throw AiAnalysisException('AI 生成举一反三失败：${e.message}');
     } on DioException catch (e) {
       debugPrint(
           '[AiAnalysisService] exercise generation DioException: type=${e.type}, status=${e.response?.statusCode}, body=${e.response?.data}');
@@ -849,39 +878,56 @@ class AiAnalysisService {
       }
     }
     final config = await _requireConfig();
+    var decision = await _resolveExerciseType(question);
+    if (decision.type != ExerciseQuestionType.readingMaterial &&
+        !decision.locked) {
+      decision = ExerciseQuestionTypeDecision(
+        type: ExerciseQuestionType.readingMaterial,
+        basis: '阅读材料题举一反三入口',
+        confidence: ExerciseAnchorConfidence.high,
+        source: ExerciseAnchorSource.structure,
+        formAnchor: const ExerciseFormAnchor(
+          text: '保留材料与对应小问的整体结构',
+          source: ExerciseAnchorSource.structure,
+          confidence: ExerciseAnchorConfidence.high,
+        ),
+        isConservative: false,
+        hasSubQuestions: decision.hasSubQuestions,
+        subQuestionAnchors: decision.subQuestionAnchors,
+      );
+    }
     final referenceKnowledge = await _buildTaxonomyReference(question);
     final prompt = _buildMaterialExercisePrompt(
       question,
       mode: mode,
       materialContext: context,
       referenceKnowledge: referenceKnowledge,
+      decision: decision,
     );
+    final systemPrompt =
+        '$_typedExerciseGenerationSystemPrompt${await buildStudentProfilePromptSuffix(question: question)}';
     try {
       final maxMaterialChars = mode == ExerciseGenerationMode.materialNewPassage &&
               question.grade != null &&
               question.grade! <= 6
           ? 800
           : null;
-      return await _generateExercisesWithThinkingTiers(
+      return await _generateTypedExerciseFlow(
         config: config,
-        systemPrompt:
-            '$_materialExerciseSystemPrompt${await buildStudentProfilePromptSuffix()}',
-        prompt: prompt,
-        isComplex: _isComplexExerciseQuestion(question),
+        question: question,
+        decision: decision,
+        analysis: analysis,
+        sourceQuestionText: sourceQuestionText,
+        basePrompt: prompt,
+        systemPrompt: systemPrompt,
+        materialAware: true,
+        materialContext: context,
+        materialMaxChars: maxMaterialChars,
+        mode: mode,
         failureLabel: 'AI 生成材料题举一反三失败',
-        parse: (map) => _parseGeneratedExercises(
-          map,
-          questionId: question.id,
-          analysis: analysis,
-          sourceQuestionText: sourceQuestionText,
-          existingExercises: question.savedExercises,
-          defaultMode: mode,
-          materialAware: true,
-          materialContext: context,
-          strict: true,
-          materialMaxChars: maxMaterialChars,
-        ),
       );
+    } on _ExerciseGenerationFatalException catch (e) {
+      throw AiAnalysisException('AI 生成材料题举一反三失败：${e.message}');
     } on DioException catch (e) {
       debugPrint(
           '[AiAnalysisService] material exercise generation DioException: type=${e.type}, status=${e.response?.statusCode}, body=${e.response?.data}');
@@ -893,69 +939,594 @@ class AiAnalysisService {
     }
   }
 
-  /// 举一反三低档（思考 low、8192）失败时自动升高档（思考 high、12000）仅重试一次。
-  Future<List<GeneratedExercise>> _generateExercisesWithThinkingTiers({
+  /// 解析或读取题型判定；家长纠正后的锁定决定优先，不被自动判定覆盖。
+  Future<ExerciseQuestionTypeDecision> _resolveExerciseType(
+    QuestionRecord question,
+  ) async {
+    final existing = question.questionTypeDecision;
+    if (question.questionTypeLocked && existing != null) return existing;
+    final analysis = question.analysisResult;
+    final sourceQuestionText = question.normalizedQuestionText.trim().isNotEmpty
+        ? question.normalizedQuestionText.trim()
+        : question.extractedQuestionText.trim();
+    final decision = ExerciseQuestionTypeClassifier.classify(
+      questionText: sourceQuestionText,
+      subject: question.subject,
+      aiTags: analysis?.aiTags ?? const <String>[],
+      knowledgePointNames: analysis?.knowledgePoints ?? const <String>[],
+      metaText: [
+        question.subject.label,
+        if (question.grade != null) '${question.grade}年级',
+        if ((question.semester ?? '').trim().isNotEmpty) question.semester!,
+      ].join(' '),
+    );
+    if (existing?.type != decision.type ||
+        existing?.basis != decision.basis) {
+      try {
+        await questionRepository?.update(
+          question.copyWith(questionTypeDecision: decision),
+        );
+      } catch (e) {
+        debugPrint('[AiAnalysisService] 题型判定落库失败: $e');
+      }
+    }
+    return decision;
+  }
+
+  List<GeneratedExercise> _parseTypedBatch(
+    Map<String, dynamic> map, {
+    required QuestionRecord question,
+    required AnalysisResult? analysis,
+    required String sourceQuestionText,
+    required ExerciseQuestionType type,
+    required ExerciseGenerationLevel level,
+    required bool materialAware,
+    required String materialContext,
+    required ExerciseGenerationMode mode,
+    required int? materialMaxChars,
+    required List<String> rejectionReasons,
+    Map<String, dynamic>? verification,
+    bool strict = true,
+  }) {
+    return _parseGeneratedExercises(
+      map,
+      questionId: question.id,
+      analysis: analysis,
+      sourceQuestionText: sourceQuestionText,
+      existingExercises: question.savedExercises,
+      defaultMode: mode,
+      materialAware: materialAware,
+      materialContext: materialContext,
+      strict: strict,
+      numericSimilarity: ExerciseGenerationPolicy.numericFormDedupEnabled(type),
+      limitSameSourceStructure:
+          ExerciseGenerationPolicy.sameSourceStructureLimitEnabled(type),
+      materialMaxChars: materialMaxChars,
+      questionType: type,
+      generationLevel: level,
+      rejectionDetails: rejectionReasons,
+      allowDefaultFallback: false,
+      verification: verification,
+    );
+  }
+
+  Future<_TypedExerciseBatch> _generateTypedBatch({
     required AiProviderConfig config,
     required String systemPrompt,
     required String prompt,
-    required bool isComplex,
     required String failureLabel,
-    required List<GeneratedExercise> Function(Map<String, dynamic> map) parse,
+    required ExerciseQuestionType type,
+    required ExerciseGenerationLevel level,
+    required bool tolerant,
+    required _TypedExerciseBatch Function(Map<String, dynamic> map,
+            List<String> rejectionReasons)
+        parse,
   }) async {
-    final efforts = isComplex ? const <String>['high'] : const <String>['low', 'high'];
-    String? lowError;
+    var effectivePrompt = prompt;
+    if (tolerant) {
+      effectivePrompt =
+          '$prompt\n\n【降级宽容生成】\n保持题型、答案正确与形态一致的前提下，可降低难度或直接仿照原题结构；仍必须返回 1-3 道题，禁止空数组。';
+    }
+    final efforts = ExerciseGenerationPolicy.directHighThinking(type)
+        ? const <String>['high']
+        : const <String>['low', 'high'];
+    String? previousError;
     for (final effort in efforts) {
       final maxTokens = effort == 'high' ? 12000 : 8192;
+      var attemptPrompt = effectivePrompt;
+      if (previousError != null) {
+        attemptPrompt =
+            '$effectivePrompt\n\n【上一轮失败原因与修正要求】\n$previousError\n'
+            '本次必须逐条修正以上问题并严格保持题型/运算形态，禁止空数组、禁止占位题，'
+            '不得原样返回或漂移题型。';
+      }
       try {
         final content = await _requestAiContent(
           config: config,
           systemPrompt: systemPrompt,
-          prompt: prompt,
+          prompt: attemptPrompt,
           maxTokens: maxTokens,
-          temperature: 0.45,
+          temperature: ExerciseGenerationPolicy.temperatureFor(type),
           allowThinking: true,
           forceThinking: true,
           reasoningEffortOverride: effort,
           maxHttpRetries: 0,
         );
         final map = _parseResponseJson(content);
-        final exercises = parse(map);
+        final reasons = <String>[];
+        final exercises =
+            parse(map, reasons).exercises.where((e) => e.question.trim().isNotEmpty).toList();
         if (exercises.isEmpty) {
-          throw const _ExerciseGenerationRetryableException('AI 未返回可用的练习题');
+          final reason = reasons.isEmpty ? 'AI 未返回可用练习题' : reasons.first;
+          throw _ExerciseGenerationRetryableException(reason);
         }
-        return exercises;
-      } on _ExerciseGenerationFatalException catch (e) {
-        throw AiAnalysisException('$failureLabel：${e.message}');
+        final plan = map['plan'] is Map
+            ? Map<String, dynamic>.from(map['plan'] as Map)
+            : null;
+        return _TypedExerciseBatch(
+          exercises: exercises,
+          plan: plan,
+          rejectionReasons: reasons,
+        );
+      } on _ExerciseGenerationFatalException {
+        rethrow;
       } on _ExerciseGenerationRetryableException catch (e) {
-        if (effort == 'high') {
-          if (lowError != null) {
-            throw AiAnalysisException(
-              '$failureLabel：low 档（8192 tokens）失败（$lowError），'
-              'high 档（12000 tokens）重试仍失败：${e.message}',
-            );
-          }
-          throw AiAnalysisException(
-            '$failureLabel：high 档（12000 tokens）失败：${e.message}',
-          );
-        }
-        lowError = e.message;
+        previousError = e.message;
       } on AiAnalysisException catch (e) {
         if (!_isRetryableExerciseGenerationError(e)) rethrow;
-        if (effort == 'high') {
-          if (lowError != null) {
-            throw AiAnalysisException(
-              '$failureLabel：low 档（8192 tokens）失败（$lowError），'
-              'high 档（12000 tokens）重试仍失败：${e.message}',
-            );
-          }
-          throw AiAnalysisException(
-            '$failureLabel：high 档（12000 tokens）失败：${e.message}',
-          );
-        }
-        lowError = e.message;
+        previousError = e.message;
       }
     }
-    throw AiAnalysisException('$failureLabel：未能生成练习题');
+    throw AiAnalysisException(
+      '$failureLabel：'
+      '${previousError ?? '未能生成练习题'}',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>?> _verifyExercisesSemantically({
+    required AiProviderConfig config,
+    required QuestionRecord question,
+    required String sourceQuestionText,
+    required ExerciseQuestionType type,
+    required List<GeneratedExercise> exercises,
+  }) async {
+    final analysis = question.analysisResult;
+    final payload = <Map<String, dynamic>>[
+      for (var i = 0; i < exercises.length; i++)
+        <String, dynamic>{
+          'index': i,
+          'question': exercises[i].question,
+          'options': exercises[i].options,
+          'answer': exercises[i].answer,
+          'explanation': exercises[i].explanation,
+          if (exercises[i].diagramData != null)
+            'hasDiagram': exercises[i].diagramData != null,
+        },
+    ];
+    final prompt = StringBuffer()
+      ..writeln('请独立验证以下举一反三题目是否合格（只做验证，不重写题目）。')
+      ..writeln('科目：${question.subject.label}；题型：${type.label}。')
+      ..writeln('原题题干：')
+      ..writeln(sourceQuestionText)
+      ..writeln('原题答案：${analysis?.finalAnswer ?? ''}')
+      ..writeln('原题解析：${analysis?.finalAnswerDerivation ?? ''}')
+      ..writeln('待验证题目（JSON）：')
+      ..writeln(jsonEncode(payload))
+      ..writeln('必须逐题核对以下三项客观标准（failedCriteria 填写标准编号或名称）：')
+      ..writeln('1. 知识点匹配：题目考查的知识点与原题/目标知识点一致，并给出匹配证据；')
+      ..writeln('2. 独立求解：仅凭题干条件可独立求出唯一答案且与解析一致，'
+          '无矛盾、无解、多解、条件不足或答案泄漏；')
+      ..writeln('3. 年级适配：难度、情境与用词符合科目和年级，不超纲、不脱离原题难度。')
+      ..writeln('程序硬约束已先行筛选（答案完整性、选项 A-D 唯一、形态锚点、去重等），无需重复检查。')
+      ..writeln('只返回纯 JSON（不要 markdown）：')
+      ..writeln('{"results":[{"index":0,"pass":true,"failedCriteria":[],'
+          '"evidence":"","repairHint":""}]}');
+    try {
+      final content = await _requestAiContent(
+        config: config,
+        systemPrompt: '你是严格的练习题质检员。只返回 JSON 验证结果，不输出其他文字。',
+        prompt: prompt.toString(),
+        maxTokens: 4096,
+        temperature: 0.2,
+        allowThinking: true,
+        forceThinking: true,
+        reasoningEffortOverride: 'high',
+        maxHttpRetries: 0,
+      );
+      final map = _parseResponseJson(content);
+      final raw = map['results'];
+      if (raw is! List) return null;
+      final results = <Map<String, dynamic>>[];
+      for (var i = 0; i < exercises.length; i++) {
+        Map? match;
+        for (final item in raw.whereType<Map>()) {
+          if (item['index'] == i) {
+            match = item;
+            break;
+          }
+        }
+        if (match == null) return null;
+        results.add(Map<String, dynamic>.from(match));
+      }
+      return results;
+    } catch (e) {
+      debugPrint('[AiAnalysisService] 语义验证失败或超时，按未验证继续: $e');
+      return null;
+    }
+  }
+
+  Future<GeneratedExercise?> _repairFailedExercise({
+    required AiProviderConfig config,
+    required QuestionRecord question,
+    required String sourceQuestionText,
+    required ExerciseQuestionType type,
+    required GeneratedExercise exercise,
+    required Map<String, dynamic> failure,
+    required bool materialAware,
+    required String materialContext,
+    required ExerciseGenerationMode mode,
+    required int? materialMaxChars,
+  }) async {
+    final branch = _typedBranchRules(type);
+    final prompt = StringBuffer()
+      ..writeln('请只修复下面这一道不合格的举一反三题，只返回修复后的 1 道题。')
+      ..writeln('科目：${question.subject.label}；题型：${type.label}。')
+      ..writeln('原题题干：')
+      ..writeln(sourceQuestionText)
+      ..writeln('不合格题目 JSON：')
+      ..writeln(jsonEncode(<String, dynamic>{
+        'question': exercise.question,
+        'options': exercise.options,
+        'answer': exercise.answer,
+        'explanation': exercise.explanation,
+        'diagramData': exercise.diagramData,
+      }))
+      ..writeln('验证失败项：${jsonEncode(failure['failedCriteria'] ?? const <Object>[])}')
+      ..writeln('证据：${failure['evidence'] ?? ''}')
+      ..writeln('修复提示：${failure['repairHint'] ?? ''}')
+      ..writeln('分支规则：')
+      ..writeln(branch)
+      ..writeln('要求：修正上述失败项；题干、答案、解析完整；不得改成无关题型；'
+          '如给选项必须 A-D 四项且答案唯一；不需要选项可省略 options；'
+          '先给 plan 再给 generatedExercises，只返回 JSON：'
+          '{"generatedExercises":[{"difficulty":"同级","question":"...",'
+          '"options":["A. ..."],"answer":"...","explanation":"...",'
+          '"material":"（材料题需要时）"}]}');
+    try {
+      final content = await _requestAiContent(
+        config: config,
+        systemPrompt: _typedExerciseGenerationSystemPrompt,
+        prompt: prompt.toString(),
+        maxTokens: 8192,
+        temperature: ExerciseGenerationPolicy.temperatureFor(type),
+        allowThinking: true,
+        forceThinking: true,
+        reasoningEffortOverride: 'high',
+        maxHttpRetries: 0,
+      );
+      final map = _parseResponseJson(content);
+      final reasons = <String>[];
+      final parsed = _parseTypedBatch(
+        map,
+        question: question,
+        analysis: question.analysisResult,
+        sourceQuestionText: sourceQuestionText,
+        type: type,
+        level: ExerciseGenerationLevel.strict,
+        materialAware: materialAware,
+        materialContext: materialContext,
+        mode: mode,
+        materialMaxChars: materialMaxChars,
+        rejectionReasons: reasons,
+        strict: false,
+      );
+      if (parsed.isEmpty) return null;
+      final repaired = parsed.first;
+      final recheck = await _verifyRepairedExercise(
+        config: config,
+        question: question,
+        sourceQuestionText: sourceQuestionText,
+        type: type,
+        exercise: repaired,
+        failure: failure,
+      );
+      if (recheck != null && recheck['pass'] != true) return null;
+      return parsed.first.copyWith(
+        questionType: type.name,
+        generationLevel: ExerciseGenerationLevel.strict,
+        verification: <String, dynamic>{
+          'status': recheck != null
+              ? 'repaired_verified'
+              : 'repaired_recheck_unverified',
+          'originalFailure': failure,
+          if (recheck != null)
+            'failedCriteria': recheck['failedCriteria'] ?? const <Object>[],
+          if (recheck != null) 'evidence': recheck['evidence'] ?? '',
+        },
+      );
+    } catch (e) {
+      debugPrint('[AiAnalysisService] 单题修复失败: $e');
+      return null;
+    }
+  }
+
+  /// 单题修复后只复查原失败项（不重验其余项）；调用失败时返回 null，
+  /// 交由调用方按“未验证不阻塞”记录，不伪装成已通过。
+  Future<Map<String, dynamic>?> _verifyRepairedExercise({
+    required AiProviderConfig config,
+    required QuestionRecord question,
+    required String sourceQuestionText,
+    required ExerciseQuestionType type,
+    required GeneratedExercise exercise,
+    required Map<String, dynamic> failure,
+  }) async {
+    final analysis = question.analysisResult;
+    final failedCriteria = failure['failedCriteria'] ?? const <Object>[];
+    final prompt = StringBuffer()
+      ..writeln('请只复查下面这道已修复题目的原失败项，不再复查其他项，也不重写题目。')
+      ..writeln('科目：${question.subject.label}；题型：${type.label}。')
+      ..writeln('原题题干：')
+      ..writeln(sourceQuestionText)
+      ..writeln('原题答案：${analysis?.finalAnswer ?? ''}')
+      ..writeln('已修复题目（JSON）：')
+      ..writeln(jsonEncode(<String, dynamic>{
+        'question': exercise.question,
+        'options': exercise.options,
+        'answer': exercise.answer,
+        'explanation': exercise.explanation,
+        'diagramData': exercise.diagramData,
+      }))
+      ..writeln('上次修复提示：${failure['repairHint'] ?? ''}')
+      ..writeln('本次只复查这些原失败项：${jsonEncode(failedCriteria)}')
+      ..writeln('只返回纯 JSON：{"pass":true,"failedCriteria":[],"evidence":""}');
+    try {
+      final content = await _requestAiContent(
+        config: config,
+        systemPrompt: '你是严格的练习题复查员。只核对给定的原失败项，只返回 JSON。',
+        prompt: prompt.toString(),
+        maxTokens: 2048,
+        temperature: 0.1,
+        allowThinking: true,
+        forceThinking: true,
+        reasoningEffortOverride: 'high',
+        maxHttpRetries: 0,
+      );
+      final map = _parseResponseJson(content);
+      if (map['pass'] is! bool) return null;
+      return <String, dynamic>{
+        'pass': map['pass'],
+        'failedCriteria': map['failedCriteria'] ?? const <Object>[],
+        'evidence': map['evidence'] ?? '',
+      };
+    } catch (e) {
+      debugPrint('[AiAnalysisService] 修复后复查失败或超时，记为未验证: $e');
+      return null;
+    }
+  }
+
+  GeneratedExercise _buildOriginalRetryExercise({
+    required QuestionRecord question,
+    required AnalysisResult? analysis,
+    required String sourceQuestionText,
+    required ExerciseQuestionType type,
+    required ExerciseGenerationMode mode,
+  }) {
+    final answer = (analysis?.finalAnswer ?? '').trim().isNotEmpty
+        ? analysis!.finalAnswer.trim()
+        : '见原题解析';
+    var explanation = (analysis?.finalAnswerDerivation ?? '').trim();
+    if (explanation.isEmpty) {
+      explanation = (analysis?.steps ?? const <String>[]).join('\n').trim();
+    }
+    if (explanation.isEmpty) {
+      explanation = '原题重练：请重新完成原题，完成后按原题解析核对关键步骤。';
+    }
+    return GeneratedExercise(
+      id: 'gen_${question.id}_original_${DateTime.now().microsecondsSinceEpoch}',
+      questionId: question.id,
+      generationMode: mode,
+      difficulty: '原题重练',
+      question: sourceQuestionText,
+      answer: answer,
+      explanation: explanation,
+      createdAt: DateTime.now(),
+      order: 0,
+      questionType: type.name,
+      generationLevel: ExerciseGenerationLevel.originalRetry,
+      plan: const <String, dynamic>{'fallback': 'original_retry'},
+    );
+  }
+
+  Future<List<GeneratedExercise>> _generateTypedExerciseFlow({
+    required AiProviderConfig config,
+    required QuestionRecord question,
+    required ExerciseQuestionTypeDecision decision,
+    required AnalysisResult? analysis,
+    required String sourceQuestionText,
+    required String basePrompt,
+    required String systemPrompt,
+    required bool materialAware,
+    required String materialContext,
+    required int? materialMaxChars,
+    required ExerciseGenerationMode mode,
+    required String failureLabel,
+  }) async {
+    final type = decision.type;
+    String? lastFailure;
+
+    _TypedExerciseBatch parseBatch(
+      Map<String, dynamic> map,
+      List<String> reasons,
+      ExerciseGenerationLevel level, {
+      Map<String, dynamic>? verification,
+    }) {
+      final exercises = _parseTypedBatch(
+        map,
+        question: question,
+        analysis: analysis,
+        sourceQuestionText: sourceQuestionText,
+        type: type,
+        level: level,
+        materialAware: materialAware,
+        materialContext: materialContext,
+        mode: mode,
+        materialMaxChars: materialMaxChars,
+        rejectionReasons: reasons,
+        verification: verification,
+        strict: true,
+      );
+      final plan = map['plan'] is Map
+          ? Map<String, dynamic>.from(map['plan'] as Map)
+          : null;
+      return _TypedExerciseBatch(
+        exercises: exercises,
+        plan: plan,
+        rejectionReasons: reasons,
+      );
+    }
+
+    // 1) 严格档：low 失败升 high 并带失败原因纠正；不返回空数组。
+    try {
+      var batch = await _generateTypedBatch(
+        config: config,
+        systemPrompt: systemPrompt,
+        prompt: basePrompt,
+        failureLabel: failureLabel,
+        type: type,
+        level: ExerciseGenerationLevel.strict,
+        tolerant: false,
+        parse: (map, reasons) => parseBatch(
+          map,
+          reasons,
+          ExerciseGenerationLevel.strict,
+        ),
+      );
+      var exercises = List<GeneratedExercise>.from(batch.exercises);
+
+      // 2) 应用/几何/阅读：一轮独立语义验证（失败/超时不阻塞）。
+      if (ExerciseGenerationPolicy.needsSemanticVerification(type) &&
+          exercises.isNotEmpty) {
+        final results = await _verifyExercisesSemantically(
+          config: config,
+          question: question,
+          sourceQuestionText: sourceQuestionText,
+          type: type,
+          exercises: exercises,
+        );
+        if (results == null) {
+          exercises = [
+            for (final e in exercises)
+              e.copyWith(verification: <String, dynamic>{
+                'status': 'unverified',
+                'reason': '语义验证调用失败或超时',
+              }),
+          ];
+        } else {
+          final failedIndices = <int>[];
+          final failedResults = <int, Map<String, dynamic>>{};
+          for (var i = 0; i < results.length; i++) {
+            if (results[i]['pass'] != true) {
+              failedIndices.add(i);
+              failedResults[i] = results[i];
+            }
+          }
+          if (failedIndices.isEmpty) {
+            exercises = [
+              for (var i = 0; i < exercises.length; i++)
+                exercises[i].copyWith(verification: <String, dynamic>{
+                  'status': 'passed',
+                  'failedCriteria':
+                      results[i]['failedCriteria'] ?? const <Object>[],
+                  'evidence': results[i]['evidence'] ?? '',
+                  'repairHint': results[i]['repairHint'] ?? '',
+                }),
+            ];
+          } else {
+            final repairedByIdx = <int, GeneratedExercise>{};
+            for (final idx in failedIndices) {
+              final repaired = await _repairFailedExercise(
+                config: config,
+                question: question,
+                sourceQuestionText: sourceQuestionText,
+                type: type,
+                exercise: exercises[idx],
+                failure: failedResults[idx]!,
+                materialAware: materialAware,
+                materialContext: materialContext,
+                mode: mode,
+                materialMaxChars: materialMaxChars,
+              );
+              if (repaired != null) repairedByIdx[idx] = repaired;
+            }
+            final kept = <GeneratedExercise>[];
+            for (var i = 0; i < exercises.length; i++) {
+              if (repairedByIdx.containsKey(i)) {
+                kept.add(repairedByIdx[i]!);
+              } else if (!failedIndices.contains(i)) {
+                kept.add(exercises[i].copyWith(verification: <String, dynamic>{
+                  'status': 'passed',
+                  'failedCriteria':
+                      results[i]['failedCriteria'] ?? const <Object>[],
+                  'evidence': results[i]['evidence'] ?? '',
+                  'repairHint': results[i]['repairHint'] ?? '',
+                }));
+              }
+              // 修复失败的不合格题不进入严格档，交由后续降级链补足。
+            }
+            if (kept.isEmpty) {
+              throw _ExerciseGenerationRetryableException(
+                '语义验证未通过且单题修复失败',
+              );
+            }
+            exercises = kept;
+          }
+        }
+      }
+      if (exercises.isNotEmpty) return exercises;
+    } on _ExerciseGenerationFatalException {
+      rethrow;
+    } catch (e) {
+      lastFailure = e is AiAnalysisException || e is _ExerciseGenerationRetryableException
+          ? (e is AiAnalysisException ? e.message : (e as _ExerciseGenerationRetryableException).message)
+          : e.toString();
+    }
+
+    // 3) 单题修复后仍无合格题：宽容提示词降级生成（0.5 权重）。
+    try {
+      final degraded = await _generateTypedBatch(
+        config: config,
+        systemPrompt: systemPrompt,
+        prompt: basePrompt,
+        failureLabel: failureLabel,
+        type: type,
+        level: ExerciseGenerationLevel.degraded,
+        tolerant: true,
+        parse: (map, reasons) => parseBatch(
+          map,
+          reasons,
+          ExerciseGenerationLevel.degraded,
+        ),
+      );
+      if (degraded.exercises.isNotEmpty) {
+        return degraded.exercises;
+      }
+    } on _ExerciseGenerationFatalException {
+      rethrow;
+    } catch (e) {
+      lastFailure = e.toString();
+      debugPrint('[AiAnalysisService] 宽容降级生成失败，转原题重练: $lastFailure');
+    }
+
+    // 4) 永不交白卷：原题重练，不计新掌握。
+    return <GeneratedExercise>[
+      _buildOriginalRetryExercise(
+        question: question,
+        analysis: analysis,
+        sourceQuestionText: sourceQuestionText,
+        type: type,
+        mode: mode,
+      ),
+    ];
   }
 
   bool _isRetryableExerciseGenerationError(AiAnalysisException error) {
@@ -965,30 +1536,6 @@ class AiAnalysisService {
         message.contains('解析 AI 响应失败') ||
         message.contains('JSON') ||
         message.contains('格式异常');
-  }
-
-  /// 复杂题（多步应用题、几何证明等，程序判断）直接使用 high 档。
-  bool _isComplexExerciseQuestion(QuestionRecord question) {
-    final analysis = question.analysisResult;
-    final text = [
-      question.normalizedQuestionText.trim().isNotEmpty
-          ? question.normalizedQuestionText
-          : question.extractedQuestionText,
-      analysis?.reconstructedQuestionText ?? '',
-      analysis?.finalAnswerDerivation ?? '',
-      ...?analysis?.steps,
-      ...?analysis?.knowledgePoints,
-    ].join('\n');
-    final stepCount = analysis?.steps.length ?? 0;
-    final hasSubQuestions = RegExp(r'[（(]\s*[1-9]\s*[)）]').hasMatch(text);
-    final hasProof = RegExp(r'求证|证明|试说明|并说明理由').hasMatch(text);
-    if (hasProof) return true;
-    final hasGeometry = RegExp(r'几何|三角形|四边形|全等|相似|勾股|平行线|垂直|圆|角平分线').hasMatch(text);
-    if (hasGeometry && (hasSubQuestions || stepCount >= 2)) return true;
-    final hasApplication = RegExp(
-      r'应用题|相遇|追及|行程|工程问题|工作效率|浓度|利润|打折|方案|租船|购票|阶梯|电费|水费|速度|单价|总价',
-    ).hasMatch(text);
-    return hasApplication && (hasSubQuestions || stepCount >= 3);
   }
 
   /// 构建 taxonomy 参考知识点段：仅名称/章节/年级，绝不注入种子题题干。
@@ -1025,7 +1572,9 @@ class AiAnalysisService {
       }
     }
     if (points.isEmpty) return '';
-    final wanted = (question.analysisResult?.knowledgePointNames ?? const <String>[])
+    final wanted = (question.analysisResult?.resolvedKnowledgePointDetails ??
+            const [])
+        .expand((point) => <String>[point.name, point.note])
         .map((point) => point.trim())
         .where((point) => point.isNotEmpty)
         .toList();
@@ -1043,11 +1592,13 @@ class AiAnalysisService {
       if (byScore != 0) return byScore;
       return a.grade.compareTo(b.grade);
     });
+    final matched = points.where((point) => score(point.name) > 0).take(3).toList();
+    if (matched.isEmpty) return '';
     final units = await repo.listUnits(subjectId: subjectId, activeOnly: true);
     final unitNames = {for (final unit in units) unit.id: unit.name};
     final buffer = StringBuffer()
       ..writeln('参考知识点（来自本项目知识点体系，仅用于对齐知识点名称/章节/年级，不提供种子题或答案）：');
-    for (final point in points.take(10)) {
+    for (final point in matched) {
       final unitName =
           point.unitId == null ? null : unitNames[point.unitId!];
       buffer.writeln(
@@ -2765,39 +3316,14 @@ class AiAnalysisService {
 ]
 }''';
 
-  static const _materialExerciseSystemPrompt = r'''你是阅读材料题的举一反三练习生成助手。
-
-你的任务是：
-1. 基于用户提供的阅读材料原文、原题小问、答案、步骤和知识点，生成举一反三练习
-2. 不重新 OCR，不重新解析原图，不改写原题答案
-3. 生成模式有两种，必须严格按用户指定的模式执行：
-   - materialRequestion（同原文换问法）：沿用同一材料原文，只更换小问/设问角度，不得生成新的短文材料
-   - materialNewPassage（新材料新题）：生成一篇完整的全新短文材料，再围绕同一知识点出新的小问；不得照抄原题材料
-4. 新题必须与原题小问不同，不得只是改数字的重复题；材料必须完整可读，不能只给片段
-5. 最多生成 3 道题；如果无法保证质量，可以少于 3 道
-
-重要规则：
-- 返回纯 JSON，不要包含 markdown 代码块
-- 顶层只返回 generatedExercises 字段（0 到 3 道）
-- 每道题字段：difficulty、generationMode、material、question、options、answer、explanation
-- material：新材料新题必须返回完整新短文；同原文换问法可留空或返回同一材料原文
-- options 使用 A-D 四项，answer 使用选项字母（如 "A"）
-- 如果内容包含 LaTeX，必须生成合法 JSON：所有 LaTeX 反斜杠都写成 JSON 转义形式
-
-返回格式：
-{
-  "generatedExercises": [
-    {
-      "difficulty": "简单",
-      "generationMode": "materialRequestion",
-      "material": "材料原文（新材料模式必填）",
-      "question": "新的小问",
-      "options": ["A. ...", "B. ...", "C. ...", "D. ..."],
-      "answer": "A",
-      "explanation": "解析"
-    }
-  ]
-}''';
+  /// J10/J11：按题型分支的举一反三系统提示（不强制 A-D 选择题、禁止空数组）。
+  static const _typedExerciseGenerationSystemPrompt = r'''你是中小学错题举一反三练习助手。
+必须只基于用户提供的已保存错题、答案、步骤、知识点与错因生成练习；不重新 OCR、不重新解析原图、不改写原题答案。
+必须服从用户消息中的“题型判定、形态锚点、分支规则”；答案正确与题型形态一致是硬约束，新颖性可以让步，禁止返回空数组。
+不要求每题都有选项；如提供选项，必须 A-D 四项且答案唯一；纯计算/几何证明/字词拼写等题型不得漂移成无关选择题。
+同一次调用先输出 plan（干扰项对应的具体误解、锚点依据、每题预计形态），再输出 generatedExercises；顶层只返回 JSON 的 plan 与 generatedExercises 字段。
+变式方式必须互不相同（纯计算题型严格只换数字/条件/表达时除外）；题干质量要求：题干自包含、条件刚好够用、问法无歧义；至少一道题针对原题错因设计；输出前静默自检，逐题验算答案与解析。
+所有公式使用合法 JSON 转义的 LaTeX（如 \\frac、\\times）。''';
 
   static const _followUpRevisionSystemPrompt = r'''你是错题本的结构化解析修订助手。
 你的任务是根据原解析、学生追问对话和候选知识点，输出修订后的结构化解析 JSON。
@@ -3067,9 +3593,85 @@ class AiAnalysisService {
     return '$_exerciseGenerationSystemPrompt${await buildStudentProfilePromptSuffix(question: question)}';
   }
 
+  @visibleForTesting
+  Future<String> buildTypedExerciseGenerationSystemPromptForTest(
+    QuestionRecord question,
+  ) async {
+    return '$_typedExerciseGenerationSystemPrompt'
+        '${await buildStudentProfilePromptSuffix(question: question)}';
+  }
+
+  String _typedBranchRules(ExerciseQuestionType type) {
+    switch (type) {
+      case ExerciseQuestionType.calculation:
+        return '纯计算/口算/化简/解方程：只允许更换数字、条件或表达方式，运算形态必须与原题一致；'
+            '原题含分数运算时生成题必须含分数运算（分数乘法/除法等），不得改成普通整数算式、有余数除法或应用题；'
+            '原题含根号必须保留根号；不需要选项，答案写计算结果。';
+      case ExerciseQuestionType.numericFill:
+        return '数字填空：保持原题的填空位置、数位与数量关系，只更换数字/条件/表达；'
+            '不得转成选择题或应用题；答案写具体数值或表达式。';
+      case ExerciseQuestionType.application:
+        return '应用题：保留核心数量关系与情境结构，可换情境/问法/数字，但不得只换数字或只换人名地名；'
+            '答案唯一明确；可简答，也可给 A-D 选项（给选项时必须四项唯一、干扰项来自典型误解）。';
+      case ExerciseQuestionType.geometryProof:
+        return '几何作图/证明：保留图形、已知/求证与推理链，不得改成纯计算题或 A-D 选择题；'
+            '需要图形时提供合法 diagramData；证明题答案必须明确可判。';
+      case ExerciseQuestionType.chineseDictation:
+        return '语文字词默写/注音/词语：保持字词、拼音、书写要求，不得改成 A-D 选择题；答案唯一。';
+      case ExerciseQuestionType.englishSpelling:
+        return '英语拼写/词形：保持目标词与词形变化要求，不得改成 A-D 选择题；答案唯一。';
+      case ExerciseQuestionType.readingMaterial:
+        return '阅读/材料：保持材料与对应小问配套；同原文换问法只换小问/角度，新材料新题必须提供完整 material；'
+            '不要生成与原题材料无关的选择题；答案明确。';
+      case ExerciseQuestionType.openEnded:
+        return '开放/作文/操作/听力：此类题不进入自动选择题管线，不应生成题目。';
+      case ExerciseQuestionType.unknown:
+        return '待确认：保守保持原题形态，只换数字/条件/表达，生成 1-3 道可自动判定的题；'
+            '不强制选项，不需要选项时可省略 options。';
+    }
+  }
+
+  void _writeTypedGenerationRequirements(
+    StringBuffer buffer,
+    ExerciseQuestionTypeDecision decision,
+  ) {
+    final type = decision.type;
+    buffer.writeln('题型判定：${type.label}（${type.name}，'
+        '依据：${decision.basis}，置信：${decision.confidence.label}，'
+        '来源：${decision.source.label}）');
+    if (decision.formAnchor.isStrong && decision.formAnchor.text.trim().isNotEmpty) {
+      buffer.writeln('形态锚点（代码提取，必须遵守，不可漂移）：${decision.formAnchor.text.trim()}');
+    } else if (decision.formAnchor.text.trim().isNotEmpty) {
+      buffer.writeln('低置信参考锚点（不得当作强约束）：${decision.formAnchor.text.trim()}');
+    }
+    if (decision.hasSubQuestions && decision.subQuestionAnchors.isNotEmpty) {
+      buffer.writeln('小问结构锚点（保持对应关系）：');
+      for (final anchor in decision.subQuestionAnchors) {
+        buffer.writeln('- $anchor');
+      }
+    }
+    buffer.writeln('分支规则：');
+    buffer.writeln(_typedBranchRules(type));
+    buffer.writeln();
+    buffer.writeln('生成硬约束：');
+    buffer.writeln('1. generatedExercises 必须 1-3 道；简单、同级、提高各一道；'
+        '如果达不到标准，就降为同知识点更基础的题；绝不能返回空数组或占位题。');
+    buffer.writeln('2. 答案正确、题干自包含、条件刚好够用、问法无歧义、解析与答案一致是硬约束；'
+        '新颖性可以让步，但不能为了新颖改变题型或制造错题。');
+    buffer.writeln('3. 至少一道题针对本题错因/易错步骤设计；不要只换数字（计算类除外，计算类只换数字/条件/表达并锁形态）。');
+    buffer.writeln('4. 不要求每题有选项；如给选项必须 A-D 四项、同构、答案唯一、干扰项来自具体误解；'
+        '不需要选项可省略 options，answer 写数值/表达式/文字。');
+    buffer.writeln('5. 同一次调用先输出 plan（含 anchor、items，item 含 difficulty、typeForm、misconception），'
+        '再输出 generatedExercises；plan 仅用于内部调试。');
+    buffer.writeln('6. 只返回纯 JSON（不要 markdown），顶层字段为 plan 与 generatedExercises；'
+        '每道题字段：difficulty、question、answer、explanation，可选 options、material、diagramData、generationMode。');
+    buffer.writeln('7. 如内容含 LaTeX，必须写成合法 JSON 转义，例如 \\\\frac、\\\\times、\\\\(x\\\\)。');
+  }
+
   String _buildExerciseGenerationPrompt(
     QuestionRecord question, {
     String referenceKnowledge = '',
+    ExerciseQuestionTypeDecision? decision,
   }) {
     final analysis = question.analysisResult;
     final questionText = question.normalizedQuestionText.trim().isNotEmpty
@@ -3140,6 +3742,10 @@ class AiAnalysisService {
       buffer.writeln('请避开以上已有练习题，不要生成与已有练习题重复或高度相似的题。');
     }
     buffer.writeln();
+    if (decision != null) {
+      _writeTypedGenerationRequirements(buffer, decision);
+      return buffer.toString();
+    }
     buffer.writeln('生成要求：');
     buffer.writeln(
         '1. generatedExercises 最多 3 道，简单、同级、提高各一道；如果无法保证质量，可以少于 3 道。');
@@ -3162,6 +3768,7 @@ class AiAnalysisService {
     required ExerciseGenerationMode mode,
     required String materialContext,
     String referenceKnowledge = '',
+    ExerciseQuestionTypeDecision? decision,
   }) {
     final analysis = question.analysisResult;
     var questionText = question.normalizedQuestionText.trim().isNotEmpty
@@ -3241,6 +3848,22 @@ class AiAnalysisService {
       buffer.writeln('请避开以上已有练习题，不要生成重复或高度相似的题。');
     }
     buffer.writeln();
+    if (decision != null) {
+      buffer.writeln('材料模式：${mode.name}（${mode.label}）');
+      if (mode == ExerciseGenerationMode.materialRequestion) {
+        buffer.writeln('沿用同一材料原文，只更换小问/设问角度，不生成新短文。');
+      } else {
+        buffer.writeln('生成完整的新短文材料，再围绕同一知识点出新的小问，不得照抄原题材料。');
+      }
+      if (mode == ExerciseGenerationMode.materialNewPassage &&
+          question.grade != null &&
+          question.grade! <= 6) {
+        buffer.writeln('新材料短文（不计题目与选项）长度不超过 800 字，超出会被判为无效。');
+      }
+      buffer.writeln();
+      _writeTypedGenerationRequirements(buffer, decision);
+      return buffer.toString();
+    }
     buffer.writeln('生成要求：');
     if (mode == ExerciseGenerationMode.materialRequestion) {
       buffer.writeln(
@@ -3666,6 +4289,12 @@ class AiAnalysisService {
     bool numericSimilarity = true,
     bool limitSameSourceStructure = true,
     int? materialMaxChars,
+    ExerciseQuestionType? questionType,
+    ExerciseGenerationLevel? generationLevel,
+    Map<String, dynamic>? plan,
+    Map<String, dynamic>? verification,
+    List<String>? rejectionDetails,
+    bool allowDefaultFallback = true,
   }) {
     final parsedAnalysis = analysis ?? _analysisFromParsedMap(map);
     if (_shouldSuppressGeneratedExercises(
@@ -3687,7 +4316,9 @@ class AiAnalysisService {
           'AI 返回的 generatedExercises 为空或格式不正确',
         );
       }
-      if (materialAware) return const <GeneratedExercise>[];
+      if (materialAware || !allowDefaultFallback) {
+        return const <GeneratedExercise>[];
+      }
       return _filterDuplicateGeneratedExercises(
         _defaultGeneratedExercises(
           questionId,
@@ -3703,6 +4334,10 @@ class AiAnalysisService {
       sourceQuestionText: sourceQuestionText,
       analysis: parsedAnalysis,
     );
+    final resolvedPlan = plan ??
+        (map['plan'] is Map
+            ? Map<String, dynamic>.from(map['plan'] as Map)
+            : null);
     final now = DateTime.now();
     final parsed = <GeneratedExercise>[];
     final usedQuestionKeys = existingExercises
@@ -3722,7 +4357,7 @@ class AiAnalysisService {
         ? _exerciseNumberNormalizedKey(sourceQuestionText ?? '')
         : '';
     var sameSourceStructureCount = 0;
-    final rejectionReasons = <String>[];
+    final rejectionReasons = rejectionDetails ?? <String>[];
 
     for (var index = 0; index < rawExercises.length; index++) {
       final item = rawExercises[index];
@@ -3803,11 +4438,31 @@ class AiAnalysisService {
         order: index,
         options: options,
         diagramData: diagramParsed,
+        questionType: questionType?.name,
+        generationLevel: generationLevel,
+        plan: resolvedPlan,
+        verification: verification,
       );
 
-      final acceptable = materialAware
-          ? _isMaterialExerciseAcceptable(exercise)
-          : _isGeneratedExerciseAcceptable(exercise, sourceProfile);
+      final bool acceptable;
+      if (materialAware) {
+        acceptable = _isMaterialExerciseAcceptable(exercise);
+        if (!acceptable) rejectionReasons.add('未通过材料题质量校验');
+      } else if (questionType != null) {
+        final violation = _typedExerciseViolation(
+          exercise,
+          sourceProfile,
+          questionType,
+          sourceQuestionText ?? '',
+        );
+        acceptable = violation == null;
+        if (!acceptable) {
+          rejectionReasons.add(violation);
+        }
+      } else {
+        acceptable = _isGeneratedExerciseAcceptable(exercise, sourceProfile);
+        if (!acceptable) rejectionReasons.add('未通过质量校验');
+      }
       if (acceptable) {
         final duplicateKey = _exerciseDuplicateKey(exercise.question);
         final numberKey = _exerciseNumberNormalizedKey(exercise.question);
@@ -3840,9 +4495,11 @@ class AiAnalysisService {
           order: parsed.length,
           options: exercise.options,
           diagramData: exercise.diagramData,
+          questionType: questionType?.name,
+          generationLevel: generationLevel,
+          plan: resolvedPlan,
+          verification: verification,
         ));
-      } else {
-        rejectionReasons.add('未通过质量校验');
       }
     }
 
@@ -3877,6 +4534,7 @@ class AiAnalysisService {
       );
     }
 
+    if (!allowDefaultFallback) return const <GeneratedExercise>[];
     return _filterDuplicateGeneratedExercises(
       _defaultGeneratedExercises(
         questionId,
@@ -4219,6 +4877,89 @@ class AiAnalysisService {
       profileSource: _TopicProfileSource.exercise,
     );
     return _isExerciseProfileCompatible(sourceProfile, exerciseProfile);
+  }
+
+  /// J11：按题型硬约束校验（不强制所有题都是 A-D 选择题）。
+  String? _typedExerciseViolation(
+    GeneratedExercise exercise,
+    _ExerciseTopicProfile sourceProfile,
+    ExerciseQuestionType type,
+    String sourceQuestionText,
+  ) {
+    if (exercise.question.trim().isEmpty ||
+        exercise.answer.trim().isEmpty ||
+        exercise.explanation.trim().isEmpty) {
+      return '题干、答案或解析为空';
+    }
+    if (_hasGeneratedExerciseSelfInvalidation(exercise)) {
+      return '题目含自我否定或无法确定答案的表述';
+    }
+    if (_hasGeneratedExerciseAnswerConflict(exercise)) {
+      return '答案与解析冲突';
+    }
+
+    final options = exercise.options;
+    final hasOptions = options != null && options.isNotEmpty;
+    final answerLooksLikeChoice =
+        RegExp(r'^[A-D]$').hasMatch(exercise.answer.trim().toUpperCase());
+    if (hasOptions || answerLooksLikeChoice) {
+      switch (type) {
+        case ExerciseQuestionType.geometryProof:
+        case ExerciseQuestionType.chineseDictation:
+        case ExerciseQuestionType.englishSpelling:
+        case ExerciseQuestionType.openEnded:
+          return '该题型不得退化为 A-D 选择题';
+        case ExerciseQuestionType.calculation:
+        case ExerciseQuestionType.numericFill:
+        case ExerciseQuestionType.application:
+        case ExerciseQuestionType.readingMaterial:
+        case ExerciseQuestionType.unknown:
+          break;
+      }
+      final choiceViolation = ExerciseHardValidator.choiceAnswerViolation(
+        options: options,
+        answer: exercise.answer,
+      );
+      if (choiceViolation != null) return choiceViolation;
+    }
+
+    final formViolation = ExerciseHardValidator.calculationFormViolation(
+      sourceQuestion: sourceQuestionText,
+      generatedQuestion: exercise.question,
+      type: type,
+    );
+    if (formViolation != null) return formViolation;
+
+    if (type == ExerciseQuestionType.geometryProof &&
+        _requiresExerciseDiagram(sourceProfile) &&
+        exercise.diagramData == null) {
+      return '几何题缺少必要图形';
+    }
+    if (_hasInvalidExteriorAngleDiagram(exercise)) {
+      return '几何图形与已知条件不一致';
+    }
+
+    if (!sourceProfile.hasStrongSignal) return null;
+    final exerciseText =
+        '${exercise.question} ${exercise.explanation} ${options?.join(' ') ?? ''}';
+    if (!_exerciseMatchesTopicAnchor(exerciseText, sourceProfile)) {
+      return '与原题主题锚点不一致';
+    }
+    if (!_exerciseMatchesSourceTarget(exerciseText, sourceProfile)) {
+      return '与原题考查目标不一致';
+    }
+    if (sourceProfile.domain == _ExerciseDomain.planeGeometryArea &&
+        _hasForbiddenPlaneAreaDrift(exerciseText)) {
+      return '与原题几何主题不一致';
+    }
+    final exerciseProfile = _buildExerciseTopicProfile(
+      sourceQuestionText: exerciseText,
+      profileSource: _TopicProfileSource.exercise,
+    );
+    if (!_isExerciseProfileCompatible(sourceProfile, exerciseProfile)) {
+      return '与原题题型/对象不兼容';
+    }
+    return null;
   }
 
   bool _hasInvalidExteriorAngleDiagram(GeneratedExercise exercise) {

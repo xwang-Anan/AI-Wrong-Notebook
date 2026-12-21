@@ -817,9 +817,11 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
       try {
         await ref.read(masteryServiceProvider).recordAttemptForQuestion(
               questionId: currentQuestion.id,
+              exerciseId: exercise.id,
               isCorrect: isCorrect,
               context: 'exercise',
               userAnswer: exercise.userAnswer,
+              generationLevel: exercise.generationLevel,
             );
       } catch (_) {
         // 事件记录失败不影响练习判题结果。

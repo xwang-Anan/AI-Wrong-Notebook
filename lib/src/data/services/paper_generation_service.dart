@@ -4,6 +4,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     hide QuestionRecord;
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_snapshot.dart';
@@ -109,6 +110,10 @@ class PaperVariantFiller {
               : await ai.generateExercisesForQuestion(question);
           for (final exercise in generated) {
             if (need <= 0) break;
+            if (exercise.effectiveGenerationLevel ==
+                ExerciseGenerationLevel.originalRetry) {
+              continue;
+            }
             final prompt = exercise.question.trim();
             final answer = exercise.answer.trim();
             if (prompt.isEmpty || answer.isEmpty) continue;
@@ -129,6 +134,8 @@ class PaperVariantFiller {
               'difficulty': difficulty,
               'knowledgePointId': kpId,
               'source': 'variant',
+              'generationLevel': exercise.effectiveGenerationLevel.name,
+              if (exercise.id.isNotEmpty) 'exerciseId': exercise.id,
               'originalQuestionId': question.id,
               'explanationSource': 'followUp',
               if (isMaterialQuestion) 'materialId': questionMaterialId,
@@ -137,6 +144,8 @@ class PaperVariantFiller {
             };
             added.add(PaperCandidate(
               source: 'variant',
+              exerciseId: exercise.id.isEmpty ? null : exercise.id,
+              generationLevel: exercise.effectiveGenerationLevel,
               knowledgePointId: kpId,
               difficulty: difficulty,
               questionType: questionType,

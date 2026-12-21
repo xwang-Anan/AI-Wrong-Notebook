@@ -110,6 +110,7 @@ final Provider<AiAnalysisService> aiAnalysisServiceProvider =
     Provider<AiAnalysisService>((ref) {
   return AiAnalysisService(
     settingsRepository: ref.read(settingsRepositoryProvider),
+    questionRepository: ref.read(questionRepositoryProvider),
     materialContextLoader: (materialId) =>
         ref.read(materialServiceProvider).contextText(materialId),
   );

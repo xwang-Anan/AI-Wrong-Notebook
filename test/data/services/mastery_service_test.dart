@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 
 void main() {
   late AppDatabase db;
@@ -117,6 +118,40 @@ void main() {
     final link = (await db.select(db.attemptKnowledgePoints).get()).single;
     expect(link.weight, 1.0);
     expect(link.role, 'primary');
+  });
+
+  test('J11：降级题掌握度权重 0.5，原题重练不写入知识点关联', () async {
+    await db.into(db.questionKnowledgePoints).insert(
+          QuestionKnowledgePointsCompanion.insert(
+            questionId: 'q-1',
+            knowledgePointId: 'kp-fraction',
+            role: const Value('primary'),
+            createdAt: fixedNow,
+            updatedAt: fixedNow,
+          ),
+        );
+    await service.recordAttemptForQuestion(
+      questionId: 'q-1',
+      isCorrect: true,
+      context: 'practice',
+      generationLevel: ExerciseGenerationLevel.degraded,
+    );
+    final degradedLinks = await db.select(db.attemptKnowledgePoints).get();
+    expect(degradedLinks, hasLength(1));
+    expect(degradedLinks.single.weight, closeTo(0.5, 1e-9));
+
+    await service.recordAttemptForQuestion(
+      questionId: 'q-1',
+      exerciseId: 'ex-retry',
+      isCorrect: true,
+      context: 'practice',
+      generationLevel: ExerciseGenerationLevel.originalRetry,
+    );
+    final attempts = await db.select(db.attempts).get();
+    expect(attempts, hasLength(2));
+    expect(attempts.any((a) => a.exerciseId == 'ex-retry'), isTrue);
+    final links = await db.select(db.attemptKnowledgePoints).get();
+    expect(links, hasLength(1));
   });
 
   test('pending 结果不计入掌握度统计', () async {

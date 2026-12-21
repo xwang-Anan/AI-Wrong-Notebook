@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 
 PaperCandidate candidate(
@@ -14,6 +15,7 @@ PaperCandidate candidate(
   int paperUseCount = 0,
   int attemptCount = 0,
   DateTime? nextReviewAt,
+  ExerciseGenerationLevel? generationLevel,
 }) {
   return PaperCandidate(
     source: source,
@@ -27,6 +29,7 @@ PaperCandidate candidate(
     paperUseCount: paperUseCount,
     attemptCount: attemptCount,
     nextReviewAt: nextReviewAt,
+    generationLevel: generationLevel,
     prompt: '题干 $id',
     answer: '答案 $id',
     snapshot: {'prompt': '题干 $id'},
@@ -54,6 +57,34 @@ List<PaperCandidate> buildPool() {
 
 void main() {
   final now = DateTime(2026, 2, 20, 10);
+
+  test('J11：降级变式题优先级低于严格题，原题重练不进入组卷', () {
+    final strict = candidate('v1', source: 'variant',
+        generationLevel: ExerciseGenerationLevel.strict);
+    final degraded = candidate('v2', source: 'variant',
+        generationLevel: ExerciseGenerationLevel.degraded);
+    expect(
+      PaperItemSelector.priority(strict, now: now) -
+          PaperItemSelector.priority(degraded, now: now),
+      12,
+    );
+    final selection = PaperItemSelector.select(
+      const PaperBlueprint(
+        title: 'J11',
+        subjectId: 'math',
+        knowledgePointIds: ['kp1'],
+        totalQuestions: 1,
+        totalScore: 5,
+      ),
+      <PaperCandidate>[
+        candidate('retry', source: 'variant',
+            generationLevel: ExerciseGenerationLevel.originalRetry),
+      ],
+      now: now,
+      random: Random(1),
+    );
+    expect(selection.items, isEmpty);
+  });
 
   test('targetCounts 按比例取整并补齐余数', () {
     final counts = PaperItemSelector.targetCounts(
