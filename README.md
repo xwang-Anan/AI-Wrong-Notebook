@@ -72,7 +72,7 @@
 | 图表 | fl_chart |
 | AI 服务 | 兼容 OpenAI 格式 API 的多模态模型 |
 | 图片选择 | image_picker |
-| 图片裁剪 | image_cropper |
+| 图片裁剪 | 自研固定框选（image 包编码） |
 | 数据导入导出 | share_plus + file_picker |
 | 本地通知 | flutter_local_notifications |
 | 安全存储 | flutter_secure_storage |
