@@ -14,6 +14,7 @@ import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_servic
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/notebook_knowledge_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_conversation_message.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
@@ -115,27 +116,6 @@ class QuestionDetailScreen extends ConsumerWidget {
                     ],
                   ],
                 ),
-                // AI 短标签（橙色）
-                if (current.aiTags.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 10),
-                  Text('AI标签',
-                      style: TextStyle(
-                          fontSize: AppFontSizes.caption,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: current.aiTags
-                        .map((tag) => _TagChip(
-                              label: tag,
-                              bgColor: const Color(0xFFFFF7ED),
-                              textColor: const Color(0xFFD97706),
-                            ))
-                        .toList(),
-                  ),
-                ],
                 // 自定义标签（蓝色）
                 if (current.customTags.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 8),
@@ -280,6 +260,9 @@ class QuestionDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: 10),
+          // L1：所属知识点区块不依赖解析结果，无解析时也必须显示待整理原因。
+          _QuestionKnowledgeSection(question: current),
           if (result != null) ...<Widget>[
             const SizedBox(height: 16),
             // 原题（包含图片和文本）
@@ -419,7 +402,6 @@ class QuestionDetailScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
             // Answer
             _InfoCard(
               icon: result.visualAssumptionStatus ==
@@ -508,7 +490,7 @@ class QuestionDetailScreen extends ConsumerWidget {
             // Knowledge points
             if (result.knowledgePoints.isNotEmpty) ...<Widget>[
               const SizedBox(height: 16),
-              Text('知识点',
+              Text('解析说明',
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
@@ -599,6 +581,52 @@ class QuestionDetailScreen extends ConsumerWidget {
                       ],
                     ),
                   )),
+            ],
+            // L2：aiTags 退到详情页底部「题型/方法」一行
+            if (current.aiTags.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '题型/方法',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        for (final tag in current.aiTags)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Text(
+                              tag,
+                              style: TextStyle(
+                                fontSize: AppFontSizes.caption,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
             const SizedBox(height: 24),
             _AskAiCard(current: current),
@@ -1423,6 +1451,102 @@ class _KnowledgePointEditorSheetState
     });
   }
 
+  Future<void> _createPoint() async {
+    final subjectId = _subjectId();
+    if (subjectId == null) {
+      setState(() => _error = '该题尚未设置科目，无法新建知识点。');
+      return;
+    }
+    final nameController = TextEditingController();
+    final domainController = TextEditingController(text: '综合');
+    final created = await showDialog<({String name, String domain})>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('新建知识点'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              key: const Key('knowledge-point-create-name'),
+              controller: nameController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: '知识点名称',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('knowledge-point-create-domain'),
+              controller: domainController,
+              decoration: const InputDecoration(
+                labelText: '领域（用于左栏分组）',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: const Key('knowledge-point-create-confirm'),
+            onPressed: () {
+              final name = nameController.text.trim();
+              if (name.isEmpty) return;
+              final domain = domainController.text.trim();
+              Navigator.pop(
+                ctx,
+                (name: name, domain: domain.isEmpty ? '综合' : domain),
+              );
+            },
+            child: const Text('创建并勾选'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    domainController.dispose();
+    if (created == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final result = await ref
+          .read(knowledgePointGovernanceServiceProvider)
+          .findOrCreate(
+            subjectId: subjectId,
+            name: created.name,
+            grade: widget.question.grade ?? 0,
+            semester: widget.question.semester ?? '',
+            domain: created.domain,
+            source: 'custom',
+            type: 'conceptual',
+          );
+      if (!mounted) return;
+      setState(() {
+        if (!_points.any((p) => p.id == result.point.id)) {
+          _points = <KnowledgePointRow>[..._points, result.point];
+        }
+        if (!_selected.contains(result.point.id)) {
+          _selected.add(result.point.id);
+        }
+        _mistakeRelated[result.point.id] = true;
+        _saving = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = '新建知识点失败：$e';
+        });
+      }
+    }
+  }
+
   String _pointName(String id) {
     for (final point in _points) {
       if (point.id == id) return point.name;
@@ -1499,6 +1623,16 @@ class _KnowledgePointEditorSheetState
                 ],
               ),
               const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('knowledge-point-create-button'),
+                  onPressed: _saving || _loading ? null : _createPoint,
+                  icon: const Icon(CupertinoIcons.add, size: 16),
+                  label: const Text('新建知识点'),
+                ),
+              ),
+              const SizedBox(height: 4),
               TextField(
                 controller: _searchController,
                 decoration: const InputDecoration(
@@ -1595,6 +1729,253 @@ class _KnowledgePointEditorSheetState
   }
 
   bool _errorSafe(String? error) => error != null && error.contains('失败');
+}
+
+/// L1/L3/L6：详情页「所属知识点」区块。
+class _QuestionKnowledgeSection extends ConsumerWidget {
+  const _QuestionKnowledgeSection({required this.question});
+
+  final QuestionRecord question;
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _KnowledgePointEditorSheet(question: question),
+    );
+    if (saved == true && context.mounted) {
+      invalidateQuestionList(ref);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('知识点已更新并锁定，后续 AI 分析不会覆盖')),
+      );
+    }
+  }
+
+  void _drill(BuildContext context, WidgetRef ref, QuestionKnowledgePointView point) {
+    if (point.isFallback) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('兜底知识点请先改选具体知识点')),
+      );
+      return;
+    }
+    ref.read(searchQueryProvider.notifier).state = '';
+    ref.read(selectedMasteryFilterProvider.notifier).state = null;
+    ref.read(selectedCreatedTodayFilterProvider.notifier).state = false;
+    ref.read(selectedTagsFilterProvider.notifier).state = const <String>[];
+    ref.read(selectedKnowledgePointFilterProvider.notifier).state = null;
+    ref.read(selectedSubjectFilterProvider.notifier).state = question.subject;
+    ref.read(selectedNotebookPointProvider.notifier).state = point.id;
+    context.go('/notebook');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final async = ref.watch(questionKnowledgeAttributionProvider(question.id));
+    return Container(
+      key: const Key('question-knowledge-section'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '所属知识点',
+                  style: TextStyle(
+                    fontSize: AppFontSizes.secondary,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              TextButton(
+                key: const Key('question-knowledge-edit-button'),
+                onPressed: () => _edit(context, ref),
+                child: const Text('改'),
+              ),
+            ],
+          ),
+          async.when(
+            loading: () => Text(
+              '读取知识点…',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            error: (e, _) => Text(
+              '知识点读取失败：$e',
+              style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: colorScheme.error,
+              ),
+            ),
+            data: (attr) {
+              if (attr.state == QuestionKnowledgeState.unlinked ||
+                  attr.points.isEmpty) {
+                return Container(
+                  key: const Key('question-knowledge-unlinked'),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: colorScheme.outlineVariant),
+                  ),
+                  child: Text(
+                    '待整理：${attr.reason ?? '尚未关联知识点'}',
+                    style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (final point in attr.points) ...<Widget>[
+                    _buildPointRow(context, ref, attr, point),
+                    const SizedBox(height: 4),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPointRow(
+    BuildContext context,
+    WidgetRef ref,
+    QuestionKnowledgeAttribution attr,
+    QuestionKnowledgePointView point,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final mastery = !point.isFallback && point.hasEvidence
+        ? '${point.band.label} · 掌握度 ${(point.masteryScore! * 100).round()}% · 证据 ${point.evidenceCount} 次'
+        : point.isFallback
+            ? '兜底 · 待补分类'
+            : '暂无作答证据';
+    return Container(
+      key: ValueKey<String>('question-knowledge-point-${point.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          GestureDetector(
+            onTap: () => _drill(context, ref, point),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    point.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: colorScheme.outline),
+                  ),
+                  child: Text(
+                    '来源：${point.sourceLabel}',
+                    style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            mastery,
+            style: TextStyle(
+              fontSize: AppFontSizes.caption,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (attr.state == QuestionKnowledgeState.fallback &&
+              attr.points.first.id == point.id)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                attr.reason ?? '当前仅关联兜底知识点，请改选具体知识点',
+                style: TextStyle(
+                  fontSize: AppFontSizes.caption,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: ValueKey<String>('question-knowledge-meta-${point.id}'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 4),
+              dense: true,
+              title: Text(
+                '知识点元数据',
+                style: TextStyle(
+                  fontSize: AppFontSizes.caption,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              children: <Widget>[
+                _metaRow('年级', '${point.grade}年级'),
+                _metaRow(
+                  '章节',
+                  '${point.semester} ${point.domain}'.trim(),
+                ),
+                _metaRow('说明', point.description),
+                _metaRow(
+                  '掌握标准',
+                  point.masteryCriteria.join('；'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _metaRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(width: 64, child: Text('$label：')),
+          Expanded(child: Text(value.isEmpty ? '暂无' : value)),
+        ],
+      ),
+    );
+  }
 }
 
 class _AskAiCard extends ConsumerStatefulWidget {

@@ -602,6 +602,23 @@ final Provider<NotebookKnowledgeService> notebookKnowledgeServiceProvider =
   return NotebookKnowledgeService(ref.watch(appDatabaseProvider));
 });
 
+/// L1：题目详情页「所属知识点」三态（已关联/仅兜底/未关联）。
+final AutoDisposeFutureProviderFamily<QuestionKnowledgeAttribution, String>
+    questionKnowledgeAttributionProvider =
+    FutureProvider.autoDispose.family<QuestionKnowledgeAttribution, String>(
+  (ref, questionId) async {
+    ref.watch(_listVersionProvider);
+    final question =
+        await ref.read(questionRepositoryProvider).getById(questionId);
+    if (question == null) {
+      throw StateError('错题不存在：$questionId');
+    }
+    return ref
+        .read(notebookKnowledgeServiceProvider)
+        .loadQuestionAttribution(question: question);
+  },
+);
+
 final FutureProvider<List<QuestionRecord>> notebookVisibleQuestionsProvider =
     FutureProvider<List<QuestionRecord>>((ref) async {
   final filtered = await ref.watch(filteredQuestionListProvider.future);

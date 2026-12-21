@@ -185,7 +185,12 @@ void main() {
 
     expect(find.text('第一题：已知 x+1=3，求 x'), findsOneWidget);
     expect(find.text('来自同一拍照批次 · 第 1 题'), findsOneWidget);
-    expect(find.text('一次方程'), findsOneWidget);
+    // L2：纯内存仓库没有知识点库数据，卡片显示“待整理”，不直接展示旧解析文本。
+    expect(
+      find.byKey(const ValueKey<String>('question-card-pending-q-batch-1')),
+      findsOneWidget,
+    );
+    expect(find.text('移项法则'), findsNothing);
     expect(find.text('课堂'), findsOneWidget);
   });
 
@@ -239,8 +244,16 @@ void main() {
 
     expect(find.text('错题详情'), findsOneWidget);
     expect(find.text('拍照批次 · 第 1 题'), findsOneWidget);
-    expect(find.text('一次方程'), findsOneWidget);
     expect(container.read(currentQuestionProvider)?.id, 'q-batch-1');
+
+    // L2：aiTags 退到详情页底部“题型/方法”展示。
+    await tester.scrollUntilVisible(
+      find.text('一次方程'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('一次方程'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('继续练习'),

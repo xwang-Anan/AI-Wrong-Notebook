@@ -12,7 +12,7 @@ import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
 /// - 只列“已有错题涉及”的知识点；未关联/兜底点题目进“待整理/通用兜底”；
 /// - 默认筛选未掌握，可切换已掌握/全部、按最该复习或按章节排序；
 /// - 竖屏时放在 Drawer 中，横屏平板时固定在左侧。
-class NotebookKnowledgePane extends ConsumerWidget {
+class NotebookKnowledgePane extends ConsumerStatefulWidget {
   const NotebookKnowledgePane({
     super.key,
     this.inDrawer = false,
@@ -23,7 +23,16 @@ class NotebookKnowledgePane extends ConsumerWidget {
   final VoidCallback? onPointSelected;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotebookKnowledgePane> createState() =>
+      _NotebookKnowledgePaneState();
+}
+
+class _NotebookKnowledgePaneState
+    extends ConsumerState<NotebookKnowledgePane> {
+  final Set<String> _expandedGroups = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final indexAsync = ref.watch(notebookIndexProvider);
     final filter = ref.watch(notebookPointFilterProvider);
@@ -98,11 +107,12 @@ class NotebookKnowledgePane extends ConsumerWidget {
               // 学科标签只展示实际存在错题的学科。
               final tabSubjects = index.subjects;
               final effectiveSubject = selectedSubject;
-              final points = index.sortedFor(
+              final domainGroups = index.domainGroupsFor(
                 filter,
                 subject: effectiveSubject,
                 sort: sort,
               );
+              final allGroupsEmpty = domainGroups.isEmpty;
               return Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,7 +258,7 @@ class NotebookKnowledgePane extends ConsumerWidget {
                     ),
                     const Divider(height: 1),
                     Expanded(
-                      child: points.isEmpty
+                      child: allGroupsEmpty
                           ? Center(
                               child: Padding(
                                 padding: const EdgeInsets.all(20),
@@ -284,68 +294,140 @@ class NotebookKnowledgePane extends ConsumerWidget {
                             )
                           : ListView.builder(
                               padding: const EdgeInsets.symmetric(vertical: 4),
-                              itemCount: points.length,
+                              itemCount: domainGroups.length,
                               itemBuilder: (context, index0) {
-                                final point = points[index0];
-                                return _PointTile(
-                                  point: point,
-                                  selected: selectedPointId == point.id,
-                                  onTap: () {
-                                    final notifier = ref.read(
-                                      selectedNotebookPointProvider.notifier,
+                                final group = domainGroups[index0];
+                                final subjectName =
+                                    group.points.first.subject.name;
+                                final groupKey = '$subjectName|${group.domain}';
+                                final selectedInGroup = selectedPointId != null &&
+                                    group.points.any(
+                                      (p) => p.id == selectedPointId,
                                     );
-                                    notifier.state =
-                                        selectedPointId == point.id
-                                            ? null
-                                            : point.id;
-                                    if (selectedPointId != point.id) {
-                                      ref
-                                          .read(
-                                            selectedSubjectFilterProvider
-                                                .notifier,
-                                          )
-                                          .state = point.subject;
-                                      ref
-                                          .read(
-                                            selectedKnowledgePointFilterProvider
-                                                .notifier,
-                                          )
-                                          .state = null;
-                                    }
-                                    onPointSelected?.call();
-                                  },
-                                  onPrerequisiteTap: (prereq) {
-                                    final target = index.point(prereq.id);
-                                    if (target != null) {
-                                      ref
-                                          .read(
-                                            selectedNotebookPointProvider
-                                                .notifier,
-                                          )
-                                          .state = target.id;
-                                      ref
-                                          .read(
-                                            selectedSubjectFilterProvider
-                                                .notifier,
-                                          )
-                                          .state = target.subject;
-                                      ref
-                                          .read(
-                                            selectedKnowledgePointFilterProvider
-                                                .notifier,
-                                          )
-                                          .state = null;
-                                      onPointSelected?.call();
+                                final expanded = group.isPendingGroup ||
+                                    selectedInGroup ||
+                                    _expandedGroups.contains(groupKey);
+                                void toggle() {
+                                  setState(() {
+                                    if (_expandedGroups.contains(groupKey)) {
+                                      _expandedGroups.remove(groupKey);
                                     } else {
-                                      _openReference(
-                                        context,
-                                        ref,
-                                        null,
-                                        null,
-                                        subjectIdOverride: prereq.subjectId,
-                                      );
+                                      _expandedGroups.add(groupKey);
                                     }
-                                  },
+                                  });
+                                }
+
+                                void selectPending() {
+                                  final notifier = ref.read(
+                                    selectedNotebookPointProvider.notifier,
+                                  );
+                                  notifier.state =
+                                      selectedPointId ==
+                                          NotebookKnowledgeIndex.pendingId
+                                      ? null
+                                      : NotebookKnowledgeIndex.pendingId;
+                                  if (selectedPointId !=
+                                      NotebookKnowledgeIndex.pendingId) {
+                                    ref
+                                        .read(
+                                          selectedSubjectFilterProvider
+                                              .notifier,
+                                        )
+                                        .state = group.points.first.subject;
+                                    ref
+                                        .read(
+                                          selectedKnowledgePointFilterProvider
+                                              .notifier,
+                                        )
+                                        .state = null;
+                                  }
+                                  widget.onPointSelected?.call();
+                                }
+
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    _DomainGroupHeader(
+                                      key: ValueKey<String>(
+                                        group.isPendingGroup
+                                            ? 'notebook-point-pending'
+                                            : 'notebook-domain-$subjectName-${group.domain}',
+                                      ),
+                                      group: group,
+                                      expanded: expanded,
+                                      selected: group.isPendingGroup &&
+                                          selectedPointId ==
+                                              NotebookKnowledgeIndex.pendingId,
+                                      onTap: group.isPendingGroup
+                                          ? selectPending
+                                          : toggle,
+                                    ),
+                                    if (!group.isPendingGroup && expanded)
+                                      for (final point in group.points)
+                                        _PointTile(
+                                          point: point,
+                                          selected: selectedPointId == point.id,
+                                          onTap: () {
+                                            final notifier = ref.read(
+                                              selectedNotebookPointProvider
+                                                  .notifier,
+                                            );
+                                            notifier.state =
+                                                selectedPointId == point.id
+                                                ? null
+                                                : point.id;
+                                            if (selectedPointId != point.id) {
+                                              ref
+                                                  .read(
+                                                    selectedSubjectFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = point.subject;
+                                              ref
+                                                  .read(
+                                                    selectedKnowledgePointFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = null;
+                                            }
+                                            widget.onPointSelected?.call();
+                                          },
+                                          onPrerequisiteTap: (prereq) {
+                                            final target = index.point(prereq.id);
+                                            if (target != null) {
+                                              ref
+                                                  .read(
+                                                    selectedNotebookPointProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = target.id;
+                                              ref
+                                                  .read(
+                                                    selectedSubjectFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = target.subject;
+                                              ref
+                                                  .read(
+                                                    selectedKnowledgePointFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = null;
+                                              widget.onPointSelected?.call();
+                                            } else {
+                                              _openReference(
+                                                context,
+                                                ref,
+                                                null,
+                                                null,
+                                                subjectIdOverride:
+                                                    prereq.subjectId,
+                                              );
+                                            }
+                                          },
+                                        ),
+                                  ],
                                 );
                               },
                             ),
@@ -566,6 +648,95 @@ class _SortChip extends StatelessWidget {
   }
 }
 
+/// L4/L5：领域组头（组名 + 总题数 + 未掌握数），默认折叠。
+class _DomainGroupHeader extends StatelessWidget {
+  const _DomainGroupHeader({
+    super.key,
+    required this.group,
+    required this.expanded,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NotebookDomainGroup group;
+  final bool expanded;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final pending = group.isPendingGroup;
+    final summary = pending
+        ? '共 ${group.totalQuestionCount} 题 · 待补分类'
+        : group.allMastered
+            ? '共 ${group.totalQuestionCount} 题 · 全部掌握'
+            : '共 ${group.totalQuestionCount} 题 · 未掌握 ${group.unmasteredCount}';
+    return Material(
+      color: selected
+          ? colorScheme.primary.withValues(alpha: 0.10)
+          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                pending
+                    ? Icons.folder_outlined
+                    : expanded
+                        ? Icons.expand_more
+                        : Icons.chevron_right,
+                size: 20,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      pending ? '待整理/通用兜底' : group.domain,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppFontSizes.secondary,
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      summary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppFontSizes.caption,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PointTile extends StatelessWidget {
   const _PointTile({
     required this.point,
@@ -590,10 +761,6 @@ class _PointTile extends StatelessWidget {
         : !point.hasEvidence
             ? '暂无作答证据'
             : '${point.band.label} · 掌握度 ${(point.masteryScore! * 100).round()}% · 证据 ${point.evidenceCount} 次';
-    final date = point.lastWrongAt;
-    final dateText = date == null
-        ? ''
-        : '最近错题 ${date.month}月${date.day}日';
     return Material(
       color: selected
           ? colorScheme.primary.withValues(alpha: 0.10)
@@ -637,8 +804,9 @@ class _PointTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (point.pinned)
+                  if (point.recurred)
                     Container(
+                      key: ValueKey<String>('notebook-point-recurred-${point.id}'),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 2,
@@ -648,7 +816,7 @@ class _PointTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        point.demotedFromMastered ? '掌握回落' : '最近答错',
+                        '复发',
                         style: TextStyle(
                           fontSize: AppFontSizes.caption,
                           color: colorScheme.onSurface,
@@ -671,26 +839,6 @@ class _PointTile extends StatelessWidget {
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
-              if (dateText.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 2),
-                Text(
-                  dateText,
-                  style: TextStyle(
-                    fontSize: AppFontSizes.caption,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              if (point.cause.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 2),
-                Text(
-                  point.cause,
-                  style: TextStyle(
-                    fontSize: AppFontSizes.caption,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
               if (point.unmasteredPrerequisites.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 4),
                 Wrap(

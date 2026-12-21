@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     hide QuestionRecord;
@@ -78,6 +80,8 @@ class NotebookPointSummary {
       band == MasteryBand.mastered;
   bool get hasEvidence => evidenceCount > 0;
   bool get pinned => lastAttemptWrong || demotedFromMastered;
+  /// L5：同主题再次答错（或掌握回落）时左栏自动浮回并标“复发”。
+  bool get recurred => pinned;
 
   bool matches(NotebookPointFilter filter) {
     switch (filter) {
@@ -103,6 +107,86 @@ class NotebookSubjectGroup {
   final NotebookPointSummary pending;
 }
 
+/// L1：题目详情页「所属知识点」三态。
+enum QuestionKnowledgeState { linked, fallback, unlinked }
+
+/// L1：详情页知识点行（名称 + 来源 + 掌握状态）。
+class QuestionKnowledgePointView {
+  const QuestionKnowledgePointView({
+    required this.id,
+    required this.name,
+    required this.source,
+    required this.sourceLabel,
+    required this.isFallback,
+    required this.band,
+    required this.masteryScore,
+    required this.evidenceCount,
+    required this.grade,
+    required this.semester,
+    required this.domain,
+    required this.description,
+    required this.masteryCriteria,
+  });
+
+  final String id;
+  final String name;
+  final String source;
+  final String sourceLabel;
+  final bool isFallback;
+  final MasteryBand band;
+  final double? masteryScore;
+  final int evidenceCount;
+  final int grade;
+  final String semester;
+  final String domain;
+  final String description;
+  final List<String> masteryCriteria;
+
+  bool get hasEvidence => evidenceCount > 0;
+  bool get mastered =>
+      !isFallback && hasEvidence && band == MasteryBand.mastered;
+}
+
+class QuestionKnowledgeAttribution {
+  const QuestionKnowledgeAttribution({
+    required this.questionId,
+    required this.state,
+    required this.points,
+    this.reason,
+  });
+
+  final String questionId;
+  final QuestionKnowledgeState state;
+  final List<QuestionKnowledgePointView> points;
+  final String? reason;
+
+  bool get hasLinkedPoints =>
+      state == QuestionKnowledgeState.linked && points.isNotEmpty;
+}
+
+/// L4/L5：左栏领域组（领域组 → 知识点两级）。
+class NotebookDomainGroup {
+  const NotebookDomainGroup({
+    required this.domain,
+    required this.points,
+    required this.totalQuestionCount,
+    required this.unmasteredCount,
+    required this.allMastered,
+    required this.isPendingGroup,
+    required this.latestWrongAt,
+  });
+
+  static const String pendingDomain = '待整理/兜底';
+
+  final String domain;
+  final List<NotebookPointSummary> points;
+  final int totalQuestionCount;
+  final int unmasteredCount;
+  final bool allMastered;
+  final bool isPendingGroup;
+  final DateTime? latestWrongAt;
+}
+
 /// H1/H6：错题本知识点索引，左栏与右栏过滤共用同一份题目 ID 映射。
 class NotebookKnowledgeIndex {
   const NotebookKnowledgeIndex({
@@ -124,6 +208,19 @@ class NotebookKnowledgeIndex {
   bool get isEmpty => groups.isEmpty;
 
   NotebookPointSummary? point(String id) => pointsById[id];
+
+  /// L2：题目卡片上展示的关联知识点（按主/次链接顺序稳定输出）。
+  List<NotebookPointSummary> pointsForQuestion(String questionId) {
+    final out = <NotebookPointSummary>[];
+    for (final point in pointsById.values) {
+      if (point.questionIds.contains(questionId)) out.add(point);
+    }
+    out.sort((a, b) {
+      final cmp = a.name.compareTo(b.name);
+      return cmp != 0 ? cmp : a.id.compareTo(b.id);
+    });
+    return out;
+  }
 
   List<NotebookPointSummary> pointsFor(
     NotebookPointFilter filter, {
@@ -164,6 +261,88 @@ class NotebookKnowledgeIndex {
     final points = pointsFor(filter, subject: subject);
     points.sort((a, b) => NotebookKnowledgeService.comparePoints(a, b, sort));
     return points;
+  }
+
+  /// L4/L5：按领域归并为两级左栏；默认只返回当前筛选下有内容的领域组。
+  List<NotebookDomainGroup> domainGroupsFor(
+    NotebookPointFilter filter, {
+    Subject? subject,
+    NotebookPointSort sort = NotebookPointSort.priority,
+  }) {
+    final groups = <NotebookDomainGroup>[];
+    for (final subjectGroup in this.groups) {
+      if (subject != null && subjectGroup.subject != subject) continue;
+      final byDomain = <String, List<NotebookPointSummary>>{};
+      for (final point in subjectGroup.points) {
+        final domain =
+            point.domain.trim().isEmpty ? '综合' : point.domain.trim();
+        byDomain.putIfAbsent(domain, () => <NotebookPointSummary>[]).add(point);
+      }
+      for (final entry in byDomain.entries) {
+        final allPoints = entry.value;
+        final filtered = allPoints
+            .where((p) => p.matches(filter))
+            .toList()
+          ..sort((a, b) =>
+              NotebookKnowledgeService.comparePoints(a, b, sort));
+        if (filtered.isEmpty) continue;
+        final questionIds = <String>{};
+        DateTime? latestWrongAt;
+        for (final point in allPoints) {
+          questionIds.addAll(point.questionIds);
+          final at = point.lastWrongAt;
+          if (at != null &&
+              (latestWrongAt == null || at.isAfter(latestWrongAt))) {
+            latestWrongAt = at;
+          }
+        }
+        final unmastered =
+            allPoints.where((p) => !p.mastered).length;
+        groups.add(
+          NotebookDomainGroup(
+            domain: entry.key,
+            points: filtered,
+            totalQuestionCount: questionIds.length,
+            unmasteredCount: unmastered,
+            allMastered: unmastered == 0,
+            isPendingGroup: false,
+            latestWrongAt: latestWrongAt,
+          ),
+        );
+      }
+      final pending = subjectGroup.pending;
+      if (pending.questionCount > 0 && pending.matches(filter)) {
+        groups.add(
+          NotebookDomainGroup(
+            domain: NotebookDomainGroup.pendingDomain,
+            points: <NotebookPointSummary>[pending],
+            totalQuestionCount: pending.questionCount,
+            unmasteredCount: 1,
+            allMastered: false,
+            isPendingGroup: true,
+            latestWrongAt: pending.lastWrongAt,
+          ),
+        );
+      }
+    }
+    groups.sort((a, b) {
+      if (a.isPendingGroup != b.isPendingGroup) {
+        return a.isPendingGroup ? 1 : -1;
+      }
+      if (a.allMastered != b.allMastered) return a.allMastered ? 1 : -1;
+      if (sort == NotebookPointSort.chapter) {
+        final cmp = a.domain.compareTo(b.domain);
+        if (cmp != 0) return cmp;
+      } else {
+        final aAt = a.latestWrongAt?.millisecondsSinceEpoch ?? 0;
+        final bAt = b.latestWrongAt?.millisecondsSinceEpoch ?? 0;
+        if (aAt != bAt) return bAt.compareTo(aAt);
+        final cmp = a.domain.compareTo(b.domain);
+        if (cmp != 0) return cmp;
+      }
+      return a.domain.compareTo(b.domain);
+    });
+    return groups;
   }
 }
 
@@ -430,6 +609,142 @@ class NotebookKnowledgeService {
     );
   }
 
+  /// L1：读取单题当前关联知识点，区分已关联 / 仅兜底 / 未关联三态。
+  Future<QuestionKnowledgeAttribution> loadQuestionAttribution({
+    required QuestionRecord question,
+    DateTime? now,
+  }) async {
+    final reference = now ?? DateTime.now();
+    final explicit = (question.subjectId ?? '').trim();
+    final subjectId = explicit.isNotEmpty
+        ? explicit
+        : taxonomySubjectIdFor(question.subject, grade: question.grade);
+    if (subjectId == null) {
+      return QuestionKnowledgeAttribution(
+        questionId: question.id,
+        state: QuestionKnowledgeState.unlinked,
+        points: const <QuestionKnowledgePointView>[],
+        reason: '该题尚未设置科目，无法读取所属知识点',
+      );
+    }
+    final pointRows = await (db.select(db.knowledgePoints)
+          ..where((t) => t.subjectId.equals(subjectId) & t.isActive.equals(true)))
+        .get();
+    final pointById = <String, KnowledgePointRow>{
+      for (final row in pointRows) row.id: row,
+    };
+    final hiddenIds = <String>{
+      for (final row in await (db.select(db.knowledgePointOverrides)
+            ..where((t) => t.hidden.equals(true)))
+          .get())
+        row.knowledgePointId,
+    };
+    final linkRows = await (db.select(db.questionKnowledgePoints)
+          ..where((t) => t.questionId.equals(question.id)))
+        .get();
+    final linkedIds = <String>[];
+    for (final link in linkRows) {
+      if (hiddenIds.contains(link.knowledgePointId)) continue;
+      if (!pointById.containsKey(link.knowledgePointId)) continue;
+      if (!linkedIds.contains(link.knowledgePointId)) {
+        linkedIds.add(link.knowledgePointId);
+      }
+    }
+    final regularIds = <String>[];
+    final fallbackIds = <String>[];
+    for (final id in linkedIds) {
+      final row = pointById[id]!;
+      if (row.source == 'fallback' || row.type == 'fallback') {
+        fallbackIds.add(id);
+      } else {
+        regularIds.add(id);
+      }
+    }
+    if (regularIds.isEmpty && fallbackIds.isEmpty) {
+      final reason = linkRows.isEmpty
+          ? (question.aiKnowledgePoints.isEmpty
+              ? '尚未关联知识点，请从题库选择或新建'
+              : '解析里只有知识点文本，尚未写入关联表，请确认归属')
+          : '原关联知识点已隐藏、合并或失效，请重新选择';
+      return QuestionKnowledgeAttribution(
+        questionId: question.id,
+        state: QuestionKnowledgeState.unlinked,
+        points: const <QuestionKnowledgePointView>[],
+        reason: reason,
+      );
+    }
+    final selectedIds = regularIds.isNotEmpty ? regularIds : fallbackIds;
+    final mastery = await _computeMastery(
+      selectedIds.toSet(),
+      reference: reference,
+    );
+    final views = <QuestionKnowledgePointView>[];
+    for (final id in selectedIds) {
+      final row = pointById[id]!;
+      final snapshot = mastery[id] ??
+          const MasterySnapshot(
+            score: 0,
+            evidenceCount: 0,
+            cause: '暂无作答证据',
+            band: MasteryBand.weak,
+          );
+      final isFallback = row.source == 'fallback' || row.type == 'fallback';
+      final source = row.source;
+      final sourceLabel = switch (source) {
+        'seed' => '种子',
+        'fallback' => '兜底',
+        'custom' => '自建',
+        'ai_created' => '自建',
+        _ => '自建',
+      };
+      views.add(
+        QuestionKnowledgePointView(
+          id: row.id,
+          name: row.name,
+          source: source,
+          sourceLabel: sourceLabel,
+          isFallback: isFallback,
+          band: snapshot.band,
+          masteryScore: snapshot.hasEvidence ? snapshot.score : null,
+          evidenceCount: snapshot.evidenceCount,
+          grade: row.grade,
+          semester: row.semester,
+          domain: row.domain,
+          description: row.description,
+          masteryCriteria: _decodeStringList(row.masteryCriteriaJson),
+        ),
+      );
+    }
+    if (regularIds.isEmpty) {
+      return QuestionKnowledgeAttribution(
+        questionId: question.id,
+        state: QuestionKnowledgeState.fallback,
+        points: views,
+        reason: '当前仅关联兜底知识点，请改选具体知识点',
+      );
+    }
+    return QuestionKnowledgeAttribution(
+      questionId: question.id,
+      state: QuestionKnowledgeState.linked,
+      points: views,
+    );
+  }
+
+  static List<String> _decodeStringList(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false);
+      }
+    } catch (_) {
+      // 旧数据或手工数据可能不是合法 JSON，按空列表处理。
+    }
+    return const <String>[];
+  }
+
   NotebookKnowledgeIndex _buildIndex({
     required List<QuestionRecord> active,
     required Iterable<NotebookPointSummary> points,
@@ -606,9 +921,13 @@ class NotebookKnowledgeService {
       return a.name.compareTo(b.name);
     }
     if (a.isPending != b.isPending) return a.isPending ? 1 : -1;
+    // L5：组内未掌握优先，其次最近出错。
+    if (a.mastered != b.mastered) return a.mastered ? 1 : -1;
     if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
     if (a.due != b.due) return a.due ? -1 : 1;
-    if (a.mastered != b.mastered) return a.mastered ? 1 : -1;
+    final recentA = a.lastWrongAt?.millisecondsSinceEpoch ?? 0;
+    final recentB = b.lastWrongAt?.millisecondsSinceEpoch ?? 0;
+    if (recentA != recentB) return recentB.compareTo(recentA);
     // H6：无作答记录不按 0.5 打平，也不伪装成已有掌握度。
     if (a.hasEvidence != b.hasEvidence) return a.hasEvidence ? -1 : 1;
     final scoreA = a.masteryScore ?? 0;
@@ -617,9 +936,6 @@ class NotebookKnowledgeService {
     if (a.questionCount != b.questionCount) {
       return b.questionCount.compareTo(a.questionCount);
     }
-    final lastA = a.lastWrongAt?.millisecondsSinceEpoch ?? 0;
-    final lastB = b.lastWrongAt?.millisecondsSinceEpoch ?? 0;
-    if (lastA != lastB) return lastB.compareTo(lastA);
     return a.name.compareTo(b.name);
   }
 }

@@ -125,7 +125,7 @@ void main() {
       final analysis = current?.analysisResult;
       return analysis != null &&
           analysis.autoReviewAttempted &&
-          (analysis.consistencyNote ?? '').contains('复核失败');
+          analysis.consistencyNote.contains('复核失败');
     });
     final current = await repo.getById(record.id);
     expect(current!.analysisResult!.finalAnswer, '5');

@@ -643,6 +643,9 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
                       return RepaintBoundary(
                         child: _QuestionCard(
                           question: q,
+                          knowledgePoints:
+                              knowledgeIndex?.pointsForQuestion(q.id) ??
+                              const <NotebookPointSummary>[],
                           selectionMode: _selectionMode,
                           selected: _selectedIds.contains(q.id),
                           onLongPress: () => _enterSelection(q.id),
@@ -656,14 +659,29 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
                             context.go('/notebook/question/${q.id}');
                           },
                           onDelete: () => _confirmDelete(context, ref, q),
-                          onKnowledgePointTap: (kp) {
+                          onKnowledgePointTap: (pointId) {
+                            ref.read(searchQueryProvider.notifier).state = '';
                             ref
-                                .read(selectedKnowledgePointFilterProvider
-                                    .notifier)
-                                .state = kp;
+                                .read(selectedMasteryFilterProvider.notifier)
+                                .state = null;
+                            ref
+                                .read(
+                                  selectedCreatedTodayFilterProvider.notifier,
+                                )
+                                .state = false;
+                            ref.read(selectedTagsFilterProvider.notifier).state =
+                                const <String>[];
+                            ref
+                                .read(
+                                  selectedKnowledgePointFilterProvider.notifier,
+                                )
+                                .state = null;
+                            ref
+                                .read(selectedSubjectFilterProvider.notifier)
+                                .state = q.subject;
                             ref
                                 .read(selectedNotebookPointProvider.notifier)
-                                .state = null;
+                                .state = pointId;
                           },
                         ),
                       );
@@ -744,6 +762,7 @@ class _Chip extends StatelessWidget {
 class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
     required this.question,
+    required this.knowledgePoints,
     required this.onTap,
     required this.onDelete,
     required this.onKnowledgePointTap,
@@ -753,9 +772,10 @@ class _QuestionCard extends StatelessWidget {
   });
 
   final dynamic question;
+  final List<NotebookPointSummary> knowledgePoints;
   final VoidCallback onTap;
   final VoidCallback onDelete;
-  final void Function(String knowledgePoint) onKnowledgePointTap;
+  final void Function(String pointId) onKnowledgePointTap;
   final bool selectionMode;
   final bool selected;
   final VoidCallback? onLongPress;
@@ -766,10 +786,6 @@ class _QuestionCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final eink = isEinkMode(context);
     final masteryColor = _masteryColor(context, question.masteryLevel);
-    final aiTags = question.aiTags ?? <String>[];
-    final customTags = question.customTags ?? <String>[];
-    final allTags = [...aiTags, ...customTags];
-
     return Dismissible(
       key: ValueKey(question.id),
       direction: DismissDirection.endToStart,
@@ -895,57 +911,114 @@ class _QuestionCard extends StatelessWidget {
                                 color: colorScheme.onSurfaceVariant),
                           ),
                         ],
-                        // AI 知识点标签（有颜色区分 AI 生成和手动）
-                        if (allTags.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 6),
+                        // L2：关联知识点名（超长截断）；未关联显示“待整理”灰标。
+                        const SizedBox(height: 6),
+                        if (knowledgePoints.isEmpty)
+                          Container(
+                            key: ValueKey<String>(
+                              'question-card-pending-${question.id}',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Text(
+                              '待整理',
+                              style: TextStyle(
+                                fontSize: AppFontSizes.caption,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        else
                           Wrap(
                             spacing: 4,
                             runSpacing: 4,
-                            children: allTags.take(5).map((tag) {
-                              final isAiTag = aiTags.contains(tag);
-                              final tagColor = isAiTag
-                                  ? const Color(0xFFB45309)
-                                  : const Color(0xFF4F46E5);
-                              final tagBackground = eink
-                                  ? colorScheme.surface
-                                  : isDark
-                                      ? tagColor.withValues(alpha: 0.14)
-                                      : isAiTag
-                                          ? const Color(0xFFFFF7ED)
-                                          : const Color(0xFFEEF2FF);
-                              return GestureDetector(
-                                onTap: () => onKnowledgePointTap(tag),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: tagBackground,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: eink
-                                          ? tagColor
-                                          : isDark
-                                              ? tagColor.withValues(alpha: 0.22)
-                                              : colorScheme.outlineVariant
-                                                  .withValues(alpha: 0.5),
-                                      width: eink ? 1.5 : 1,
-                                    ),
+                            children: <Widget>[
+                              for (final point in knowledgePoints.take(3))
+                                GestureDetector(
+                                  key: ValueKey<String>(
+                                    'question-card-point-${question.id}-${point.id}',
                                   ),
-                                  child: MathContentView(
-                                    tag,
-                                    mode: MathContentViewMode.compact,
-                                    style: TextStyle(
-                                      fontSize: AppFontSizes.caption,
-                                      color: eink
-                                          ? colorScheme.onSurface
-                                          : isDark
-                                              ? colorScheme.onSurface
-                                              : tagColor,
+                                  onTap: () => onKnowledgePointTap(point.id),
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 180,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.surface,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: colorScheme.outline,
+                                        width: eink ? 1.5 : 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      point.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: AppFontSizes.caption,
+                                        color: colorScheme.onSurface,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              );
-                            }).toList(),
+                              if (knowledgePoints.length > 3)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    '+${knowledgePoints.length - 3}',
+                                    style: TextStyle(
+                                      fontSize: AppFontSizes.caption,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        if ((question.customTags as List?)?.isNotEmpty ??
+                            false) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: <Widget>[
+                              for (final tag
+                                  in (question.customTags as List?) ?? const [])
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.surface,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: colorScheme.outlineVariant,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    tag.toString(),
+                                    style: TextStyle(
+                                      fontSize: AppFontSizes.caption,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ],
