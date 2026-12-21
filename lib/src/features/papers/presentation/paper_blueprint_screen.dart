@@ -139,7 +139,8 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
     );
   }
 
-  Future<void> _generate({required bool parallel, PaperBlueprint? retryBlueprint}) async {
+  Future<void> _generate(
+      {required bool parallel, PaperBlueprint? retryBlueprint}) async {
     final subjectId = _subjectId;
     if (subjectId == null) {
       _showMessage('请先选择科目');
@@ -173,7 +174,8 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
           },
         );
         if (!mounted) return;
-        final incomplete = results.where((r) => !r.selection.isComplete).toList();
+        final incomplete =
+            results.where((r) => !r.selection.isComplete).toList();
         if (incomplete.isNotEmpty) {
           final details = <String>[];
           for (var i = 0; i < results.length; i++) {
@@ -204,8 +206,7 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
         }
         await Navigator.of(context).pushReplacement<void, void>(
           MaterialPageRoute<void>(
-            builder: (_) =>
-                PaperPreviewScreen(paperId: results.first.paper.id),
+            builder: (_) => PaperPreviewScreen(paperId: results.first.paper.id),
           ),
         );
       } else {
@@ -240,7 +241,8 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
                   if (result.errors.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 8),
                     for (final e in result.errors.take(5))
-                      Text('· $e', style: const TextStyle(fontSize: AppFontSizes.label)),
+                      Text('· $e',
+                          style: const TextStyle(fontSize: AppFontSizes.label)),
                   ],
                 ],
               ),
@@ -401,8 +403,7 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
                           key: const Key('paper-question-count-field'),
                           controller: _questionsController,
                           keyboardType: TextInputType.number,
-                          decoration:
-                              const InputDecoration(labelText: '题目数量'),
+                          decoration: const InputDecoration(labelText: '题目数量'),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -517,6 +518,14 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
                         value: 'manual',
                         child: Text('手动选择知识点'),
                       ),
+                      DropdownMenuItem<String>(
+                        value: 'thisSemester',
+                        child: Text('本学期错题（含归档薄弱知识点）'),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'last30Days',
+                        child: Text('近 30 天错题'),
+                      ),
                     ],
                     onChanged: (v) {
                       if (v == null) return;
@@ -529,7 +538,11 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
                         ? '手动选点仍按当前科目/年级/学期过滤'
                         : (_scopeMode == 'unmastered'
                             ? '自动按真实掌握度（无作答记录不参与判断，low=<60%）筛出薄弱点'
-                            : '汇总当前科目错题所涉及的全部知识点'),
+                            : _scopeMode == 'allWrong'
+                                ? '汇总当前科目错题所涉及的全部知识点'
+                                : _scopeMode == 'thisSemester'
+                                    ? '只取本学期创建的错题；旧学段未掌握薄弱点仍会按要求携带'
+                                    : '只取近 30 天创建的错题'),
                     style: const TextStyle(
                       fontSize: AppFontSizes.label,
                       color: AppColors.inkSecondary,
@@ -672,15 +685,14 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
               ],
               FilledButton(
                 key: const Key('paper-generate-button'),
-                onPressed: _generating ? null : () => _generate(parallel: false),
+                onPressed:
+                    _generating ? null : () => _generate(parallel: false),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(
                     AppLayoutTokens.primaryButtonHeight,
                   ),
                 ),
-                child: _generating
-                    ? const Text('生成中…')
-                    : const Text('生成试卷'),
+                child: _generating ? const Text('生成中…') : const Text('生成试卷'),
               ),
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton(

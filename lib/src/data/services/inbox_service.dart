@@ -16,6 +16,12 @@ enum InboxKind {
 
   /// 科目无法确定的历史题目（subjectId 为空）。
   subjectPending,
+
+  /// N3：题干/图片材料缺失或为空，无法正常学习。
+  materialIncomplete,
+
+  /// N3：同一学段内规范化题干相同的重复题（保留最早一道，其余待处理）。
+  duplicateQuestion,
 }
 
 /// 3.7：「待整理」收件箱条目。
@@ -32,6 +38,8 @@ class InboxItem {
     this.newPointSuggestions = const <String>[],
     this.migrationPointIds = const <String>[],
     this.aiSubjectId,
+    this.duplicateQuestionIds = const <String>[],
+    this.duplicateGroupKey,
   });
 
   final String questionId;
@@ -45,6 +53,12 @@ class InboxItem {
   final List<String> newPointSuggestions;
   final List<String> migrationPointIds;
   final String? aiSubjectId;
+
+  /// N3：重复题分组内除展示题之外的其余题目 ID。
+  final List<String> duplicateQuestionIds;
+
+  /// N3：重复题分组键（normalizedHash），用于忽略整组。
+  final String? duplicateGroupKey;
 }
 
 /// 3.7：「待整理」收件箱服务：集中列出待确认项并支持逐条确认。
@@ -61,6 +75,7 @@ class InboxService {
   final AppDatabase db;
   final KnowledgeLinkEditor links;
   final TaxonomyRepository taxonomy;
+
   /// 手动指定科目后触发的重新分类回调（由 App 注入 AI 分类队列）。
   final Future<void> Function(String questionId)? onSubjectAssigned;
 
@@ -79,6 +94,16 @@ class InboxService {
 
     // 1) pending_classification_<questionId>
     final settingsRows = await (db.select(db.settingsEntries)).get();
+    final dismissedMaterialIds = <String>{
+      for (final row in settingsRows)
+        if (row.key.startsWith('inbox_dismissed_material_'))
+          row.key.substring('inbox_dismissed_material_'.length),
+    };
+    final dismissedDuplicateKeys = <String>{
+      for (final row in settingsRows)
+        if (row.key.startsWith('inbox_dismissed_duplicate_'))
+          row.key.substring('inbox_dismissed_duplicate_'.length),
+    };
     final orphanPendingKeys = <String>[];
     for (final row in settingsRows) {
       if (!row.key.startsWith('pending_classification_')) continue;
@@ -104,7 +129,8 @@ class InboxService {
         reasons = (raw['reasons'] as List<dynamic>? ?? const <dynamic>[])
             .map((e) => e.toString())
             .toList();
-        final ai = raw['ai'] as Map<String, dynamic>? ?? const <String, dynamic>{};
+        final ai =
+            raw['ai'] as Map<String, dynamic>? ?? const <String, dynamic>{};
         final p = (ai['primaryKnowledgePointId'] ?? '').toString();
         if (p.isNotEmpty) primary = p;
         secondary = (ai['secondaryKnowledgePointIds'] as List<dynamic>? ??
@@ -185,11 +211,58 @@ class InboxService {
       ));
     }
 
-    // 排序：分类待确认 → 迁移待确认 → 科目待确认；同类按题干。
+    // 4) N3：材料不全（没有任何可读题干/图片）。
+    for (final q in questions) {
+      if (dismissedMaterialIds.contains(q.id)) continue;
+      final text = q.correctedText.trim().isNotEmpty
+          ? q.correctedText.trim()
+          : q.originalText.trim();
+      if (text.isNotEmpty) continue;
+      final hasImage = (q.originalImagePath ?? '').trim().isNotEmpty ||
+          (q.displayImagePath ?? '').trim().isNotEmpty;
+      if (hasImage) continue;
+      items.add(InboxItem(
+        questionId: q.id,
+        kind: InboxKind.materialIncomplete,
+        title: _titleOf(q),
+        legacyText: decodeStoredStringList(q.aiKnowledgePoints).join('、'),
+        reasons: const <String>['材料不全：缺少可读题干或题图，请补拍或删除'],
+      ));
+    }
+
+    // 5) N3：重复题（同一学段内 normalizedHash 相同，保留最早一道）。
+    final byHash = <String, List<QuestionRecord>>{};
+    for (final q in questions) {
+      final hash = (q.normalizedHash ?? '').trim();
+      if (hash.isEmpty) continue;
+      byHash.putIfAbsent(hash, () => <QuestionRecord>[]).add(q);
+    }
+    for (final entry in byHash.entries) {
+      if (entry.value.length < 2) continue;
+      if (dismissedDuplicateKeys.contains(entry.key)) continue;
+      final sorted = [...entry.value]
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      final canonical = sorted.first;
+      final duplicates = sorted.skip(1).map((q) => q.id).toList();
+      items.add(InboxItem(
+        questionId: canonical.id,
+        kind: InboxKind.duplicateQuestion,
+        title: _titleOf(canonical),
+        legacyText:
+            decodeStoredStringList(canonical.aiKnowledgePoints).join('、'),
+        reasons: <String>['重复题：与另外 ${duplicates.length} 道题内容相同，建议保留最早一道'],
+        duplicateQuestionIds: duplicates,
+        duplicateGroupKey: entry.key,
+      ));
+    }
+
+    // 排序：分类待确认 → 迁移待确认 → 科目待确认 → 材料不全 → 重复题；同类按题干。
     int rank(InboxKind kind) => switch (kind) {
           InboxKind.pendingClassification => 0,
           InboxKind.migrationPending => 1,
           InboxKind.subjectPending => 2,
+          InboxKind.materialIncomplete => 3,
+          InboxKind.duplicateQuestion => 4,
         };
     items.sort((a, b) {
       final r = rank(a.kind).compareTo(rank(b.kind));
@@ -199,14 +272,17 @@ class InboxService {
     final seenQuestionIds = <String>{};
     final deduped = <InboxItem>[];
     for (final item in items) {
-      if (!seenQuestionIds.add(item.questionId)) continue;
+      if (item.kind != InboxKind.materialIncomplete &&
+          item.kind != InboxKind.duplicateQuestion &&
+          !seenQuestionIds.add(item.questionId)) {
+        continue;
+      }
       deduped.add(item);
     }
     if (orphanPendingKeys.isNotEmpty || orphanMigrationRows.isNotEmpty) {
       await db.transaction(() async {
         for (final key in orphanPendingKeys) {
-          await (db.delete(db.settingsEntries)
-                ..where((t) => t.key.equals(key)))
+          await (db.delete(db.settingsEntries)..where((t) => t.key.equals(key)))
               .go();
         }
         for (final row in orphanMigrationRows) {
@@ -246,8 +322,7 @@ class InboxService {
   /// 返回是否实际写入了分类。
   Future<bool> acceptPending(InboxItem item) async {
     final question = await (db.select(db.questionRecords)
-          ..where((t) =>
-              t.id.equals(item.questionId) & t.deletedAt.isNull()))
+          ..where((t) => t.id.equals(item.questionId) & t.deletedAt.isNull()))
         .getSingleOrNull();
     if (question == null) {
       // 题目已删除：不写入任何关联合并清理遗留 pending。
@@ -273,16 +348,13 @@ class InboxService {
     }
     // 采纳知识点必须与目标科目匹配：优先使用题目已有科目；题目科目未知时
     // 只能使用通过存在性校验的 AI 建议科目。不能把其他科目的知识点写进来。
-    final targetSubjectId =
-        hasValidSubject ? currentSubject : subjectToWrite;
+    final targetSubjectId = hasValidSubject ? currentSubject : subjectToWrite;
     final existing = candidates.isEmpty
         ? const <KnowledgePointRow>[]
         : await taxonomy.pointsByIds(candidates);
     final matchedPoints = targetSubjectId == null
         ? const <KnowledgePointRow>[]
-        : existing
-            .where((p) => p.subjectId == targetSubjectId)
-            .toList();
+        : existing.where((p) => p.subjectId == targetSubjectId).toList();
     final matchedIds = matchedPoints.map((e) => e.id).toSet();
     final acceptedPrimary = matchedIds.contains(primaryId) ? primaryId : '';
     final acceptedSecondary = item.suggestedSecondaryIds
@@ -420,8 +492,7 @@ class InboxService {
     required String questionId,
     required String subjectId,
   }) async {
-    await (db.update(db.questionRecords)
-          ..where((t) => t.id.equals(questionId)))
+    await (db.update(db.questionRecords)..where((t) => t.id.equals(questionId)))
         .write(QuestionRecordsCompanion(
       subjectId: Value(subjectId),
       updatedAt: Value(_clock()),
@@ -430,5 +501,63 @@ class InboxService {
     if (trigger != null) {
       await trigger(questionId);
     }
+  }
+
+  /// N3：忽略材料不全条目（只隐藏，不删除题目）。
+  Future<void> dismissMaterialIncomplete(String questionId) async {
+    await db.into(db.settingsEntries).insertOnConflictUpdate(
+          SettingsEntriesCompanion.insert(
+            key: 'inbox_dismissed_material_$questionId',
+            value: '1',
+            updatedAt: _clock(),
+          ),
+        );
+  }
+
+  /// N3：忽略整组重复题提示（只隐藏，不删除任何题目）。
+  Future<void> dismissDuplicateGroup(InboxItem item) async {
+    final key = item.duplicateGroupKey;
+    if (key == null || key.trim().isEmpty) return;
+    await db.into(db.settingsEntries).insertOnConflictUpdate(
+          SettingsEntriesCompanion.insert(
+            key: 'inbox_dismissed_duplicate_${key.trim()}',
+            value: '1',
+            updatedAt: _clock(),
+          ),
+        );
+  }
+
+  /// N3：批量忽略（低置信分类/迁移关联/材料不全/重复题）。
+  /// 科目待确认不能忽略（不能伪造科目结论），跳过并返回 0 贡献。
+  Future<int> batchDismiss(Iterable<InboxItem> items) async {
+    var handled = 0;
+    for (final item in items) {
+      switch (item.kind) {
+        case InboxKind.pendingClassification:
+          await dismissPending(item.questionId);
+          handled++;
+          break;
+        case InboxKind.migrationPending:
+          for (final pointId in item.migrationPointIds) {
+            await removeMigrationLink(
+              questionId: item.questionId,
+              pointId: pointId,
+            );
+          }
+          handled++;
+          break;
+        case InboxKind.materialIncomplete:
+          await dismissMaterialIncomplete(item.questionId);
+          handled++;
+          break;
+        case InboxKind.duplicateQuestion:
+          await dismissDuplicateGroup(item);
+          handled++;
+          break;
+        case InboxKind.subjectPending:
+          break;
+      }
+    }
+    return handled;
   }
 }

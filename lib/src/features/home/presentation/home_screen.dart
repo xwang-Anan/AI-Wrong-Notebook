@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
-import 'package:smart_wrong_notebook/src/common/widgets/stats_chart.dart';
+import 'package:smart_wrong_notebook/src/data/services/actionable_stats_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_entry_sheet.dart';
 import 'package:smart_wrong_notebook/src/features/home/presentation/background_analysis_section.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
@@ -18,8 +19,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final questionsAsync = ref.watch(questionListProvider);
+    final questionsAsync = ref.watch(activeQuestionListProvider);
     final dueAsync = ref.watch(dueReviewProvider);
+    final statsAsync = ref.watch(actionableStatsProvider);
     final analysisTasksAsync = ref.watch(backgroundAnalysisTasksProvider);
 
     final layout = AppLayout.of(context);
@@ -101,8 +103,8 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           RepaintBoundary(
-            child: questionsAsync.when(
-              data: (questions) => _buildStatsSection(context, ref, questions),
+            child: statsAsync.when(
+              data: (stats) => _buildStatsSection(context, ref, stats),
               loading: () => const _StatsGridSkeleton(),
               error: (e, _) => Text('加载失败: $e'),
             ),
@@ -188,44 +190,67 @@ class HomeScreen extends ConsumerWidget {
   Widget _buildStatsSection(
     BuildContext context,
     WidgetRef ref,
-    List<QuestionRecord> questions,
+    ActionableStats stats,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
-    final total = questions.length;
-    final mastered =
-        questions.where((q) => q.masteryLevel == MasteryLevel.mastered).length;
-    final pending = total - mastered;
-    final now = DateTime.now();
-    final todayNew = questions.where((q) {
-      final createdAt = q.createdAt;
-      return createdAt.year == now.year &&
-          createdAt.month == now.month &&
-          createdAt.day == now.day;
-    }).length;
-    final progress = total == 0 ? 0.0 : mastered / total;
-    final percent = (progress * 100).round();
+    final mistakeTotal = stats.mistakeCategoryCounts.values
+        .fold<int>(0, (sum, count) => sum + count);
+    final inferredTotal = stats.inferredMistakeCategoryCounts.values
+        .fold<int>(0, (sum, count) => sum + count);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        StatsGrid(
-          total: total,
-          todayNew: todayNew,
-          pending: pending,
-          mastered: mastered,
-          onTotalTap: () => _openNotebook(context, ref),
-          onTodayNewTap: () => _openNotebook(
-            context,
-            ref,
-            createdToday: true,
-          ),
-          onMasteredTap: () => _openNotebook(
-            context,
-            ref,
-            masteryLevel: MasteryLevel.mastered,
-          ),
-          onPendingTap: () => context.go('/review'),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: <Widget>[
+            _ActionableMetric(
+              key: const Key('home-stat-due'),
+              label: '今日到期/待复习',
+              value: '${stats.dueUnreviewedCount}',
+              onTap: () => context.go('/review'),
+            ),
+            _ActionableMetric(
+              key: const Key('home-stat-weak'),
+              label: '薄弱知识点',
+              value: '${stats.weakTop.length}',
+              onTap: stats.weakTop.isEmpty
+                  ? null
+                  : () => _openNotebook(
+                        context,
+                        ref,
+                        subject: stats.weakTop.first.point.subject,
+                        pointId: stats.weakTop.first.point.id,
+                        showArchived: stats.weakTop.first.carried,
+                      ),
+            ),
+            _ActionableMetric(
+              key: const Key('home-stat-recurring'),
+              label: '复发提醒',
+              value: '${stats.recurred.length}',
+              onTap: stats.recurred.isEmpty
+                  ? null
+                  : () => _openNotebook(
+                        context,
+                        ref,
+                        subject: stats.recurred.first.subject,
+                        pointId: stats.recurred.first.id,
+                      ),
+            ),
+            _ActionableMetric(
+              key: const Key('home-stat-month-mastered'),
+              label: '本月新掌握',
+              value: '${stats.monthlyNewlyMasteredCount}',
+              onTap: () => _openNotebook(
+                context,
+                ref,
+                masteryLevel: MasteryLevel.mastered,
+              ),
+            ),
+          ],
         ),
-        if (total > 0) ...<Widget>[
+        if (stats.weakTop.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(16),
@@ -237,58 +262,66 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Text(
-                      '掌握进度',
-                      style: TextStyle(
-                        fontSize: AppFontSizes.caption,
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '$percent%',
-                      style: TextStyle(
-                        fontSize: AppFontSizes.body,
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 10,
-                    backgroundColor: colorScheme.surfaceContainerHighest,
-                    color: colorScheme.primary,
+                const Text(
+                  '先处理这些薄弱知识点',
+                  style: TextStyle(
+                    fontSize: AppFontSizes.caption,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: <Widget>[
-                    Text(
-                      '$mastered / $total 已掌握',
-                      style: TextStyle(
-                        fontSize: AppFontSizes.caption,
-                        color: colorScheme.onSurfaceVariant,
+                const SizedBox(height: 8),
+                for (final weak in stats.weakTop) ...<Widget>[
+                  InkWell(
+                    key: Key('home-weak-${weak.point.id}'),
+                    onTap: () => _openNotebook(
+                      context,
+                      ref,
+                      subject: weak.point.subject,
+                      pointId: weak.point.id,
+                      showArchived: weak.carried,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(child: Text(weak.point.name)),
+                          if (weak.carried)
+                            const Text('旧学段携带', style: TextStyle(fontSize: 12)),
+                          const SizedBox(width: 8),
+                          Text(
+                            weak.point.masteryScore == null
+                                ? '未掌握'
+                                : '${(weak.point.masteryScore! * 100).round()}%',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      '$pending 待复习',
-                      style: TextStyle(
-                        fontSize: AppFontSizes.caption,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ],
+            ),
+          ),
+        ],
+        if (stats.recurred.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            '最近复发：${stats.recurred.map((p) => p.name).join('、')}',
+            style: TextStyle(
+              fontSize: AppFontSizes.caption,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (mistakeTotal > 0 || inferredTotal > 0) ...<Widget>[
+          const SizedBox(height: 12),
+          InkWell(
+            key: const Key('home-mistake-stats'),
+            onTap: () => context.go('/analysis/subject'),
+            child: Text(
+              '错因分布：${stats.mistakeCategoryCounts.entries.map((e) => '${e.key} ${e.value}').join('、')}'
+              '${inferredTotal > 0 ? '（另有 $inferredTotal 道为 AI 推断错因，待确认）' : ''}',
+              style: const TextStyle(fontSize: AppFontSizes.caption),
             ),
           ),
         ],
@@ -301,14 +334,74 @@ class HomeScreen extends ConsumerWidget {
     WidgetRef ref, {
     MasteryLevel? masteryLevel,
     bool createdToday = false,
+    Subject? subject,
+    String? pointId,
+    bool showArchived = false,
   }) {
-    ref.read(selectedSubjectFilterProvider.notifier).state = null;
+    ref.read(showArchivedQuestionsProvider.notifier).state = showArchived;
+    ref.read(selectedSubjectFilterProvider.notifier).state = subject;
     ref.read(selectedMasteryFilterProvider.notifier).state = masteryLevel;
     ref.read(selectedCreatedTodayFilterProvider.notifier).state = createdToday;
     ref.read(selectedKnowledgePointFilterProvider.notifier).state = null;
     ref.read(selectedTagsFilterProvider.notifier).state = const <String>[];
+    ref.read(selectedNotebookPointProvider.notifier).state = pointId;
     ref.read(searchQueryProvider.notifier).state = '';
     context.go('/notebook');
+  }
+}
+
+class _ActionableMetric extends StatelessWidget {
+  const _ActionableMetric({
+    super.key,
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final width = screenWidth > 700 ? (screenWidth - 72) / 2 : screenWidth - 64;
+    return SizedBox(
+      width: width,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(value,
+                    style: TextStyle(
+                      fontSize: AppFontSizes.sectionTitle,
+                      fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
+                    )),
+                const SizedBox(height: 4),
+                Text(label,
+                    style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: colors.onSurfaceVariant,
+                    )),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -464,8 +557,9 @@ class _RecentQuestionCard extends StatelessWidget {
             subtitle: Row(
               children: <Widget>[
                 Text(question.subject.label,
-                    style:
-                        TextStyle(fontSize: AppFontSizes.caption, color: question.subject.color)),
+                    style: TextStyle(
+                        fontSize: AppFontSizes.caption,
+                        color: question.subject.color)),
                 if (allTags.isNotEmpty) ...<Widget>[
                   const SizedBox(width: 8),
                   ...allTags.take(2).map((tag) {

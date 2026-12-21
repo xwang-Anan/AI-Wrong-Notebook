@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/data/services/review_queue_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
@@ -14,7 +15,8 @@ class ReviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final questionsAsync = ref.watch(questionListProvider);
+    final questionsAsync = ref.watch(activeQuestionListProvider);
+    final queueAsync = ref.watch(reviewQueueProvider);
     final batchGroups = ref.watch(questionBatchGroupsProvider).valueOrNull;
     final colorScheme = Theme.of(context).colorScheme;
     final eink = isEinkMode(context);
@@ -40,6 +42,8 @@ class ReviewScreen extends ConsumerWidget {
                   pending: pending.length,
                   mastered: mastered.length,
                 ),
+                const SizedBox(height: 16),
+                _ReviewQueueSection(queueAsync: queueAsync, ref: ref),
                 const SizedBox(height: 20),
                 // 墨水屏：两个列表直接平铺，不用 TabBar/TabBarView 的横滑与切换动画，
                 // 也避免「外层 ListView + 内层 ListView」的双层滚动。
@@ -156,6 +160,92 @@ class ReviewScreen extends ConsumerWidget {
   }
 }
 
+/// N1：今日复习队列（到期 + 薄弱自动排序，点击进入题目）。
+class _ReviewQueueSection extends StatelessWidget {
+  const _ReviewQueueSection({required this.queueAsync, required this.ref});
+
+  final AsyncValue<ReviewQueue> queueAsync;
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return queueAsync.when(
+      data: (queue) => Container(
+        key: const Key('review-queue-section'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colorScheme.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Text(
+                  '今日复习队列',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                Text(
+                  '到期 ${queue.dueCount} · 薄弱 ${queue.weakCount}',
+                  style: TextStyle(
+                    fontSize: AppFontSizes.caption,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (queue.items.isEmpty)
+              const Text('今天没有到期的题目，可以先复习薄弱知识点。')
+            else
+              for (final item in queue.items.take(8)) ...<Widget>[
+                InkWell(
+                  key: Key('review-queue-${item.question.id}'),
+                  onTap: () {
+                    ref.read(currentQuestionProvider.notifier).state =
+                        item.question;
+                    context.go('/notebook/question/${item.question.id}');
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            item.question.correctedText.isNotEmpty
+                                ? item.question.correctedText
+                                : item.question.extractedQuestionText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          item.due ? '今日到期' : '薄弱',
+                          style:
+                              const TextStyle(fontSize: AppFontSizes.caption),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+          ],
+        ),
+      ),
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+}
+
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard(
       {required this.total, required this.pending, required this.mastered});
@@ -188,7 +278,8 @@ class _SummaryCard extends StatelessWidget {
               const Spacer(),
               Text('共 $total 题',
                   style: TextStyle(
-                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption,
+                      color: colorScheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 16),
@@ -227,9 +318,12 @@ class _MiniStat extends StatelessWidget {
       children: <Widget>[
         Text(value,
             style: TextStyle(
-                fontSize: AppFontSizes.sectionTitle, fontWeight: FontWeight.bold, color: color)),
+                fontSize: AppFontSizes.sectionTitle,
+                fontWeight: FontWeight.bold,
+                color: color)),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
+        Text(label,
+            style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
       ],
     );
   }
@@ -261,7 +355,9 @@ class _EmptyCard extends StatelessWidget {
               size: 48, color: green.withValues(alpha: 0.65)),
           const SizedBox(height: 12),
           const Text('太棒了！',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSizes.secondary)),
+              style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: AppFontSizes.secondary)),
           const SizedBox(height: 4),
           Text(message, style: TextStyle(color: colorScheme.onSurfaceVariant)),
         ],
@@ -451,7 +547,8 @@ class _ReviewCard extends StatelessWidget {
                       Text(
                         batchLabel!,
                         style: TextStyle(
-                            fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
+                            fontSize: AppFontSizes.caption,
+                            color: colorScheme.onSurfaceVariant),
                       ),
                     ],
                     const SizedBox(height: 4),
@@ -463,7 +560,8 @@ class _ReviewCard extends StatelessWidget {
                         Text(
                           question.subject.label,
                           style: TextStyle(
-                              fontSize: AppFontSizes.caption, color: question.subject.color),
+                              fontSize: AppFontSizes.caption,
+                              color: question.subject.color),
                         ),
                         _MasteryChip(level: question.masteryLevel),
                         ...question.aiTags.take(3).map((tag) {

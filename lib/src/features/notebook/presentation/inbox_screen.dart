@@ -27,6 +27,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   List<SubjectView> _subjects = const <SubjectView>[];
   List<ImportTaskRow> _importTasks = const <ImportTaskRow>[];
   bool _busy = false;
+  final Set<String> _selectedKeys = <String>{};
+
+  String _keyOf(InboxItem item) =>
+      '${item.kind.name}:${item.questionId}:${item.duplicateGroupKey ?? ''}';
 
   @override
   void initState() {
@@ -49,11 +53,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         ? const <KnowledgePointRow>[]
         : await taxonomy.pointsByIds(pointIds.toList());
     final subjects = await taxonomy.listSubjects();
-    final importTasks =
-        await ref.read(importTaskServiceProvider).listPending();
+    final importTasks = await ref.read(importTaskServiceProvider).listPending();
     if (!mounted) return;
     setState(() {
       _items = items;
+      final existing = <String>{for (final item in items) _keyOf(item)};
+      _selectedKeys.removeWhere((key) => !existing.contains(key));
       _pointNames = <String, String>{for (final p in points) p.id: p.name};
       _subjects = subjects;
       _importTasks = importTasks;
@@ -243,6 +248,14 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       appBar: AppBar(
         title: const Text('待整理收件箱'),
         actions: <Widget>[
+          if ((_items ?? const <InboxItem>[])
+              .any((item) => _selectedKeys.contains(_keyOf(item)))) ...[
+            TextButton(
+              key: const Key('inbox-batch-dismiss'),
+              onPressed: _busy ? null : _batchDismissSelected,
+              child: Text('批量忽略 (${_selectedKeys.length})'),
+            ),
+          ],
           IconButton(
             tooltip: '刷新',
             icon: const Icon(Icons.refresh),
@@ -260,7 +273,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                     padding: const EdgeInsets.all(AppSpacing.xl),
                     children: <Widget>[
                       if (_importTasks.isNotEmpty) ...<Widget>[
-                        Text('导入任务', style: Theme.of(context).textTheme.titleMedium),
+                        Text('导入任务',
+                            style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: AppSpacing.sm),
                         for (final task in _importTasks) ...<Widget>[
                           _buildImportTaskCard(context, task),
@@ -287,7 +301,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       InboxKind.pendingClassification => '分类待确认',
       InboxKind.migrationPending => '迁移待确认',
       InboxKind.subjectPending => '科目待确认',
+      InboxKind.materialIncomplete => '材料不全',
+      InboxKind.duplicateQuestion => '重复题',
     };
+    final itemKey = _keyOf(item);
+    final selectable = item.kind != InboxKind.subjectPending;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -303,6 +321,22 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
+              if (selectable)
+                Checkbox(
+                  key: Key('inbox-select-$itemKey'),
+                  value: _selectedKeys.contains(itemKey),
+                  onChanged: _busy
+                      ? null
+                      : (checked) {
+                          setState(() {
+                            if (checked == true) {
+                              _selectedKeys.add(itemKey);
+                            } else {
+                              _selectedKeys.remove(itemKey);
+                            }
+                          });
+                        },
+                ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -346,8 +380,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       case InboxKind.pendingClassification:
         final primary = item.suggestedPrimaryId;
         final secondary = item.suggestedSecondaryIds;
-        final hasSuggestion = (primary != null && primary.isNotEmpty) ||
-            secondary.isNotEmpty;
+        final hasSuggestion =
+            (primary != null && primary.isNotEmpty) || secondary.isNotEmpty;
         return <Widget>[
           if (primary != null && primary.isNotEmpty)
             Text('建议主知识点：${_nameOf(primary)}', style: textTheme.bodyMedium),
@@ -367,8 +401,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
               style: textTheme.bodySmall,
             ),
           if (!hasSuggestion)
-            Text('AI 未给出可用的候选建议，请进入题目详情手动选择知识点。',
-                style: textTheme.bodySmall),
+            Text('AI 未给出可用的候选建议，请进入题目详情手动选择知识点。', style: textTheme.bodySmall),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
@@ -471,9 +504,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   onPressed: _busy
                       ? null
                       : () => _run(
-                            () => ref
-                                .read(inboxServiceProvider)
-                                .assignSubject(
+                            () => ref.read(inboxServiceProvider).assignSubject(
                                   questionId: item.questionId,
                                   subjectId: subject.id,
                                 ),
@@ -484,6 +515,86 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
             ],
           ),
         ];
+      case InboxKind.materialIncomplete:
+        return <Widget>[
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: <Widget>[
+              FilledButton(
+                key: Key('inbox-dismiss-material-${item.questionId}'),
+                onPressed: _busy
+                    ? null
+                    : () => _run(
+                          () => ref
+                              .read(inboxServiceProvider)
+                              .dismissMaterialIncomplete(item.questionId),
+                          '已忽略',
+                        ),
+                child: const Text('忽略'),
+              ),
+              OutlinedButton(
+                onPressed: () =>
+                    context.push('/notebook/question/${item.questionId}'),
+                child: const Text('去补题图/题干'),
+              ),
+            ],
+          ),
+        ];
+      case InboxKind.duplicateQuestion:
+        return <Widget>[
+          Text(
+            '重复题：保留最早一道，其余 ${item.duplicateQuestionIds.length} 道',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: <Widget>[
+              FilledButton(
+                key: Key(
+                    'inbox-dismiss-duplicate-${item.duplicateGroupKey ?? item.questionId}'),
+                onPressed: _busy
+                    ? null
+                    : () => _run(
+                          () => ref
+                              .read(inboxServiceProvider)
+                              .dismissDuplicateGroup(item),
+                          '已忽略重复题提示',
+                        ),
+                child: const Text('忽略整组'),
+              ),
+              for (final duplicateId in item.duplicateQuestionIds)
+                OutlinedButton(
+                  key: Key('inbox-duplicate-open-$duplicateId'),
+                  onPressed: () =>
+                      context.push('/notebook/question/$duplicateId'),
+                  child: Text('查看 $duplicateId'),
+                ),
+            ],
+          ),
+        ];
+    }
+  }
+
+  Future<void> _batchDismissSelected() async {
+    if (_busy) return;
+    final items = (_items ?? const <InboxItem>[])
+        .where((item) => _selectedKeys.contains(_keyOf(item)))
+        .toList();
+    if (items.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final handled = await ref.read(inboxServiceProvider).batchDismiss(items);
+      if (!mounted) return;
+      setState(() => _selectedKeys.clear());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已批量处理 $handled 项')),
+      );
+      await _reload();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 }

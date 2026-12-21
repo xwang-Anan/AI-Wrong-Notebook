@@ -50,6 +50,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('开始拍错题'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('最近新增'), 300);
       expect(find.text('最近新增'), findsOneWidget);
     });
 

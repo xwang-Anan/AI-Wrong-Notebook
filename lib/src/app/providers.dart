@@ -11,6 +11,8 @@ import 'package:smart_wrong_notebook/src/data/services/wrong_words_service.dart'
 import 'package:smart_wrong_notebook/src/data/services/question_batch_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/notebook_knowledge_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/review_queue_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/actionable_stats_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/inbox_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_link_editor.dart';
@@ -29,6 +31,7 @@ import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_servic
 import 'package:smart_wrong_notebook/src/domain/services/question_classification_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
+import 'package:smart_wrong_notebook/src/domain/services/school_archive_service.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_review_log_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/shared_prefs_settings_repository.dart';
@@ -378,8 +381,8 @@ QuestionRecord buildSplitQuestionRecord({
     parentQuestionId: source.id,
     rootQuestionId: source.rootQuestionId ?? source.id,
     splitOrder: sortOrder,
-    subjectId: taxonomySubjectIdFor(subject, grade: source.grade) ??
-        source.subjectId,
+    subjectId:
+        taxonomySubjectIdFor(subject, grade: source.grade) ?? source.subjectId,
     stage: source.stage,
     grade: source.grade,
     semester: source.semester,
@@ -403,6 +406,28 @@ final FutureProvider<List<QuestionRecord>> questionListProvider =
     FutureProvider<List<QuestionRecord>>((ref) async {
   ref.watch(_listVersionProvider);
   return ref.read(questionRepositoryProvider).listAll();
+});
+
+/// N4：是否在错题本/首页显示旧学段归档题目。默认只看当前学段。
+final StateProvider<bool> showArchivedQuestionsProvider =
+    StateProvider<bool>((ref) => false);
+
+/// N4：当前学段题目（升学后旧学段自动归档，不删除）。
+final FutureProvider<List<QuestionRecord>> activeQuestionListProvider =
+    FutureProvider<List<QuestionRecord>>((ref) async {
+  ref.watch(_listVersionProvider);
+  final all = await ref.read(questionRepositoryProvider).listAll();
+  final term = ref.watch(currentSchoolTermProvider);
+  return const SchoolArchiveService().active(all, term: term);
+});
+
+/// N4：旧学段归档题目（供“薄弱节点携带”与归档查看）。
+final FutureProvider<List<QuestionRecord>> archivedQuestionListProvider =
+    FutureProvider<List<QuestionRecord>>((ref) async {
+  ref.watch(_listVersionProvider);
+  final all = await ref.read(questionRepositoryProvider).listAll();
+  final term = ref.watch(currentSchoolTermProvider);
+  return const SchoolArchiveService().archived(all, term: term);
 });
 
 final FutureProvider<List<ReviewLog>> reviewLogListProvider =
@@ -471,13 +496,8 @@ int _compareBatchQuestions(QuestionRecord a, QuestionRecord b) {
 
 final FutureProvider<List<QuestionRecord>> dueReviewProvider =
     FutureProvider<List<QuestionRecord>>((ref) async {
-  ref.watch(_listVersionProvider);
-  final all = await ref.read(questionRepositoryProvider).listAll();
-  return all
-      .where((QuestionRecord q) =>
-          q.contentStatus == ContentStatus.ready &&
-          q.masteryLevel != MasteryLevel.mastered)
-      .toList();
+  final queue = await ref.watch(reviewQueueProvider.future);
+  return queue.questions;
 });
 
 // --- Notebook filter state ---
@@ -522,8 +542,7 @@ final FutureProvider<List<String>> allTagsProvider =
 
 final FutureProvider<List<QuestionRecord>> filteredQuestionListProvider =
     FutureProvider<List<QuestionRecord>>((ref) async {
-  ref.watch(_listVersionProvider);
-  final all = await ref.read(questionRepositoryProvider).listAll();
+  final all = await ref.watch(notebookAllQuestionsProvider.future);
 
   final subject = ref.watch(selectedSubjectFilterProvider);
   final mastery = ref.watch(selectedMasteryFilterProvider);
@@ -577,8 +596,10 @@ final StateProvider<String?> selectedNotebookPointProvider =
 /// 左栏学科标签只从「实际存在错题」的题目中推导，不读种子库全量学科。
 final FutureProvider<List<QuestionRecord>> notebookAllQuestionsProvider =
     FutureProvider<List<QuestionRecord>>((ref) async {
-  ref.watch(_listVersionProvider);
-  return ref.read(questionRepositoryProvider).listAll();
+  if (ref.watch(showArchivedQuestionsProvider)) {
+    return ref.watch(questionListProvider.future);
+  }
+  return ref.watch(activeQuestionListProvider.future);
 });
 
 final FutureProvider<NotebookKnowledgeIndex> notebookIndexProvider =
@@ -810,6 +831,63 @@ final Provider<SchoolTerm?> currentSchoolTermProvider = Provider((ref) {
 final Provider<MasteryService> masteryServiceProvider =
     Provider<MasteryService>((ref) {
   return MasteryService(ref.watch(appDatabaseProvider));
+});
+
+/// N1：今日复习队列（到期 + 薄弱自动排序）。
+final Provider<ReviewQueueService> reviewQueueServiceProvider =
+    Provider<ReviewQueueService>((ref) {
+  return ReviewQueueService(
+    ref.watch(appDatabaseProvider),
+    mastery: ref.watch(masteryServiceProvider),
+  );
+});
+
+final FutureProvider<ReviewQueue> reviewQueueProvider =
+    FutureProvider<ReviewQueue>((ref) async {
+  final active = await ref.watch(activeQuestionListProvider.future);
+  try {
+    return await ref.read(reviewQueueServiceProvider).build(
+          activeQuestions: active,
+        );
+  } catch (_) {
+    // 数据库不可用（如纯内存仓库测试）时退化为未掌握题队列，不隐藏入口。
+    final items = <ReviewQueueItem>[
+      for (final q in active)
+        if (q.contentStatus == ContentStatus.ready &&
+            q.deletedAt == null &&
+            q.masteryLevel != MasteryLevel.mastered)
+          ReviewQueueItem(
+            question: q,
+            due: true,
+            weakness: 1.0,
+            dueAt: null,
+          ),
+    ];
+    return ReviewQueue(items: items);
+  }
+});
+
+/// N2：可行动统计（薄弱/复发/到期/本月新掌握/错因分布）。
+final Provider<ActionableStatsService> actionableStatsServiceProvider =
+    Provider<ActionableStatsService>((ref) {
+  return ActionableStatsService(
+    ref.watch(appDatabaseProvider),
+    mastery: ref.watch(masteryServiceProvider),
+  );
+});
+
+final FutureProvider<ActionableStats> actionableStatsProvider =
+    FutureProvider<ActionableStats>((ref) async {
+  final active = await ref.watch(activeQuestionListProvider.future);
+  final archived = await ref.watch(archivedQuestionListProvider.future);
+  try {
+    return await ref.read(actionableStatsServiceProvider).build(
+          activeQuestions: active,
+          archivedQuestions: archived,
+        );
+  } catch (_) {
+    return const ActionableStats.empty();
+  }
 });
 
 /// 科目分析服务（6.4 错因与薄弱排行 / 6.5 章节热力图 / 6.8 学期过滤）。

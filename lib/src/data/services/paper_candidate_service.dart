@@ -76,7 +76,8 @@ class PaperCandidateService {
     // ---- 变式题（generated_exercises） ----
     final exerciseClauses = <Expression<bool>>[];
     if (pointIds.isNotEmpty) {
-      exerciseClauses.add(db.generatedExercises.knowledgePointId.isIn(pointIds));
+      exerciseClauses
+          .add(db.generatedExercises.knowledgePointId.isIn(pointIds));
     }
     if (questionIds.isNotEmpty) {
       exerciseClauses.add(db.generatedExercises.questionId.isIn(questionIds));
@@ -94,14 +95,18 @@ class PaperCandidateService {
         : await (db.select(db.questionRecords)
               ..where((t) => t.id.isIn(questionIds) & t.deletedAt.isNull()))
             .get();
+    // N4：考前按本学期/近30天圈范围（时间边界统一在此计算）。
+    final scopedDirectQuestions = directQuestions
+        .where((q) => _inPaperScope(q.createdAt, blueprint.scopeMode))
+        .toList();
     // 7.15：材料题的多个小问共享 material_id，组卷时整组进入候选集；
     // 只要材料中至少一个小问关联到蓝图知识点，就把同材料的其它小问一并载入。
     final initialMaterialIds = <String>{
-      for (final q in directQuestions)
+      for (final q in scopedDirectQuestions)
         if ((q.materialId ?? '').trim().isNotEmpty) q.materialId!.trim(),
     };
     final questionById = <String, QuestionRecord>{
-      for (final q in directQuestions) q.id: q,
+      for (final q in scopedDirectQuestions) q.id: q,
     };
     if (initialMaterialIds.isNotEmpty) {
       final siblings = await (db.select(db.questionRecords)
@@ -109,6 +114,7 @@ class PaperCandidateService {
                 t.materialId.isIn(initialMaterialIds) & t.deletedAt.isNull()))
           .get();
       for (final q in siblings) {
+        if (!_inPaperScope(q.createdAt, blueprint.scopeMode)) continue;
         questionById.putIfAbsent(q.id, () => q);
       }
     }
@@ -162,9 +168,10 @@ class PaperCandidateService {
     for (final question in allQuestions) {
       final linked = linkByQuestion[question.id];
       final mid = (question.materialId ?? '').trim();
-      String? kpId = linked != null && pointIds.contains(linked.knowledgePointId)
-          ? linked.knowledgePointId
-          : null;
+      String? kpId =
+          linked != null && pointIds.contains(linked.knowledgePointId)
+              ? linked.knowledgePointId
+              : null;
       kpId ??= materialKp[mid];
       if (pendingQuestionIds.contains(question.id) ||
           kpId == PaperPendingScope.id) {
@@ -191,9 +198,8 @@ class PaperCandidateService {
         'questionType': questionType,
         'difficulty': PaperSnapshot.normalizeDifficulty(question.difficulty),
         'knowledgePointId': kpId,
-        'knowledgePointName': pendingCandidate
-            ? PaperPendingScope.name
-            : pointName[kpId] ?? '',
+        'knowledgePointName':
+            pendingCandidate ? PaperPendingScope.name : pointName[kpId] ?? '',
         'source': 'original',
         'questionId': question.id,
         if (pendingCandidate) 'pendingClassification': true,
@@ -245,6 +251,10 @@ class PaperCandidateService {
           ? 'choice'
           : _guessQuestionType(prompt, exercise.answer);
       final origin = questionById[exercise.questionId];
+      final originCreatedAt = origin?.createdAt ?? exercise.createdAt;
+      if (!_inPaperScope(originCreatedAt, blueprint.scopeMode)) {
+        continue;
+      }
       final originMaterialId = (origin?.materialId ?? '').trim();
       final isMaterialRequestion =
           exercise.generationMode == 'materialRequestion' &&
@@ -296,6 +306,22 @@ class PaperCandidateService {
     return out;
   }
 
+  bool _inPaperScope(DateTime createdAt, String scopeMode) {
+    if (scopeMode != 'thisSemester' && scopeMode != 'last30Days') {
+      return true;
+    }
+    final now = DateTime.now();
+    if (scopeMode == 'last30Days') {
+      return !createdAt.isBefore(now.subtract(const Duration(days: 30)));
+    }
+    // 本学期：2–8 月为 2 月 1 日起；9–12 月与 1 月为 9 月 1 日起。
+    final start = (now.month >= 9 || now.month == 1)
+        ? DateTime(now.year, 9, 1)
+        : DateTime(now.year, 2, 1);
+    final adjustedStart = now.month == 1 ? DateTime(now.year - 1, 9, 1) : start;
+    return !createdAt.isBefore(adjustedStart);
+  }
+
   Future<Map<String, Map<String, dynamic>>> _loadMaterialSnapshots(
       Set<String> materialIds) async {
     if (materialIds.isEmpty) return const <String, Map<String, dynamic>>{};
@@ -307,7 +333,9 @@ class PaperCandidateService {
         .get();
     final pagesByMaterial = <String, List<Map<String, dynamic>>>{};
     for (final page in pageRows) {
-      pagesByMaterial.putIfAbsent(page.materialId, () => []).add(<String, dynamic>{
+      pagesByMaterial
+          .putIfAbsent(page.materialId, () => [])
+          .add(<String, dynamic>{
         'id': page.id,
         'pageOrder': page.pageOrder,
         'imagePath': page.imagePath,
@@ -364,16 +392,44 @@ class PaperCandidateService {
           .toList();
     }
     // 默认/全部错题点：只从本科目已有错题涉及的知识点取范围。
-    final questions = await (db.select(db.questionRecords)
+    final allQuestions = await (db.select(db.questionRecords)
           ..where((t) =>
               t.subjectId.equals(blueprint.subjectId) & t.deletedAt.isNull()))
         .get();
-    if (questions.isEmpty) return const <KnowledgePointRow>[];
+    final questions = allQuestions
+        .where((q) => _inPaperScope(q.createdAt, blueprint.scopeMode))
+        .toList();
+    if (questions.isEmpty && blueprint.scopeMode != 'thisSemester') {
+      return const <KnowledgePointRow>[];
+    }
     final qids = questions.map((q) => q.id).toList();
-    final links = await (db.select(db.questionKnowledgePoints)
-          ..where((t) => t.questionId.isIn(qids)))
-        .get();
+    final links = qids.isEmpty
+        ? const <QuestionKnowledgePointRow>[]
+        : await (db.select(db.questionKnowledgePoints)
+              ..where((t) => t.questionId.isIn(qids)))
+            .get();
     final linkedPointIds = links.map((l) => l.knowledgePointId).toSet();
+    if (blueprint.scopeMode == 'thisSemester') {
+      // N4：旧学段未掌握薄弱知识点随“本学期”范围携带。
+      final archivedQids = allQuestions
+          .where((q) => !_inPaperScope(q.createdAt, blueprint.scopeMode))
+          .map((q) => q.id)
+          .toList();
+      if (archivedQids.isNotEmpty) {
+        final archivedLinks = await (db.select(db.questionKnowledgePoints)
+              ..where((t) => t.questionId.isIn(archivedQids)))
+            .get();
+        final candidates = archivedLinks.map((l) => l.knowledgePointId).toSet();
+        if (candidates.isNotEmpty) {
+          final archivedMastery = await (db.select(db.knowledgeMastery)
+                ..where((t) =>
+                    t.knowledgePointId.isIn(candidates) &
+                    t.score.isSmallerThanValue(0.6)))
+              .get();
+          linkedPointIds.addAll(archivedMastery.map((m) => m.knowledgePointId));
+        }
+      }
+    }
     if (linkedPointIds.isEmpty) return const <KnowledgePointRow>[];
     final points = await (db.select(db.knowledgePoints)
           ..where((t) =>
@@ -396,20 +452,21 @@ class PaperCandidateService {
         .get();
     final scores = {for (final m in mastery) m.knowledgePointId: m.score};
     // G6：未掌握只由真实掌握度判定；无作答记录不参与判断，更不能按 0 默认。
-    return normalPoints
-        .where((p) {
-          final score = scores[p.id];
-          return score != null && score < 0.6;
-        })
-        .toList();
+    return normalPoints.where((p) {
+      final score = scores[p.id];
+      return score != null && score < 0.6;
+    }).toList();
   }
 
   Future<Set<String>> _loadPendingQuestionIds(PaperBlueprint blueprint) async {
     final hiddenIds = await _hiddenPointIds();
-    final questions = await (db.select(db.questionRecords)
+    final allQuestions = await (db.select(db.questionRecords)
           ..where((t) =>
               t.subjectId.equals(blueprint.subjectId) & t.deletedAt.isNull()))
         .get();
+    final questions = allQuestions
+        .where((q) => _inPaperScope(q.createdAt, blueprint.scopeMode))
+        .toList();
     if (questions.isEmpty) return const <String>{};
     final qids = questions.map((q) => q.id).toList();
     final links = await (db.select(db.questionKnowledgePoints)
@@ -495,7 +552,8 @@ class PaperCandidateService {
     if (rows == null || rows.isEmpty) {
       return (lastAt: null, lastCorrect: null, count: 0, wrong: 0);
     }
-    final sorted = [...rows]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final sorted = [...rows]
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     final last = sorted.last;
     return (
       lastAt: last.createdAt,
@@ -614,8 +672,7 @@ class PaperCandidateService {
         } else if (item != null) {
           final text = item.toString().trim();
           if (text.isEmpty) continue;
-          final match =
-              RegExp(r'^([A-D])[\.、．)）]\s*(.*)$').firstMatch(text);
+          final match = RegExp(r'^([A-D])[\.、．)）]\s*(.*)$').firstMatch(text);
           if (match != null) {
             out.add(<String, String>{
               'key': match.group(1)!,

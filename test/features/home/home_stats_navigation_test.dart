@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/actionable_stats_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/notebook_knowledge_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
@@ -37,6 +39,15 @@ void main() {
     final repository = InMemoryQuestionRepository();
     final container = ProviderContainer(overrides: <Override>[
       questionRepositoryProvider.overrideWithValue(repository),
+      currentSchoolTermProvider.overrideWithValue(null),
+      actionableStatsProvider.overrideWith((_) async => const ActionableStats(
+            weakTop: <WeakPointStat>[],
+            recurred: <NotebookPointSummary>[],
+            dueUnreviewedCount: 1,
+            monthlyNewlyMasteredCount: 1,
+            mistakeCategoryCounts: <String, int>{},
+            inferredMistakeCategoryCounts: <String, int>{},
+          )),
     ]);
     addTearDown(container.dispose);
     final router = GoRouter(
@@ -67,34 +78,20 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.ensureVisible(find.text('题库总量'));
-    await tester.tap(find.text('题库总量'));
+    await tester.ensureVisible(find.byKey(const Key('home-stat-due')));
+    await tester.tap(find.byKey(const Key('home-stat-due')));
     await tester.pumpAndSettle();
-    expect(find.text('错题本目标页'), findsOneWidget);
-    expect(container.read(selectedMasteryFilterProvider), isNull);
-    expect(container.read(selectedCreatedTodayFilterProvider), isFalse);
+    expect(find.text('复习目标页'), findsOneWidget);
 
     await returnHome();
-    await tester.ensureVisible(find.text('今日新增'));
-    await tester.tap(find.text('今日新增'));
-    await tester.pumpAndSettle();
-    expect(find.text('错题本目标页'), findsOneWidget);
-    expect(container.read(selectedCreatedTodayFilterProvider), isTrue);
-
-    await returnHome();
-    await tester.ensureVisible(find.text('已掌握'));
-    await tester.tap(find.text('已掌握'));
+    await tester
+        .ensureVisible(find.byKey(const Key('home-stat-month-mastered')));
+    await tester.tap(find.byKey(const Key('home-stat-month-mastered')));
     await tester.pumpAndSettle();
     expect(find.text('错题本目标页'), findsOneWidget);
     expect(
         container.read(selectedMasteryFilterProvider), MasteryLevel.mastered);
     expect(container.read(selectedCreatedTodayFilterProvider), isFalse);
-
-    await returnHome();
-    await tester.ensureVisible(find.text('待复习'));
-    await tester.tap(find.text('待复习'));
-    await tester.pumpAndSettle();
-    expect(find.text('复习目标页'), findsOneWidget);
   });
 
   test('today and mastery filters select the expected questions', () async {
@@ -112,6 +109,7 @@ void main() {
     ));
     final container = ProviderContainer(overrides: <Override>[
       questionRepositoryProvider.overrideWithValue(repository),
+      currentSchoolTermProvider.overrideWithValue(null),
     ]);
     addTearDown(container.dispose);
 
