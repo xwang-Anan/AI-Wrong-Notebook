@@ -2,10 +2,11 @@
 
 > 用途：本机无法通过 ADB 连接设备（daemon 无法启动），以下步骤需把 release APK 拷到
 > BOOX Tab10C Pro 上人工执行并勾选。自动化验证结果见文末。
+> **阶段 O3 补充清单见 `docs/stage-o3-boox-evidence.md`**（自研框选 M / 左栏两级、卡片截断、详情三态 L）。本文件记录 8.6/8.7 总体验收，O3 专项记录另行填写，二者都不能用自动化结果代替。
 
 ## 安装
 
-- 安装包：`dist/ai-wrong-notebook-1.0.0-eink-arm64-20261214-2358.apk`（arm64，36.3MB）
+- 当前安装包：`dist/ai-wrong-notebook-1.0.0-eink-arm64-20261222-0033.apk`（arm64，33.6MB，1.0.0+10；SHA-256 见 `docs/stage-e-evidence.md`）。历史 20261214-2358.apk 仅用于旧验收对照。
 - 通过文件管理器 / 互传 / BOOX 助手安装；首次启动在「设置 → 服务商配置」填写 DeepSeek API Key。
 
 ## 设备与刷新模式（8.7）
@@ -48,10 +49,17 @@
 | 灰度截图状态区分 | 待测 | |
 | 普通/HD/快速/平衡刷新 | 待测 | |
 
-## 已完成的自动化验证（2026-12-14）
+## 已完成的自动化验证（2026-12-14 历史记录）
 
 - `flutter analyze`：0 error / 0 warning，141 条既有风格 info。
 - `flutter test --reporter compact`：**527 通过 / 4 跳过 / 0 失败**。
 - 专项：`backup_service_test`、`seed_importer_test`、`seed_audit_service_test`、
   `app_database_migration_test`、`seed_audit_screen_test` 共 17 用例通过（8.1–8.4 覆盖）。
 - 构建：`build_apk.bat` 成功，APK 36.3MB（`ai-wrong-notebook-1.0.0-eink-arm64-20261214-2358.apk`）。
+
+## 最新自动化验证（2026-12-22，阶段 N 基线；真机验收仍未完成）
+
+- `flutter analyze --no-pub --no-fatal-infos`：**0 error / 0 warning**，158 条既有 info。
+- `flutter test --reporter compact`：**757 通过 / 5 跳过 / 0 失败**（J-b/K/L/M/N 全量）。
+- 当前候选构建：`build_apk.bat` 成功，`dist/ai-wrong-notebook-1.0.0-eink-arm64-20261222-0033.apk`（1.0.0+10，35,181,931 bytes）。
+- 上述自动化结果不含 BOOX 真机数据；8.6/8.7 全链路与本轮 L/M/N 显示/框选项均保持待真机验证。
