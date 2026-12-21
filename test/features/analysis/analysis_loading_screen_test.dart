@@ -56,6 +56,8 @@ class _FailingCandidateAiAnalysisService extends TestAiAnalysisService {
     required String subjectName,
     String? imagePath,
     void Function(String partial)? onPartialResponse,
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) async {
     attempts[correctedText] = (attempts[correctedText] ?? 0) + 1;
     if (correctedText.contains(failedText)) {
@@ -66,6 +68,8 @@ class _FailingCandidateAiAnalysisService extends TestAiAnalysisService {
       subjectName: subjectName,
       imagePath: imagePath,
       onPartialResponse: onPartialResponse,
+      studentHandwriting: studentHandwriting,
+      teacherMarks: teacherMarks,
     );
   }
 }

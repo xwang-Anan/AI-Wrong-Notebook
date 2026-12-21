@@ -10,6 +10,7 @@ import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.d
 import 'package:smart_wrong_notebook/src/data/services/knowledge_point_governance_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/domain/services/classification_validator.dart';
@@ -17,6 +18,7 @@ import 'package:smart_wrong_notebook/src/domain/services/knowledge_candidate_rec
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_point_normalizer.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
+import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
 
 class ClassificationOutcome {
   const ClassificationOutcome({
@@ -180,6 +182,7 @@ class QuestionClassificationService {
     String? errorType,
     List<AnalysisKnowledgePoint> knowledgePointDetails =
         const <AnalysisKnowledgePoint>[],
+    MistakeReason? mistakeReason,
     bool apply = true,
     int analysisVersion = 1,
   }) async {
@@ -276,6 +279,7 @@ class QuestionClassificationService {
         analysisVersion: analysisVersion,
         error: error,
         knowledgePointDetails: knowledgePointDetails,
+        mistakeReason: mistakeReason,
         candidateSources: <String, String>{
           for (final c in candidates) c.point.id: c.point.source,
         },
@@ -369,6 +373,7 @@ class QuestionClassificationService {
     }
     var steps = const <String>[];
     String? mistakeReason;
+    MistakeReason? mistakeReasonDetail;
     var knowledgePointDetails = const <AnalysisKnowledgePoint>[];
     final rawAnalysis = row.aiAnalysisJson;
     if (rawAnalysis != null && rawAnalysis.trim().isNotEmpty) {
@@ -386,6 +391,7 @@ class QuestionClassificationService {
         if (parsed.mistakeReason.trim().isNotEmpty) {
           mistakeReason = parsed.mistakeReason.trim();
         }
+        mistakeReasonDetail = parsed.mistakeReasonDetail;
         for (final point in knowledgePointDetails) {
           final value = point.name.trim();
           if (value.isNotEmpty && !aiKnowledgePoints.contains(value)) {
@@ -418,6 +424,7 @@ class QuestionClassificationService {
       steps: steps,
       errorType: errorType,
       knowledgePointDetails: knowledgePointDetails,
+      mistakeReason: mistakeReasonDetail,
       analysisVersion: analysisVersion,
     );
   }
@@ -693,6 +700,7 @@ class QuestionClassificationService {
     Map<String, String> candidateSources = const <String, String>{},
     List<AnalysisKnowledgePoint> knowledgePointDetails =
         const <AnalysisKnowledgePoint>[],
+    MistakeReason? mistakeReason,
   }) async {
     final now = DateTime.now();
     final effectiveValidation = _withErrorReason(validation, error);
@@ -719,7 +727,8 @@ class QuestionClassificationService {
           role: 'primary',
           source: await _linkSourceFor(primary),
           mistakeRelated:
-              await _mistakeRelatedFor(primary, knowledgePointDetails),
+              await _mistakeRelatedFor(primary, knowledgePointDetails,
+                  reason: mistakeReason),
           analysisVersion: analysisVersion,
           now: now,
         );
@@ -732,7 +741,8 @@ class QuestionClassificationService {
             role: 'secondary',
             source: await _linkSourceFor(id),
             mistakeRelated:
-                await _mistakeRelatedFor(id, knowledgePointDetails),
+                await _mistakeRelatedFor(id, knowledgePointDetails,
+                    reason: mistakeReason),
             analysisVersion: analysisVersion,
             now: now,
           );
@@ -819,6 +829,7 @@ class QuestionClassificationService {
   Future<bool> _mistakeRelatedFor(
     String knowledgePointId,
     List<AnalysisKnowledgePoint> details,
+    {MistakeReason? reason}
   ) async {
     if (details.isEmpty) return true;
     final point = await (db.select(db.knowledgePoints)
@@ -829,7 +840,10 @@ class QuestionClassificationService {
     for (final detail in details) {
       if (detail.name.isNotEmpty &&
           KnowledgePointNormalizer.matchKey(detail.name) == key) {
-        return detail.mistakeRelated;
+        return MistakeReasonValidator.resolveMistakeRelated(
+          detail.mistakeRelated,
+          reason: reason,
+        );
       }
     }
     return true;

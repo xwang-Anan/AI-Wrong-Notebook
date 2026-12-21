@@ -5,6 +5,9 @@ import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.d
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_mastery_model.dart';
 import 'package:smart_wrong_notebook/src/domain/services/weak_point_ranking.dart';
+import 'dart:convert';
+import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 
 /// 科目分析聚合结果（6.4 / 6.5 / 6.8）。
 class SubjectAnalysisReport {
@@ -18,6 +21,9 @@ class SubjectAnalysisReport {
     required this.errorTypeCounts,
     required this.weakPoints,
     required this.chapters,
+    this.mistakeCategoryCounts = const <String, int>{},
+    this.inferredMistakeCategoryCounts = const <String, int>{},
+    this.recurrenceHints = const <String>[],
   });
 
   final String subjectId;
@@ -29,6 +35,9 @@ class SubjectAnalysisReport {
   final Map<String, int> errorTypeCounts;
   final List<WeakPointRow> weakPoints;
   final List<ChapterHeatCell> chapters;
+  final Map<String, int> mistakeCategoryCounts;
+  final Map<String, int> inferredMistakeCategoryCounts;
+  final List<String> recurrenceHints;
 
   /// 无作答时返回 null（“暂无作答”，不能当成 0%）。
   double? get accuracy =>
@@ -162,13 +171,43 @@ class SubjectAnalysisService {
 
     int unmasteredQuestions = 0;
     final errorTypeCounts = <String, int>{};
+    final mistakeCategoryCounts = <String, int>{};
+    final inferredMistakeCategoryCounts = <String, int>{};
     for (final q in questions) {
       if (q.masteryLevel != 'mastered') unmasteredQuestions++;
       final type = (q.errorType ?? '').trim();
       if (type.isNotEmpty) {
         errorTypeCounts[type] = (errorTypeCounts[type] ?? 0) + 1;
       }
+      final raw = q.aiAnalysisJson;
+      if (raw != null && raw.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            final analysis = AnalysisResult.fromJson(
+                Map<String, dynamic>.from(decoded));
+            final reason = analysis.mistakeReasonDetail;
+            final category = reason?.category.trim() ?? '';
+            if (category.isNotEmpty) {
+              if (reason!.evidence == MistakeReasonEvidence.inferred) {
+                inferredMistakeCategoryCounts[category] =
+                    (inferredMistakeCategoryCounts[category] ?? 0) + 1;
+              } else {
+                mistakeCategoryCounts[category] =
+                    (mistakeCategoryCounts[category] ?? 0) + 1;
+              }
+            }
+          }
+        } on FormatException {
+          // 旧数据或损坏 JSON 不计入错因分布。
+        }
+      }
     }
+    final recurrenceHints = <String>[
+      for (final entry in mistakeCategoryCounts.entries)
+        if (entry.value >= 3)
+          '「${entry.key}」已复发 ${entry.value} 次，可能为概念不懂，请家长确认后改判',
+    ];
 
     // 2) 题目-知识点关联：用于薄弱排行的未掌握数/总数与章节错题数。
     final totalQuestionsByPoint = <String, int>{};
@@ -340,6 +379,9 @@ class SubjectAnalysisService {
       errorTypeCounts: errorTypeCounts,
       weakPoints: weakPoints,
       chapters: chapters,
+      mistakeCategoryCounts: mistakeCategoryCounts,
+      inferredMistakeCategoryCounts: inferredMistakeCategoryCounts,
+      recurrenceHints: recurrenceHints,
     );
   }
 }

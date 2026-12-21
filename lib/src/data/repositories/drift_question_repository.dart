@@ -497,6 +497,9 @@ class DriftQuestionRepository implements QuestionRepository {
                   : existingRecord?.questionTypeDecisionJson,
             ),
             questionTypeLocked: Value(record.questionTypeLocked),
+            printedQuestionText: Value(record.printedQuestionText),
+            studentHandwriting: Value(record.studentHandwriting),
+            teacherMarks: Value(record.teacherMarks),
           ),
         );
 
@@ -690,6 +693,9 @@ class DriftQuestionRepository implements QuestionRepository {
       questionTypeDecision: _parseJsonObject(row.questionTypeDecisionJson)
           ?._toQuestionTypeDecision(),
       questionTypeLocked: row.questionTypeLocked,
+      printedQuestionText: row.printedQuestionText ?? '',
+      studentHandwriting: row.studentHandwriting ?? '',
+      teacherMarks: row.teacherMarks ?? '',
     );
   }
 

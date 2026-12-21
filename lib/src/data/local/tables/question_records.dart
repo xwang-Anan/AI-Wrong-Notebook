@@ -54,6 +54,11 @@ class QuestionRecords extends Table {
   BoolColumn get questionTypeLocked =>
       boolean().withDefault(const Constant(false))();
 
+  // v18（K1）：印刷题干、学生手写、教师批改痕迹三部分提取结果。
+  TextColumn get printedQuestionText => text().nullable()();
+  TextColumn get studentHandwriting => text().nullable()();
+  TextColumn get teacherMarks => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

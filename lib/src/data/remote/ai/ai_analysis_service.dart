@@ -15,6 +15,8 @@ import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.d
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
+import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/wrong_word_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
@@ -147,6 +149,9 @@ class AiQuestionExtractionResult {
     required this.normalizedQuestionText,
     this.subject,
     this.splitResult,
+    this.printedQuestionText = '',
+    this.studentHandwriting = '',
+    this.teacherMarks = '',
   });
 
   factory AiQuestionExtractionResult.fromJson(Map<String, dynamic> json) {
@@ -168,6 +173,9 @@ class AiQuestionExtractionResult {
               Map<String, dynamic>.from(splitResultJson),
             )
           : null,
+      printedQuestionText: json['printedQuestionText'] as String? ?? '',
+      studentHandwriting: json['studentHandwriting'] as String? ?? '',
+      teacherMarks: json['teacherMarks'] as String? ?? '',
     );
   }
 
@@ -175,6 +183,9 @@ class AiQuestionExtractionResult {
   final String normalizedQuestionText;
   final Subject? subject;
   final QuestionSplitResult? splitResult;
+  final String printedQuestionText;
+  final String studentHandwriting;
+  final String teacherMarks;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -182,6 +193,9 @@ class AiQuestionExtractionResult {
       'normalizedQuestionText': normalizedQuestionText,
       'subject': subject?.name,
       'splitResult': splitResult?.toJson(),
+      'printedQuestionText': printedQuestionText,
+      'studentHandwriting': studentHandwriting,
+      'teacherMarks': teacherMarks,
     };
   }
 }
@@ -234,6 +248,7 @@ class AiAnalysisService {
     this.materialContextLoader,
     this.taxonomy,
     this.questionRepository,
+    this.deferConsistencyReview = false,
     AiHttpClient? httpClient,
     ImageProcessingService? imageProcessingService,
   })  : _httpClient = httpClient ?? AiHttpClient.shared,
@@ -252,6 +267,9 @@ class AiAnalysisService {
 
   /// J11：题型判定落库（家长纠正/自动判定）。
   final QuestionRepository? questionRepository;
+
+  /// K8：有错误证据时不再阻塞解析流程，改为“复核中”并由后台服务复核。
+  final bool deferConsistencyReview;
 
   /// 6.7：拍照/选图阶段预热到 AI 服务域的 TCP 连接，只做握手不发请求，
   /// 不会产生任何计费调用；失败静默忽略。
@@ -495,6 +513,8 @@ class AiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath, // 可选：图片路径
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) async {
     debugPrint('[AiAnalysisService] analyzeQuestion called');
     debugPrint(
@@ -504,6 +524,8 @@ class AiAnalysisService {
 
     var textForAnalysis = correctedText;
     var resolvedSubject = _parseSubject(subjectName);
+    var handwriting = studentHandwriting;
+    var marks = teacherMarks;
 
     if (imagePath != null && File(imagePath).existsSync()) {
       final shouldSolveImageDirectly = isGraphicalQuestion(
@@ -516,6 +538,8 @@ class AiAnalysisService {
           correctedText: correctedText,
           subjectName: resolvedSubject?.name ?? subjectName,
           imagePath: imagePath,
+          studentHandwriting: handwriting,
+          teacherMarks: marks,
         );
       }
 
@@ -527,6 +551,8 @@ class AiAnalysisService {
       if (extraction.normalizedQuestionText.isNotEmpty) {
         textForAnalysis = extraction.normalizedQuestionText;
       }
+      if (handwriting.isEmpty) handwriting = extraction.studentHandwriting;
+      if (marks.isEmpty) marks = extraction.teacherMarks;
       resolvedSubject ??= extraction.subject;
     }
 
@@ -534,6 +560,8 @@ class AiAnalysisService {
       correctedText: textForAnalysis,
       subjectName: resolvedSubject?.name ?? subjectName,
       imagePath: imagePath,
+      studentHandwriting: handwriting,
+      teacherMarks: marks,
     );
   }
 
@@ -578,6 +606,9 @@ class AiAnalysisService {
         normalizedQuestionText: extraction.normalizedQuestionText,
         subject: extraction.subject,
         splitResult: extraction.splitResult,
+        printedQuestionText: extraction.printedQuestionText,
+        studentHandwriting: extraction.studentHandwriting,
+        teacherMarks: extraction.teacherMarks,
       );
     } on DioException catch (e) {
       debugPrint(
@@ -694,6 +725,8 @@ class AiAnalysisService {
     required String subjectName,
     String? imagePath,
     void Function(String partial)? onPartialResponse,
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) async {
     debugPrint('[AiAnalysisService] analyzeExtractedQuestion called');
     final analysisStopwatch = Stopwatch()..start();
@@ -718,6 +751,8 @@ class AiAnalysisService {
       subjectName,
       isGraphicalQuestion: shouldAnalyzeImageFirst,
       studentProfileSuffix: profileSuffix,
+      studentHandwriting: studentHandwriting,
+      teacherMarks: teacherMarks,
     );
     final systemPrompt = await _loadAnalysisSystemPrompt();
     final isCompositeLanguageAnalysis =
@@ -1843,6 +1878,21 @@ class AiAnalysisService {
       questionText: questionText,
     );
 
+    if (deferConsistencyReview &&
+        (check.forceManualReview ||
+            check.isSuspicious ||
+            analysis.visualAssumptionStatus ==
+                VisualAssumptionStatus.needsReview)) {
+      return analysis.copyWith(
+        consistencyStatus: AnalysisConsistencyStatus.reviewing,
+        consistencyNote: check.note.isNotEmpty
+            ? '解析复核中：${check.note}'
+            : '解析复核中，当前解析仍可使用。',
+        wasVerifierUsed: false,
+        autoReviewAttempted: false,
+      );
+    }
+
     if (check.forceManualReview) {
       return analysis.copyWith(
         consistencyStatus: AnalysisConsistencyStatus.needsReview,
@@ -1879,31 +1929,15 @@ class AiAnalysisService {
     }
 
     try {
-      final prompt = _buildConsistencyVerificationPrompt(
+      return await _requestConsistencyVerification(
+        analysis: analysis,
         questionText: questionText,
         subjectName: subjectName,
-        analysis: analysis,
+        imagePath: imagePath,
+        imageBytes: imageBytes,
         issueSummary: check.note,
+        config: config,
       );
-      final content = imageBytes != null && imagePath != null
-          ? await _requestAiContentWithImage(
-              config: config,
-              systemPrompt: _consistencyVerifierSystemPrompt,
-              prompt: prompt,
-              imageBytes: imageBytes,
-              maxTokens: 1200,
-              imageDetail: 'high',
-              temperature: 0.1,
-            )
-          : await _requestAiContent(
-              config: config,
-              systemPrompt: _consistencyVerifierSystemPrompt,
-              prompt: prompt,
-              maxTokens: 1000,
-              temperature: 0.1,
-            );
-      final verification = _parseConsistencyVerificationResponse(content);
-      return _applyConsistencyVerification(analysis, verification);
     } catch (e) {
       debugPrint('[AiAnalysisService] consistency verifier failed: $e');
       return analysis.copyWith(
@@ -1917,7 +1951,45 @@ class AiAnalysisService {
   _ConsistencyCheck _detectAnalysisConsistencyIssue(
     AnalysisResult analysis, {
     String? questionText,
+    bool includeReviewTriggers = true,
   }) {
+    if (includeReviewTriggers) {
+      final triggerNotes = <String>[];
+      if (analysis.localCheckIssues.isNotEmpty) {
+        triggerNotes.add('本地校验发现问题：${analysis.localCheckIssues.join('；')}');
+      }
+      if (analysis.visualAssumptions?.needsManualReview == true) {
+        triggerNotes.add('读图假设需要人工核对：'
+            '${analysis.visualAssumptions!.reviewReason}');
+      }
+      final outOfSyllabus = <String>[
+        ...analysis.steps,
+        analysis.studyAdvice,
+      ].any((text) => text.contains('超纲'));
+      if (outOfSyllabus) {
+        triggerNotes.add('解析中出现超纲标注，需复核是否超纲。');
+      }
+      final reason = analysis.mistakeReasonDetail ??
+          MistakeReason.tryParse(analysis.mistakeReason);
+      // 旧版字符串错因无结构化类别，按兼容读取处理，不触发错因门槛复核；
+      // 只有新格式结构化错因才做 K4 门槛检查（K8 触发项）。
+      if (reason != null && reason.category.trim().isNotEmpty) {
+        final validation = MistakeReasonValidator.validate(
+          reason,
+          questionText: questionText ?? '',
+        );
+        if (validation.violations.isNotEmpty) {
+          triggerNotes.add('错因门槛不合格：${validation.violations.join('；')}');
+        }
+      }
+      if (triggerNotes.isNotEmpty) {
+        return _ConsistencyCheck(
+          isSuspicious: true,
+          isUnverifiable: false,
+          note: triggerNotes.join('；'),
+        );
+      }
+    }
     final targetMismatch = _detectGraphicalTargetMismatch(
       analysis,
       questionText: questionText,
@@ -2329,6 +2401,80 @@ class AiAnalysisService {
     ).forceManualReview;
   }
 
+  /// K8：对已保存题目执行一次独立复核（后台自动复核与“解析有问题”手动入口共用）。
+  Future<AnalysisResult> verifySavedAnalysisForReview(
+    QuestionRecord question,
+  ) async {
+    final analysis = question.analysisResult;
+    if (analysis == null) {
+      throw AiAnalysisException('当前题目没有可复核的解析结果');
+    }
+    final subjectName = analysis.subject?.name ?? question.subjectId ?? '';
+    final config = await _requireConfig();
+    final imagePath =
+        question.imagePath.trim().isEmpty ? null : question.imagePath;
+    Uint8List? imageBytes;
+    if (imagePath != null) {
+      try {
+        final file = File(imagePath);
+        if (await file.exists()) imageBytes = await file.readAsBytes();
+      } catch (_) {
+        // 图片不可读时仍按文字解析复核。
+      }
+    }
+    final check = _detectAnalysisConsistencyIssue(
+      analysis,
+      questionText: question.correctedText,
+    );
+    return _requestConsistencyVerification(
+      analysis: analysis,
+      questionText: question.correctedText,
+      subjectName: subjectName,
+      imagePath: imageBytes == null ? null : imagePath,
+      imageBytes: imageBytes,
+      issueSummary: check.note.isEmpty
+          ? '人工要求重新复核最终答案与步骤是否一致。'
+          : check.note,
+      config: config,
+    );
+  }
+
+  Future<AnalysisResult> _requestConsistencyVerification({
+    required AnalysisResult analysis,
+    required String questionText,
+    required String subjectName,
+    required String? imagePath,
+    required Uint8List? imageBytes,
+    required String issueSummary,
+    required AiProviderConfig config,
+  }) async {
+    final prompt = _buildConsistencyVerificationPrompt(
+      questionText: questionText,
+      subjectName: subjectName,
+      analysis: analysis,
+      issueSummary: issueSummary,
+    );
+    final content = imageBytes != null && imagePath != null
+        ? await _requestAiContentWithImage(
+            config: config,
+            systemPrompt: _consistencyVerifierSystemPrompt,
+            prompt: prompt,
+            imageBytes: imageBytes,
+            maxTokens: 1200,
+            imageDetail: 'high',
+            temperature: 0.1,
+          )
+        : await _requestAiContent(
+            config: config,
+            systemPrompt: _consistencyVerifierSystemPrompt,
+            prompt: prompt,
+            maxTokens: 1000,
+            temperature: 0.1,
+          );
+    final verification = _parseConsistencyVerificationResponse(content);
+    return _applyConsistencyVerification(analysis, verification);
+  }
+
   String _buildConsistencyVerificationPrompt({
     required String questionText,
     required String subjectName,
@@ -2455,7 +2601,12 @@ class AiAnalysisService {
           verification.reason.isNotEmpty ? verification.reason : 'AI 已复核并修正答案。',
       wasVerifierUsed: true,
     );
-    final check = _detectAnalysisConsistencyIssue(repaired);
+    // 复核修正后只保留答案/步骤一致性检查；读图假设、错因门槛等复核触发项
+    // 由下方单独合并进提示，不能反过来把已经修正的答案退回旧解析。
+    final check = _detectAnalysisConsistencyIssue(
+      repaired,
+      includeReviewTriggers: false,
+    );
     if (check.isSuspicious) {
       return analysis.copyWith(
         consistencyStatus: AnalysisConsistencyStatus.needsReview,
@@ -3223,22 +3374,28 @@ class AiAnalysisService {
   "steps": ["解题步骤1", "解题步骤2"],
   "aiTags": ["题型/方法/材料词1", "题型/方法/材料词2"],
   "knowledgePoints": [{"name":"主题级知识点名称","note":"针对本题的一句说明","role":"primary","mistakeRelated":true}],
-  "mistakeReason": "错误原因分析",
+  "mistakeReason": {
+    "category": "从 概念不懂/方法不会/审题漏看/计算失误/记忆不牢/表达不规范/字形/拼音/拼写/作图/单位 中选一",
+    "detail": "具体描述这个学生在这道题上怎么错的，必须引用学生原式/原句，10-60字；无作答时以“可能”开头",
+    "evidence": "student_work|answer_only|inferred",
+    "divergencePoint": "第一处分歧点（有作答时填写，无作答题留空）",
+    "confidence": "high|medium|low"
+  },
   "studyAdvice": "学习建议"
 }''';
 
   static const _defaultExtractionSystemPrompt =
       r'''你是一个专业的教辅录入员，负责把题目图片整理成可存储、可检索的结构化文本。
 
-你的任务是：
-1. 识别图片中的原始题目内容
-2. 忽略无关的手写批改痕迹、圈画、红叉等内容
-3. 输出适合存入题库的规范化题目文本
-4. 判断题目所属科目
-5. 数学公式使用 LaTeX 或 Markdown 友好的表达，保持题意完整
+你的任务是分三部分提取：
+1. printedQuestionText：印刷题干、选项、空格、材料段与小题结构；含图形描述
+2. studentHandwriting：学生手写的答案、关键步骤和涂改；看不清的地方标 [不清]，不要脑补
+3. teacherMarks：教师红笔/批改标记/圈画/分数；没有就留空
+
+同时输出适合存入题库的规范化题目文本并判断科目。
 
 重要规则：
-- 必须以图片内容为准，不要虚构缺失内容
+- 必须以图片内容为准，不要虚构缺失内容；看不清标 [不清]；没有学生手写时 studentHandwriting 为空字符串
 - extractedQuestionText 保留尽量忠实的识别结果
 - normalizedQuestionText 输出更适合展示、搜索和后续 AI 分析的规范文本
 - 如果图片无法识别出有效题目，两个文本字段都返回空字符串
@@ -3260,6 +3417,9 @@ class AiAnalysisService {
 返回格式必须严格如下（不要包含 markdown 代码块标记，使用纯 JSON）：
 {
   "subject": "自动判断的科目名称",
+  "printedQuestionText": "印刷题干（不含学生手写和教师批改）",
+  "studentHandwriting": "学生手写答案/关键步骤/涂改；看不清标 [不清]，没有则空字符串",
+  "teacherMarks": "教师批改痕迹；没有则空字符串",
   "extractedQuestionText": "从图片提取的原始题目文本",
   "normalizedQuestionText": "整理后的标准题目文本"
 }''';
@@ -3430,6 +3590,8 @@ class AiAnalysisService {
         '若题目包含图形/示意图，请先忠实描述原图中真实看到的图形类型、边界、标注和目标区域；看不清就写不确定，不要猜成梯形/半圆/扇形等特定题型。');
     buffer.writeln(
         '请输出 subject、extractedQuestionText、normalizedQuestionText。方程组或多行公式请使用 aligned/cases 环境，不要使用 \\newline。');
+    buffer.writeln(
+        '必须同时输出 printedQuestionText（印刷题干）、studentHandwriting（学生手写答案、关键步骤与涂改；看不清写 [不清]，没有留空）、teacherMarks（教师红笔批改/圈画/分数，没有留空）。三部分分开，不要把学生手写混入印刷题干。');
     return buffer.toString();
   }
 
@@ -3527,6 +3689,8 @@ class AiAnalysisService {
     String subjectName, {
     bool isGraphicalQuestion = false,
     String studentProfileSuffix = '',
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) {
     final buffer = StringBuffer();
     if (_parseSubject(subjectName) == Subject.unknown) {
@@ -3547,6 +3711,21 @@ class AiAnalysisService {
     }
     buffer.writeln(correctedText);
     buffer.writeln();
+    if (studentHandwriting.trim().isNotEmpty) {
+      buffer.writeln('学生手写作答（只作对照分析用，不当作正确答案）：');
+      buffer.writeln(studentHandwriting.trim());
+      buffer.writeln();
+      buffer.writeln(
+          '对照要求：逐步比对学生作答与正确解法，找出第一处分歧点填入 divergencePoint；'
+          'mistakeReason.detail 必须引用学生原式或原句（10-60字），evidence 用 student_work 或 answer_only。');
+    } else {
+      buffer.writeln('未识别到学生作答：mistakeReason 使用“可能…”的表述，evidence 只能是 inferred，confidence 为 low。');
+    }
+    if (teacherMarks.trim().isNotEmpty) {
+      buffer.writeln('教师批改痕迹（用于辅助定位错处，不当作解题依据）：');
+      buffer.writeln(teacherMarks.trim());
+      buffer.writeln();
+    }
     if (isGraphicalQuestion) {
       buffer.writeln('图形/示意图题分析要求：');
       buffer.writeln('1. 第一目标是直接根据原图理解题目并完成解题，不要把人工确认作为解题前置条件。');
@@ -3571,6 +3750,10 @@ class AiAnalysisService {
     }
     buffer.writeln(
         '请以 JSON 格式返回完整的本题分析结果，包含 subject、reconstructedQuestionText、visualAssumptions、finalAnswer、finalAnswerDerivation、steps、aiTags、knowledgePoints、mistakeReason、studyAdvice 字段。reconstructedQuestionText 是 AI 根据题目文本或读图理解整理出的完整题干；图形题的 reconstructedQuestionText 只能包含与求解目标直接相关、且从图片可确认的条件，不要强行命名外部轮廓或解释无关数字。visualAssumptions 格式为 {"targetObject":"","targetQuestion":"","measurements":[{"label":"","meaning":"","usedInSolution":true,"evidence":"image|text|inferred","confidence":"high|medium|low"}],"solutionBasis":[""],"uncertainItems":[""],"needsManualReview":false,"reviewReason":""}；所有步骤使用的图中标注都必须先出现在 measurements 或 solutionBasis 中。finalAnswerDerivation 必须只说明 finalAnswer 的来源，不能列出与 finalAnswer 互斥的另一个答案；finalAnswer、finalAnswerDerivation、steps 最后一条必须一致。方程组或多行公式请使用 aligned/cases 环境，不要使用 \\newline。');
+    buffer.writeln(
+        'mistakeReason 必须是对象 {"category":"概念不懂|方法不会|审题漏看|计算失误|记忆不牢|表达不规范|字形|拼音|拼写|作图|单位","detail":"10-60字且含本题具体元素的学生错因","evidence":"student_work|answer_only|inferred","divergencePoint":"第一处分歧点，无作答题留空","confidence":"high|medium|low"}。'
+        '有作答时 detail 要引用学生原式/原句；无作答时用“可能…”且 evidence=inferred、confidence=low；不要写“粗心/不认真/没看清/基础不牢/审题不清”这类空话。'
+        '学科类别提示：语文错别字/字形写“字形”、拼音注音写“拼音”、英语拼写写“拼写”、作图步骤/画图写“作图”、单位漏写写“单位”；数学计算过程错写“计算失误”，应用题等列式或思路错写“方法不会/概念不懂”。');
     if (_parseSubject(subjectName) == Subject.chinese) {
       buffer.writeln(
           '语文题额外返回 wrongWords 数组：只记录本题确证的字词书写错误，每条 {"word":"字或词","errorType":"形近|同音|笔画|漏写|多写"}；没有确证错误返回空数组，不得臆造或把正确答案当作错误。');
@@ -3633,7 +3816,9 @@ class AiAnalysisService {
 
   void _writeTypedGenerationRequirements(
     StringBuffer buffer,
-    ExerciseQuestionTypeDecision decision,
+    ExerciseQuestionTypeDecision decision, {
+    bool targetMistakeReason = true,
+  }
   ) {
     final type = decision.type;
     buffer.writeln('题型判定：${type.label}（${type.name}，'
@@ -3658,7 +3843,9 @@ class AiAnalysisService {
         '如果达不到标准，就降为同知识点更基础的题；绝不能返回空数组或占位题。');
     buffer.writeln('2. 答案正确、题干自包含、条件刚好够用、问法无歧义、解析与答案一致是硬约束；'
         '新颖性可以让步，但不能为了新颖改变题型或制造错题。');
-    buffer.writeln('3. 至少一道题针对本题错因/易错步骤设计；不要只换数字（计算类除外，计算类只换数字/条件/表达并锁形态）。');
+    buffer.writeln(targetMistakeReason
+        ? '3. 至少一道题针对本题错因/易错步骤设计；不要只换数字（计算类除外，计算类只换数字/条件/表达并锁形态）。'
+        : '3. 当前没有可用错因时，围绕同一知识点和易错步骤设计变式；不要虚构或引用未给出的学生错因。');
     buffer.writeln('4. 不要求每题有选项；如给选项必须 A-D 四项、同构、答案唯一、干扰项来自具体误解；'
         '不需要选项可省略 options，answer 写数值/表达式/文字。');
     buffer.writeln('5. 同一次调用先输出 plan（含 anchor、items，item 含 difficulty、typeForm、misconception），'
@@ -3668,12 +3855,21 @@ class AiAnalysisService {
     buffer.writeln('7. 如内容含 LaTeX，必须写成合法 JSON 转义，例如 \\\\frac、\\\\times、\\\\(x\\\\)。');
   }
 
+  /// K6：inferred 错因不参与出题，退回按知识点出题。
+  bool _exerciseMistakeReasonUsable(AnalysisResult? analysis) {
+    if (analysis == null || analysis.mistakeReason.trim().isEmpty) return false;
+    final detail = analysis.mistakeReasonDetail ??
+        MistakeReason.tryParse(analysis.mistakeReason);
+    return detail?.evidence != MistakeReasonEvidence.inferred;
+  }
+
   String _buildExerciseGenerationPrompt(
     QuestionRecord question, {
     String referenceKnowledge = '',
     ExerciseQuestionTypeDecision? decision,
   }) {
     final analysis = question.analysisResult;
+    final usableMistakeReason = _exerciseMistakeReasonUsable(analysis);
     final questionText = question.normalizedQuestionText.trim().isNotEmpty
         ? question.normalizedQuestionText.trim()
         : question.extractedQuestionText.trim();
@@ -3724,7 +3920,7 @@ class AiAnalysisService {
           buffer.writeln('- $point');
         }
       }
-      if (analysis.mistakeReason.trim().isNotEmpty) {
+      if (usableMistakeReason) {
         buffer.writeln();
         buffer.writeln('错因：${analysis.mistakeReason}');
       }
@@ -3743,7 +3939,11 @@ class AiAnalysisService {
     }
     buffer.writeln();
     if (decision != null) {
-      _writeTypedGenerationRequirements(buffer, decision);
+      _writeTypedGenerationRequirements(
+        buffer,
+        decision,
+        targetMistakeReason: usableMistakeReason,
+      );
       return buffer.toString();
     }
     buffer.writeln('生成要求：');
@@ -3751,8 +3951,9 @@ class AiAnalysisService {
         '1. generatedExercises 最多 3 道，简单、同级、提高各一道；如果无法保证质量，可以少于 3 道。');
     buffer.writeln(
         '2. 三道题围绕同一核心知识点，但变式方式必须互不相同：简单题同结构降难度，同级题换结构或换问法（逆向问、补条件、换情境、换设问角度），提高题多一步推理或组合相邻知识点。禁止只换数字、只换人名地名的伪变式。');
-    buffer.writeln(
-        '3. 至少一道题针对上面的错因设计，让学生在这道题上必须避开原来的错误。');
+    buffer.writeln(usableMistakeReason
+        ? '3. 至少一道题针对上面的错因设计，让学生在这道题上必须避开原来的错误。'
+        : '3. 没有可用错因时，围绕上面的知识点设计变式题，不要虚构学生错因。');
     buffer.writeln(
         '4. 题干自包含、条件刚好够用、数字不凑整、情境真实；不得出现不用理解题意、只认关键词就能列式的题。');
     buffer.writeln(
@@ -3771,6 +3972,7 @@ class AiAnalysisService {
     ExerciseQuestionTypeDecision? decision,
   }) {
     final analysis = question.analysisResult;
+    final usableMistakeReason = _exerciseMistakeReasonUsable(analysis);
     var questionText = question.normalizedQuestionText.trim().isNotEmpty
         ? question.normalizedQuestionText.trim()
         : question.extractedQuestionText.trim();
@@ -3834,7 +4036,7 @@ class AiAnalysisService {
           buffer.writeln('- $point');
         }
       }
-      if (analysis.mistakeReason.trim().isNotEmpty) {
+      if (usableMistakeReason) {
         buffer.writeln();
         buffer.writeln('错因：${analysis.mistakeReason}');
       }
@@ -3861,7 +4063,11 @@ class AiAnalysisService {
         buffer.writeln('新材料短文（不计题目与选项）长度不超过 800 字，超出会被判为无效。');
       }
       buffer.writeln();
-      _writeTypedGenerationRequirements(buffer, decision);
+      _writeTypedGenerationRequirements(
+        buffer,
+        decision,
+        targetMistakeReason: usableMistakeReason,
+      );
       return buffer.toString();
     }
     buffer.writeln('生成要求：');
@@ -4163,6 +4369,11 @@ class AiAnalysisService {
       extractedQuestionText: extractedQuestionText,
       normalizedQuestionText: normalizedQuestionText,
       splitResult: _defaultSplitQuestionCandidates(splitSeed, subject: subject),
+      printedQuestionText:
+          (map['printedQuestionText'] as String?)?.trim() ?? '',
+      studentHandwriting:
+          (map['studentHandwriting'] as String?)?.trim() ?? '',
+      teacherMarks: (map['teacherMarks'] as String?)?.trim() ?? '',
     );
   }
 
@@ -4180,6 +4391,11 @@ class AiAnalysisService {
     final visualAssumptions = _parseVisualAssumptions(map['visualAssumptions']);
     final knowledgePointDetails = _parseKnowledgePointDetails(map);
 
+    final rawReason = map['mistakeReason'];
+    final parsedReason = MistakeReason.tryParse(rawReason);
+    final reasonDetail = parsedReason?.detail.trim() ?? '';
+    final reasonText = parsedReason?.displayText ??
+        (rawReason is String ? rawReason.trim() : '');
     return ParsedAnalysisResult(
       rawContent: content,
       subject: subject,
@@ -4203,9 +4419,11 @@ class AiAnalysisService {
           .where((text) => text.isNotEmpty)
           .toList(),
       knowledgePointDetails: knowledgePointDetails,
-      mistakeReason: _normalizeExtractedQuestionText(
-        map['mistakeReason'] as String? ?? '',
-      ),
+      mistakeReason: _normalizeExtractedQuestionText(reasonText),
+      mistakeReasonDetail: parsedReason,
+      localCheckWarnings: reasonDetail.isEmpty && reasonText.isNotEmpty
+          ? const <String>['旧格式错因字符串，已按 inferred 兼容读取']
+          : const <String>[],
       studyAdvice: _normalizeExtractedQuestionText(
         map['studyAdvice'] as String? ?? '',
       ),
@@ -7679,8 +7897,12 @@ class ParsedAnalysisResult extends AnalysisResult {
     super.consistencyStatus,
     super.consistencyNote,
     super.wasVerifierUsed,
+    super.autoReviewAttempted,
     super.wrongWords = const <WrongWordRecord>[],
     super.knowledgePointDetails = const <AnalysisKnowledgePoint>[],
+    super.mistakeReasonDetail,
+    super.localCheckIssues = const <String>[],
+    super.localCheckWarnings = const <String>[],
   });
 
   final String rawContent;
@@ -7701,8 +7923,12 @@ class ParsedAnalysisResult extends AnalysisResult {
     AnalysisConsistencyStatus? consistencyStatus,
     String? consistencyNote,
     bool? wasVerifierUsed,
+    bool? autoReviewAttempted,
     List<WrongWordRecord>? wrongWords,
     List<AnalysisKnowledgePoint>? knowledgePointDetails,
+    MistakeReason? mistakeReasonDetail,
+    List<String>? localCheckIssues,
+    List<String>? localCheckWarnings,
   }) {
     return ParsedAnalysisResult(
       rawContent: rawContent,
@@ -7727,7 +7953,12 @@ class ParsedAnalysisResult extends AnalysisResult {
       consistencyStatus: consistencyStatus ?? this.consistencyStatus,
       consistencyNote: consistencyNote ?? this.consistencyNote,
       wasVerifierUsed: wasVerifierUsed ?? this.wasVerifierUsed,
+      autoReviewAttempted:
+          autoReviewAttempted ?? this.autoReviewAttempted,
       wrongWords: wrongWords ?? this.wrongWords,
+      mistakeReasonDetail: mistakeReasonDetail ?? this.mistakeReasonDetail,
+      localCheckIssues: localCheckIssues ?? this.localCheckIssues,
+      localCheckWarnings: localCheckWarnings ?? this.localCheckWarnings,
     );
   }
 }
@@ -7800,6 +8031,8 @@ class _FakeAiAnalysisService extends AiAnalysisService {
     required String subjectName,
     String? imagePath,
     void Function(String partial)? onPartialResponse,
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) async {
     return _fakeResult();
   }
@@ -7809,6 +8042,8 @@ class _FakeAiAnalysisService extends AiAnalysisService {
     required String correctedText,
     required String subjectName,
     String? imagePath,
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) async {
     return _fakeResult();
   }
@@ -7883,6 +8118,8 @@ class TestAiAnalysisService extends AiAnalysisService {
     required String subjectName,
     String? imagePath,
     void Function(String partial)? onPartialResponse,
+    String studentHandwriting = '',
+    String teacherMarks = '',
   }) async {
     analysisCallCount++;
     if (imagePath != null) analysisImageCallCount++;

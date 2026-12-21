@@ -1,6 +1,7 @@
 import 'subject.dart';
 import 'analysis_knowledge_point.dart';
 import 'wrong_word_record.dart';
+import 'mistake_reason.dart';
 
 export 'analysis_knowledge_point.dart';
 
@@ -10,6 +11,7 @@ enum AnalysisConsistencyStatus {
   repaired,
   needsReview,
   unverifiable,
+  reviewing,
 }
 
 enum VisualAssumptionStatus {
@@ -130,8 +132,12 @@ class AnalysisResult {
     this.consistencyStatus = AnalysisConsistencyStatus.unchecked,
     this.consistencyNote = '',
     this.wasVerifierUsed = false,
+    this.autoReviewAttempted = false,
     this.wrongWords = const <WrongWordRecord>[],
     this.knowledgePointDetails = const <AnalysisKnowledgePoint>[],
+    this.mistakeReasonDetail,
+    this.localCheckIssues = const <String>[],
+    this.localCheckWarnings = const <String>[],
   });
 
   factory AnalysisResult.fromJson(Map<String, dynamic> json) {
@@ -148,6 +154,7 @@ class AnalysisResult {
         .where((text) => text.isNotEmpty)
         .toList();
 
+    final parsedReason = MistakeReason.tryParse(json['mistakeReason']);
     return AnalysisResult(
       subject: subject,
       finalAnswer: json['finalAnswer'] as String? ?? '',
@@ -168,14 +175,23 @@ class AnalysisResult {
       ),
       knowledgePoints: displayKnowledgePoints,
       knowledgePointDetails: knowledgePointDetails,
-      mistakeReason: json['mistakeReason'] as String? ?? '',
+      mistakeReason: parsedReason?.displayText ??
+          (json['mistakeReason'] is String
+              ? json['mistakeReason'] as String
+              : json['mistakeReason']?.toString() ?? ''),
+      mistakeReasonDetail: parsedReason,
       studyAdvice: json['studyAdvice'] as String? ?? '',
       consistencyStatus: _parseConsistencyStatus(
         json['consistencyStatus'] as String?,
       ),
       consistencyNote: json['consistencyNote'] as String? ?? '',
       wasVerifierUsed: json['wasVerifierUsed'] as bool? ?? false,
+      autoReviewAttempted: json['autoReviewAttempted'] as bool? ?? false,
       wrongWords: WrongWordRecord.listFromJson(json['wrongWords']),
+      localCheckIssues: List<String>.from(
+          json['localCheckIssues'] as List? ?? const <String>[]),
+      localCheckWarnings: List<String>.from(
+          json['localCheckWarnings'] as List? ?? const <String>[]),
     );
   }
 
@@ -266,12 +282,17 @@ class AnalysisResult {
       'knowledgePoints': knowledgePointDetails.isEmpty
           ? knowledgePoints
           : knowledgePointDetails.map((point) => point.toJson()).toList(),
-      'mistakeReason': mistakeReason,
+      'mistakeReason': mistakeReasonDetail != null
+          ? mistakeReasonDetail!.toJson()
+          : mistakeReason,
       'studyAdvice': studyAdvice,
       'consistencyStatus': consistencyStatus.name,
       'consistencyNote': consistencyNote,
       'wasVerifierUsed': wasVerifierUsed,
+      'autoReviewAttempted': autoReviewAttempted,
       'wrongWords': wrongWords.map((e) => e.toJson()).toList(),
+      if (localCheckIssues.isNotEmpty) 'localCheckIssues': localCheckIssues,
+      if (localCheckWarnings.isNotEmpty) 'localCheckWarnings': localCheckWarnings,
     };
   }
 
@@ -286,10 +307,14 @@ class AnalysisResult {
   final List<String> knowledgePoints;
   final List<AnalysisKnowledgePoint> knowledgePointDetails;
   final String mistakeReason;
+  final MistakeReason? mistakeReasonDetail;
+  final List<String> localCheckIssues;
+  final List<String> localCheckWarnings;
   final String studyAdvice;
   final AnalysisConsistencyStatus consistencyStatus;
   final String consistencyNote;
   final bool wasVerifierUsed;
+  final bool autoReviewAttempted;
   final List<WrongWordRecord> wrongWords;
 
   /// 兼容只填了旧字符串 knowledgePoints 的结果；新解析结果直接使用详情。
@@ -314,10 +339,14 @@ class AnalysisResult {
     List<String>? aiTags,
     List<String>? knowledgePoints,
     String? mistakeReason,
+    MistakeReason? mistakeReasonDetail,
+    List<String>? localCheckIssues,
+    List<String>? localCheckWarnings,
     String? studyAdvice,
     AnalysisConsistencyStatus? consistencyStatus,
     String? consistencyNote,
     bool? wasVerifierUsed,
+    bool? autoReviewAttempted,
     List<WrongWordRecord>? wrongWords,
     List<AnalysisKnowledgePoint>? knowledgePointDetails,
   }) {
@@ -337,11 +366,15 @@ class AnalysisResult {
       knowledgePointDetails: knowledgePointDetails ??
           (knowledgePoints != null ? const <AnalysisKnowledgePoint>[] : this.knowledgePointDetails),
       mistakeReason: mistakeReason ?? this.mistakeReason,
+      mistakeReasonDetail: mistakeReasonDetail ?? this.mistakeReasonDetail,
       studyAdvice: studyAdvice ?? this.studyAdvice,
       consistencyStatus: consistencyStatus ?? this.consistencyStatus,
       consistencyNote: consistencyNote ?? this.consistencyNote,
       wasVerifierUsed: wasVerifierUsed ?? this.wasVerifierUsed,
+      autoReviewAttempted: autoReviewAttempted ?? this.autoReviewAttempted,
       wrongWords: wrongWords ?? this.wrongWords,
+      localCheckIssues: localCheckIssues ?? this.localCheckIssues,
+      localCheckWarnings: localCheckWarnings ?? this.localCheckWarnings,
     );
   }
 }

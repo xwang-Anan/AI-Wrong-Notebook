@@ -183,6 +183,9 @@ class QuestionRecord {
     this.deletedAt,
     this.questionTypeDecision,
     this.questionTypeLocked = false,
+    this.printedQuestionText = '',
+    this.studentHandwriting = '',
+    this.teacherMarks = '',
   });
 
   factory QuestionRecord.draft({
@@ -324,6 +327,9 @@ class QuestionRecord {
         json['questionTypeDecision'],
       ),
       questionTypeLocked: json['questionTypeLocked'] as bool? ?? false,
+      printedQuestionText: json['printedQuestionText'] as String? ?? '',
+      studentHandwriting: json['studentHandwriting'] as String? ?? '',
+      teacherMarks: json['teacherMarks'] as String? ?? '',
     );
   }
 
@@ -376,6 +382,9 @@ class QuestionRecord {
       'deletedAt': deletedAt?.toIso8601String(),
       'questionTypeDecision': questionTypeDecision?.toJson(),
       'questionTypeLocked': questionTypeLocked,
+      'printedQuestionText': printedQuestionText,
+      'studentHandwriting': studentHandwriting,
+      'teacherMarks': teacherMarks,
     };
   }
 
@@ -427,6 +436,9 @@ class QuestionRecord {
   final DateTime? deletedAt;
   final ExerciseQuestionTypeDecision? questionTypeDecision;
   final bool questionTypeLocked;
+  final String printedQuestionText;
+  final String studentHandwriting;
+  final String teacherMarks;
 
   String get recognizedText => extractedQuestionText;
   String get correctedText => normalizedQuestionText;
@@ -469,6 +481,9 @@ class QuestionRecord {
       parentQuestionId: parentQuestionId,
       rootQuestionId: rootQuestionId,
       splitOrder: splitOrder,
+      printedQuestionText: printedQuestionText,
+      studentHandwriting: studentHandwriting,
+      teacherMarks: teacherMarks,
     );
   }
 
@@ -512,6 +527,9 @@ class QuestionRecord {
     ExerciseQuestionTypeDecision? questionTypeDecision,
     bool? questionTypeLocked,
     String? displayImagePath,
+    String? printedQuestionText,
+    String? studentHandwriting,
+    String? teacherMarks,
   }) {
     return QuestionRecord(
       id: id,
@@ -559,6 +577,9 @@ class QuestionRecord {
       deletedAt: deletedAt ?? this.deletedAt,
       questionTypeDecision: questionTypeDecision ?? this.questionTypeDecision,
       questionTypeLocked: questionTypeLocked ?? this.questionTypeLocked,
+      printedQuestionText: printedQuestionText ?? this.printedQuestionText,
+      studentHandwriting: studentHandwriting ?? this.studentHandwriting,
+      teacherMarks: teacherMarks ?? this.teacherMarks,
     );
   }
 

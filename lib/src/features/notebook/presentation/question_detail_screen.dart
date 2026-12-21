@@ -9,6 +9,7 @@ import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     show AnalysisRow, KnowledgePointRow;
 import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/analysis_review_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/follow_up_revision_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
@@ -761,16 +762,48 @@ class QuestionDetailScreen extends ConsumerWidget {
             background: const Color(0xFFFFF7ED),
           );
         }
-        return const _ConsistencyNoticeData(
-          text: '答案与步骤可能不一致，请核对',
+        return _ConsistencyNoticeData(
+          text: result.consistencyNote.isNotEmpty
+              ? result.consistencyNote
+              : '答案与步骤可能不一致，请核对',
           icon: CupertinoIcons.exclamationmark_triangle,
           color: Color(0xFFEA580C),
           background: Color(0xFFFFF7ED),
         );
-      case AnalysisConsistencyStatus.unchecked:
+      case AnalysisConsistencyStatus.reviewing:
+        return _ConsistencyNoticeData(
+          text: result.consistencyNote.isNotEmpty
+              ? result.consistencyNote
+              : '解析复核中，当前解析仍可使用',
+          icon: CupertinoIcons.hourglass,
+          color: const Color(0xFF2563EB),
+          background: const Color(0xFFEFF6FF),
+        );
       case AnalysisConsistencyStatus.consistent:
+        return _ConsistencyNoticeData(
+          text: result.wasVerifierUsed
+              ? '本次解析已自动复核：答案与步骤一致'
+              : '本次解析已自动复核：未发现答案与步骤矛盾',
+          icon: CupertinoIcons.checkmark_shield,
+          color: const Color(0xFF16A34A),
+          background: const Color(0xFFEFFDF5),
+        );
       case AnalysisConsistencyStatus.unverifiable:
-        return null;
+        return _ConsistencyNoticeData(
+          text: '本次解析未完成复核：'
+              '${result.consistencyNote.isNotEmpty ? result.consistencyNote : '未提取到明确答案结论'}',
+          icon: CupertinoIcons.info_circle,
+          color: const Color(0xFFEA580C),
+          background: const Color(0xFFFFF7ED),
+        );
+      case AnalysisConsistencyStatus.unchecked:
+        return _ConsistencyNoticeData(
+          text: '本次解析未完成复核：'
+              '${result.consistencyNote.isNotEmpty ? result.consistencyNote : '未触发自动复核条件'}',
+          icon: CupertinoIcons.info_circle,
+          color: const Color(0xFF64748B),
+          background: const Color(0xFFF8FAFC),
+        );
     }
   }
 
@@ -3472,6 +3505,33 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
     }
   }
 
+  Future<void> _review() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final updated = await ref
+          .read(analysisReviewServiceProvider)
+          .reviewNow(widget.current.id);
+      if (!mounted) return;
+      if (updated != null) {
+        ref.read(currentQuestionProvider.notifier).state = updated;
+      }
+      invalidateQuestionList(ref);
+      setState(() => _busy = false);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已重新复核解析')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('复核失败，已保留原解析：$e')),
+      );
+    }
+  }
+
   String _sourceLabel(String source) {
     switch (source) {
       case AnalysisVersionService.sourceInitial:
@@ -3482,6 +3542,10 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
         return '手动修正';
       case AnalysisVersionService.sourceRollback:
         return '回滚';
+      case AnalysisReviewService.sourceAutoReview:
+        return '自动复核';
+      case AnalysisReviewService.sourceManualReview:
+        return '手动复核';
       default:
         return source.isEmpty ? '解析' : source;
     }
@@ -3531,6 +3595,13 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            key: const Key('manual-analysis-review-button'),
+            onPressed: _busy ? null : _review,
+            icon: const Icon(CupertinoIcons.arrow_clockwise, size: 16),
+            label: Text(_busy ? '复核中...' : '解析有问题？重新复核'),
           ),
           const SizedBox(height: 8),
           if (_versions == null)

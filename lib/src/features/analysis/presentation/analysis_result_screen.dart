@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
@@ -419,14 +420,30 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
               border: const Color(0xFFFED7AA),
               title: '错因分析',
               titleColor: const Color(0xFF9A3412),
-              contentWidget: MathContentView(
-                displayResult.mistakeReason,
-                style: TextStyle(
-                    fontSize: AppFontSizes.caption,
-                    color: isDark
-                        ? colorScheme.onSurface
-                        : const Color(0xFFC2410C),
-                    height: 1.5),
+              contentWidget: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (displayResult.mistakeReasonDetail != null)
+                    Text(
+                      displayResult.mistakeReasonDetail!.evidence ==
+                              MistakeReasonEvidence.studentWork
+                          ? '依据：学生作答'
+                          : displayResult.mistakeReasonDetail!.evidence ==
+                                  MistakeReasonEvidence.answerOnly
+                              ? '依据：仅答案（未见步骤）'
+                              : '依据：推断（不计入错因分布）',
+                      style: const TextStyle(fontSize: AppFontSizes.caption),
+                    ),
+                  MathContentView(
+                    displayResult.mistakeReason,
+                    style: TextStyle(
+                        fontSize: AppFontSizes.caption,
+                        color: isDark
+                            ? colorScheme.onSurface
+                            : const Color(0xFFC2410C),
+                        height: 1.5),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 10),
@@ -836,6 +853,15 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
       case AnalysisConsistencyStatus.consistent:
       case AnalysisConsistencyStatus.unverifiable:
         return null;
+      case AnalysisConsistencyStatus.reviewing:
+        return _ConsistencyNoticeData(
+          text: result.consistencyNote.isNotEmpty
+              ? result.consistencyNote
+              : '解析复核中，当前解析仍可使用',
+          icon: CupertinoIcons.hourglass,
+          color: const Color(0xFF2563EB),
+          background: const Color(0xFFEFF6FF),
+        );
     }
   }
 

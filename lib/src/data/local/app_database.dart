@@ -100,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -220,6 +220,23 @@ class AppDatabase extends _$AppDatabase {
               migrator,
               generatedExercises,
               generatedExercises.verificationJson,
+            );
+          }
+          if (from < 18) {
+            await _addColumnIfMissing(
+              migrator,
+              questionRecords,
+              questionRecords.printedQuestionText,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              questionRecords,
+              questionRecords.studentHandwriting,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              questionRecords,
+              questionRecords.teacherMarks,
             );
           }
         },
@@ -399,6 +416,13 @@ class AppDatabase extends _$AppDatabase {
       'verification_json',
     ]) {
       await _ensureRuntimeColumn('generated_exercises', column, 'TEXT');
+    }
+    for (final column in [
+      'printed_question_text',
+      'student_handwriting',
+      'teacher_marks',
+    ]) {
+      await _ensureRuntimeColumn('question_records', column, 'TEXT');
     }
   }
 

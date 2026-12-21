@@ -4,8 +4,12 @@ import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
+import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
+import 'package:smart_wrong_notebook/src/domain/services/analysis_local_checker.dart';
+import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
 import 'package:smart_wrong_notebook/src/shared/utils/composite_worksheet_detector.dart';
 
 typedef CandidateAnalysisProgress = void Function(
@@ -54,6 +58,9 @@ class QuestionAnalysisPipeline {
             : extraction.extractedQuestionText,
         subject: extraction.subject ?? working.subject,
         splitResult: extraction.splitResult,
+        printedQuestionText: extraction.printedQuestionText,
+        studentHandwriting: extraction.studentHandwriting,
+        teacherMarks: extraction.teacherMarks,
       );
       AiTiming.recordSince('extractDone', extractionWatch);
     }
@@ -121,6 +128,8 @@ class QuestionAnalysisPipeline {
           subjectName: working.subject.name,
           imagePath: shouldUseImageForAnalysis ? working.imagePath : null,
           onPartialResponse: onPartialAnalysis,
+          studentHandwriting: working.studentHandwriting,
+          teacherMarks: working.teacherMarks,
         );
     AiTiming.recordSince('analysisDone', analysisWatch);
 
@@ -136,6 +145,41 @@ class QuestionAnalysisPipeline {
     final finalText = working.normalizedQuestionText.trim().isNotEmpty
         ? working.normalizedQuestionText
         : working.extractedQuestionText;
+    var normalizedAnalysis = analysis;
+    final rawReason = analysis.mistakeReasonDetail ??
+        MistakeReason.tryParse(analysis.mistakeReason);
+    if (rawReason != null) {
+      final validation = MistakeReasonValidator.validate(
+        rawReason,
+        questionText: finalText,
+        studentHandwriting: working.studentHandwriting,
+      );
+      final checkedReason = validation.reason;
+      normalizedAnalysis = normalizedAnalysis.copyWith(
+        mistakeReason: checkedReason.displayText,
+        mistakeReasonDetail: checkedReason,
+        localCheckWarnings: validation.violations.isEmpty
+            ? normalizedAnalysis.localCheckWarnings
+            : [
+                ...normalizedAnalysis.localCheckWarnings,
+                ...validation.violations.map((v) => '错因门槛：$v'),
+              ],
+      );
+    }
+    final local = AnalysisLocalChecker.check(
+      normalizedAnalysis,
+      questionText: finalText,
+    );
+    normalizedAnalysis = local.analysis;
+    if (local.issues.isNotEmpty) {
+      normalizedAnalysis = normalizedAnalysis.copyWith(
+        consistencyStatus: AnalysisConsistencyStatus.needsReview,
+        consistencyNote: [
+          normalizedAnalysis.consistencyNote,
+          ...local.issues,
+        ].where((e) => e.trim().isNotEmpty).join('；'),
+      );
+    }
     final existingDecision = working.questionTypeDecision;
     final typeDecision = working.questionTypeLocked && existingDecision != null
         ? existingDecision
@@ -153,7 +197,7 @@ class QuestionAnalysisPipeline {
           );
     return working.copyWith(
       contentStatus: ContentStatus.ready,
-      analysisResult: analysis,
+      analysisResult: normalizedAnalysis,
       savedExercises: const [],
       subject: finalSubject,
       aiTags: analysis.aiTags,

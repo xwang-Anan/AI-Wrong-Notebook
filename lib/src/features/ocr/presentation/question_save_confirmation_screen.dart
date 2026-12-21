@@ -241,6 +241,14 @@ class _QuestionSaveConfirmationScreenState
                   final messenger = ScaffoldMessenger.of(context);
                   final router = GoRouter.of(context);
                   await ref.read(questionRepositoryProvider).saveDraft(updated);
+                  // K8：保存后把带错误证据的题交给后台复核队列，不阻塞保存。
+                  try {
+                    ref
+                        .read(analysisReviewServiceProvider)
+                        .enqueueAutomatic(updated);
+                  } catch (_) {
+                    // 复核队列不可用时不影响已保存的错题。
+                  }
                   try {
                     await ref
                         .read(wrongWordsServiceProvider)

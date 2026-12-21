@@ -590,6 +590,12 @@ class _QuestionSplitConfirmationScreenState
         importSaving = null;
       }
       await ref.read(questionRepositoryProvider).saveDrafts(records);
+      // K8：有错误证据的题保存后进入后台复核队列，不阻塞保存与跳转。
+      try {
+        ref.read(analysisReviewServiceProvider).enqueueAutomaticAll(records);
+      } catch (_) {
+        // 复核队列不可用时不影响已保存的错题。
+      }
       unawaited(_completeImportTask(clientRequestId, importSaving));
       // C1：图片后处理统一由知识分类流程在分类/待整理确定后执行，
       // 此处不再并行删除原图，避免待整理题目原图被提前删掉。

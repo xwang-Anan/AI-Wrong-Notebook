@@ -89,6 +89,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           jsonDecode(draft) as Map<String, dynamic>,
         );
         await ref.read(questionRepositoryProvider).saveDraft(record);
+        // K8：重试落库后同样进入后台复核队列。
+        try {
+          ref.read(analysisReviewServiceProvider).enqueueAutomatic(record);
+        } catch (_) {
+          // 复核队列不可用时不影响已保存的错题。
+        }
         try {
           await ref.read(wrongWordsServiceProvider).saveForQuestion(record);
         } catch (error) {

@@ -19,6 +19,7 @@ import 'package:smart_wrong_notebook/src/data/services/paper_candidate_service.d
 import 'package:smart_wrong_notebook/src/data/services/paper_generation_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/analysis_review_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/backup_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/seed_audit_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
@@ -111,6 +112,7 @@ final Provider<AiAnalysisService> aiAnalysisServiceProvider =
   return AiAnalysisService(
     settingsRepository: ref.read(settingsRepositoryProvider),
     questionRepository: ref.read(questionRepositoryProvider),
+    deferConsistencyReview: true,
     materialContextLoader: (materialId) =>
         ref.read(materialServiceProvider).contextText(materialId),
   );
@@ -862,6 +864,17 @@ final Provider<PaperAttemptService> paperAttemptServiceProvider =
 final Provider<AnalysisVersionService> analysisVersionServiceProvider =
     Provider<AnalysisVersionService>((ref) {
   return AnalysisVersionService(ref.watch(appDatabaseProvider));
+});
+
+/// K8：后台解析复核队列（失败保留原解析，手动复核入口在题目详情页）。
+final Provider<AnalysisReviewService> analysisReviewServiceProvider =
+    Provider<AnalysisReviewService>((ref) {
+  return AnalysisReviewService(
+    questions: ref.read(questionRepositoryProvider),
+    ai: ref.read(aiAnalysisServiceProvider),
+    versions: ref.read(analysisVersionServiceProvider),
+    onChanged: () => ref.invalidate(questionListProvider),
+  );
 });
 
 /// 手动编辑知识点关联与锁定（5.4）。

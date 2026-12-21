@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 
 void main() {
   late AppDatabase db;
@@ -275,5 +278,68 @@ void main() {
     expect(report.accuracy, 0.0);
     expect(report.chapters.single.attemptCount, 1);
     expect(report.chapters.single.correctAttemptCount, 0);
+  });
+
+  test('K6 错因分布只计有作答证据，inferred 单独计数', () async {
+    Future<void> insertQuestion({
+      required String id,
+      required MistakeReason reason,
+    }) async {
+      final analysis = AnalysisResult(
+        finalAnswer: '5/6',
+        steps: const <String>['1/2+1/3=5/6'],
+        aiTags: const <String>[],
+        knowledgePoints: const <String>[],
+        mistakeReason: reason.displayText,
+        studyAdvice: '',
+        mistakeReasonDetail: reason,
+      );
+      await db.into(db.questionRecords).insert(
+            QuestionRecordsCompanion.insert(
+              id: id,
+              subject: '数学',
+              originalText: '1/2 + 1/3 = ?',
+              correctedText: '1/2 + 1/3 = ?',
+              masteryLevel: 'newQuestion',
+              contentStatus: 'active',
+              subjectId: const Value('math'),
+              grade: const Value(5),
+              semester: const Value('上学期'),
+              aiAnalysisJson: Value(jsonEncode(analysis.toJson())),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+
+    await insertQuestion(
+      id: 'q-work',
+      reason: const MistakeReason(
+        category: '计算失误',
+        detail: '把 1/2+1/3 的通分结果写成了 2/5',
+        evidence: MistakeReasonEvidence.studentWork,
+        divergencePoint: '第 1 步',
+        confidence: MistakeReasonConfidence.high,
+      ),
+    );
+    await insertQuestion(
+      id: 'q-inferred',
+      reason: const MistakeReason(
+        category: '概念不懂',
+        detail: '可能没有理解异分母分数加法的通分',
+        evidence: MistakeReasonEvidence.inferred,
+        confidence: MistakeReasonConfidence.low,
+      ),
+    );
+
+    final report = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(report.mistakeCategoryCounts['计算失误'], 1);
+    expect(report.mistakeCategoryCounts.containsKey('概念不懂'), isFalse);
+    expect(report.inferredMistakeCategoryCounts['概念不懂'], 1);
   });
 }

@@ -287,14 +287,41 @@ class _ReportView extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         _SectionCard(
           title: '错因分布',
-          children: report.errorTypeCounts.isEmpty
-              ? const <Widget>[Text('暂无错因记录')]
-              : (report.errorTypeCounts.entries.toList()
+          children: <Widget>[
+            if (report.mistakeCategoryCounts.isEmpty &&
+                report.inferredMistakeCategoryCounts.isEmpty &&
+                report.errorTypeCounts.isEmpty)
+              const Text('暂无错因记录')
+            else ...<Widget>[
+              ...(report.mistakeCategoryCounts.entries.toList()
                     ..sort((a, b) => b.value.compareTo(a.value)))
-                  .map(
-                    (e) => _KeyValueRow(label: e.key, value: '${e.value} 题'),
-                  )
-                  .toList(),
+                  .map((e) => _KeyValueRow(
+                        label: '${e.key}（已确证/仅答案）',
+                        value: '${e.value} 题',
+                      )),
+              if (report.inferredMistakeCategoryCounts.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                const Text(
+                  '以下为推断错因（不计入分布，仅供核对）：',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                ...(report.inferredMistakeCategoryCounts.entries.toList()
+                      ..sort((a, b) => b.value.compareTo(a.value)))
+                    .map((e) => _KeyValueRow(
+                          label: '${e.key}（推断）',
+                          value: '${e.value} 题',
+                        )),
+              ],
+              if (report.recurrenceHints.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                for (final hint in report.recurrenceHints)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: Text(hint),
+                  ),
+              ],
+            ],
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
         _SectionCard(

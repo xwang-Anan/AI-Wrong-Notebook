@@ -363,6 +363,7 @@ class _AppRootState extends State<AppRoot> {
     final aiService = AiAnalysisService(
       settingsRepository: settingsRepo,
       questionRepository: questionRepo,
+      deferConsistencyReview: true,
       taxonomy: taxonomyRepo,
       materialContextLoader: (materialId) =>
           MaterialService(db).contextText(materialId),

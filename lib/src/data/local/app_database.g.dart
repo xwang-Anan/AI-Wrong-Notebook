@@ -250,6 +250,24 @@ class $QuestionRecordsTable extends QuestionRecords
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("question_type_locked" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _printedQuestionTextMeta =
+      const VerificationMeta('printedQuestionText');
+  @override
+  late final GeneratedColumn<String> printedQuestionText =
+      GeneratedColumn<String>('printed_question_text', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _studentHandwritingMeta =
+      const VerificationMeta('studentHandwriting');
+  @override
+  late final GeneratedColumn<String> studentHandwriting =
+      GeneratedColumn<String>('student_handwriting', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _teacherMarksMeta =
+      const VerificationMeta('teacherMarks');
+  @override
+  late final GeneratedColumn<String> teacherMarks = GeneratedColumn<String>(
+      'teacher_marks', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -289,7 +307,10 @@ class $QuestionRecordsTable extends QuestionRecords
         schoolYear,
         deletedAt,
         questionTypeDecisionJson,
-        questionTypeLocked
+        questionTypeLocked,
+        printedQuestionText,
+        studentHandwriting,
+        teacherMarks
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -515,6 +536,24 @@ class $QuestionRecordsTable extends QuestionRecords
           questionTypeLocked.isAcceptableOrUnknown(
               data['question_type_locked']!, _questionTypeLockedMeta));
     }
+    if (data.containsKey('printed_question_text')) {
+      context.handle(
+          _printedQuestionTextMeta,
+          printedQuestionText.isAcceptableOrUnknown(
+              data['printed_question_text']!, _printedQuestionTextMeta));
+    }
+    if (data.containsKey('student_handwriting')) {
+      context.handle(
+          _studentHandwritingMeta,
+          studentHandwriting.isAcceptableOrUnknown(
+              data['student_handwriting']!, _studentHandwritingMeta));
+    }
+    if (data.containsKey('teacher_marks')) {
+      context.handle(
+          _teacherMarksMeta,
+          teacherMarks.isAcceptableOrUnknown(
+              data['teacher_marks']!, _teacherMarksMeta));
+    }
     return context;
   }
 
@@ -601,6 +640,12 @@ class $QuestionRecordsTable extends QuestionRecords
           data['${effectivePrefix}question_type_decision_json']),
       questionTypeLocked: attachedDatabase.typeMapping.read(
           DriftSqlType.bool, data['${effectivePrefix}question_type_locked'])!,
+      printedQuestionText: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}printed_question_text']),
+      studentHandwriting: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}student_handwriting']),
+      teacherMarks: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}teacher_marks']),
     );
   }
 
@@ -649,6 +694,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
   final DateTime? deletedAt;
   final String? questionTypeDecisionJson;
   final bool questionTypeLocked;
+  final String? printedQuestionText;
+  final String? studentHandwriting;
+  final String? teacherMarks;
   const QuestionRecord(
       {required this.id,
       required this.subject,
@@ -687,7 +735,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       this.schoolYear,
       this.deletedAt,
       this.questionTypeDecisionJson,
-      required this.questionTypeLocked});
+      required this.questionTypeLocked,
+      this.printedQuestionText,
+      this.studentHandwriting,
+      this.teacherMarks});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -772,6 +823,15 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           Variable<String>(questionTypeDecisionJson);
     }
     map['question_type_locked'] = Variable<bool>(questionTypeLocked);
+    if (!nullToAbsent || printedQuestionText != null) {
+      map['printed_question_text'] = Variable<String>(printedQuestionText);
+    }
+    if (!nullToAbsent || studentHandwriting != null) {
+      map['student_handwriting'] = Variable<String>(studentHandwriting);
+    }
+    if (!nullToAbsent || teacherMarks != null) {
+      map['teacher_marks'] = Variable<String>(teacherMarks);
+    }
     return map;
   }
 
@@ -854,6 +914,15 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           ? const Value.absent()
           : Value(questionTypeDecisionJson),
       questionTypeLocked: Value(questionTypeLocked),
+      printedQuestionText: printedQuestionText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printedQuestionText),
+      studentHandwriting: studentHandwriting == null && nullToAbsent
+          ? const Value.absent()
+          : Value(studentHandwriting),
+      teacherMarks: teacherMarks == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teacherMarks),
     );
   }
 
@@ -901,6 +970,11 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       questionTypeDecisionJson:
           serializer.fromJson<String?>(json['questionTypeDecisionJson']),
       questionTypeLocked: serializer.fromJson<bool>(json['questionTypeLocked']),
+      printedQuestionText:
+          serializer.fromJson<String?>(json['printedQuestionText']),
+      studentHandwriting:
+          serializer.fromJson<String?>(json['studentHandwriting']),
+      teacherMarks: serializer.fromJson<String?>(json['teacherMarks']),
     );
   }
   @override
@@ -946,6 +1020,9 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       'questionTypeDecisionJson':
           serializer.toJson<String?>(questionTypeDecisionJson),
       'questionTypeLocked': serializer.toJson<bool>(questionTypeLocked),
+      'printedQuestionText': serializer.toJson<String?>(printedQuestionText),
+      'studentHandwriting': serializer.toJson<String?>(studentHandwriting),
+      'teacherMarks': serializer.toJson<String?>(teacherMarks),
     };
   }
 
@@ -987,7 +1064,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           Value<String?> schoolYear = const Value.absent(),
           Value<DateTime?> deletedAt = const Value.absent(),
           Value<String?> questionTypeDecisionJson = const Value.absent(),
-          bool? questionTypeLocked}) =>
+          bool? questionTypeLocked,
+          Value<String?> printedQuestionText = const Value.absent(),
+          Value<String?> studentHandwriting = const Value.absent(),
+          Value<String?> teacherMarks = const Value.absent()}) =>
       QuestionRecord(
         id: id ?? this.id,
         subject: subject ?? this.subject,
@@ -1040,6 +1120,14 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
             ? questionTypeDecisionJson.value
             : this.questionTypeDecisionJson,
         questionTypeLocked: questionTypeLocked ?? this.questionTypeLocked,
+        printedQuestionText: printedQuestionText.present
+            ? printedQuestionText.value
+            : this.printedQuestionText,
+        studentHandwriting: studentHandwriting.present
+            ? studentHandwriting.value
+            : this.studentHandwriting,
+        teacherMarks:
+            teacherMarks.present ? teacherMarks.value : this.teacherMarks,
       );
   QuestionRecord copyWithCompanion(QuestionRecordsCompanion data) {
     return QuestionRecord(
@@ -1120,6 +1208,15 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
       questionTypeLocked: data.questionTypeLocked.present
           ? data.questionTypeLocked.value
           : this.questionTypeLocked,
+      printedQuestionText: data.printedQuestionText.present
+          ? data.printedQuestionText.value
+          : this.printedQuestionText,
+      studentHandwriting: data.studentHandwriting.present
+          ? data.studentHandwriting.value
+          : this.studentHandwriting,
+      teacherMarks: data.teacherMarks.present
+          ? data.teacherMarks.value
+          : this.teacherMarks,
     );
   }
 
@@ -1163,7 +1260,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           ..write('schoolYear: $schoolYear, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('questionTypeDecisionJson: $questionTypeDecisionJson, ')
-          ..write('questionTypeLocked: $questionTypeLocked')
+          ..write('questionTypeLocked: $questionTypeLocked, ')
+          ..write('printedQuestionText: $printedQuestionText, ')
+          ..write('studentHandwriting: $studentHandwriting, ')
+          ..write('teacherMarks: $teacherMarks')
           ..write(')'))
         .toString();
   }
@@ -1207,7 +1307,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
         schoolYear,
         deletedAt,
         questionTypeDecisionJson,
-        questionTypeLocked
+        questionTypeLocked,
+        printedQuestionText,
+        studentHandwriting,
+        teacherMarks
       ]);
   @override
   bool operator ==(Object other) =>
@@ -1250,7 +1353,10 @@ class QuestionRecord extends DataClass implements Insertable<QuestionRecord> {
           other.schoolYear == this.schoolYear &&
           other.deletedAt == this.deletedAt &&
           other.questionTypeDecisionJson == this.questionTypeDecisionJson &&
-          other.questionTypeLocked == this.questionTypeLocked);
+          other.questionTypeLocked == this.questionTypeLocked &&
+          other.printedQuestionText == this.printedQuestionText &&
+          other.studentHandwriting == this.studentHandwriting &&
+          other.teacherMarks == this.teacherMarks);
 }
 
 class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
@@ -1292,6 +1398,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
   final Value<DateTime?> deletedAt;
   final Value<String?> questionTypeDecisionJson;
   final Value<bool> questionTypeLocked;
+  final Value<String?> printedQuestionText;
+  final Value<String?> studentHandwriting;
+  final Value<String?> teacherMarks;
   final Value<int> rowid;
   const QuestionRecordsCompanion({
     this.id = const Value.absent(),
@@ -1332,6 +1441,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.deletedAt = const Value.absent(),
     this.questionTypeDecisionJson = const Value.absent(),
     this.questionTypeLocked = const Value.absent(),
+    this.printedQuestionText = const Value.absent(),
+    this.studentHandwriting = const Value.absent(),
+    this.teacherMarks = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuestionRecordsCompanion.insert({
@@ -1373,6 +1485,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     this.deletedAt = const Value.absent(),
     this.questionTypeDecisionJson = const Value.absent(),
     this.questionTypeLocked = const Value.absent(),
+    this.printedQuestionText = const Value.absent(),
+    this.studentHandwriting = const Value.absent(),
+    this.teacherMarks = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         subject = Value(subject),
@@ -1421,6 +1536,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     Expression<DateTime>? deletedAt,
     Expression<String>? questionTypeDecisionJson,
     Expression<bool>? questionTypeLocked,
+    Expression<String>? printedQuestionText,
+    Expression<String>? studentHandwriting,
+    Expression<String>? teacherMarks,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1464,6 +1582,10 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
         'question_type_decision_json': questionTypeDecisionJson,
       if (questionTypeLocked != null)
         'question_type_locked': questionTypeLocked,
+      if (printedQuestionText != null)
+        'printed_question_text': printedQuestionText,
+      if (studentHandwriting != null) 'student_handwriting': studentHandwriting,
+      if (teacherMarks != null) 'teacher_marks': teacherMarks,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1507,6 +1629,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       Value<DateTime?>? deletedAt,
       Value<String?>? questionTypeDecisionJson,
       Value<bool>? questionTypeLocked,
+      Value<String?>? printedQuestionText,
+      Value<String?>? studentHandwriting,
+      Value<String?>? teacherMarks,
       Value<int>? rowid}) {
     return QuestionRecordsCompanion(
       id: id ?? this.id,
@@ -1548,6 +1673,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
       questionTypeDecisionJson:
           questionTypeDecisionJson ?? this.questionTypeDecisionJson,
       questionTypeLocked: questionTypeLocked ?? this.questionTypeLocked,
+      printedQuestionText: printedQuestionText ?? this.printedQuestionText,
+      studentHandwriting: studentHandwriting ?? this.studentHandwriting,
+      teacherMarks: teacherMarks ?? this.teacherMarks,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1670,6 +1798,16 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
     if (questionTypeLocked.present) {
       map['question_type_locked'] = Variable<bool>(questionTypeLocked.value);
     }
+    if (printedQuestionText.present) {
+      map['printed_question_text'] =
+          Variable<String>(printedQuestionText.value);
+    }
+    if (studentHandwriting.present) {
+      map['student_handwriting'] = Variable<String>(studentHandwriting.value);
+    }
+    if (teacherMarks.present) {
+      map['teacher_marks'] = Variable<String>(teacherMarks.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1717,6 +1855,9 @@ class QuestionRecordsCompanion extends UpdateCompanion<QuestionRecord> {
           ..write('deletedAt: $deletedAt, ')
           ..write('questionTypeDecisionJson: $questionTypeDecisionJson, ')
           ..write('questionTypeLocked: $questionTypeLocked, ')
+          ..write('printedQuestionText: $printedQuestionText, ')
+          ..write('studentHandwriting: $studentHandwriting, ')
+          ..write('teacherMarks: $teacherMarks, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -20363,6 +20504,9 @@ typedef $$QuestionRecordsTableCreateCompanionBuilder = QuestionRecordsCompanion
   Value<DateTime?> deletedAt,
   Value<String?> questionTypeDecisionJson,
   Value<bool> questionTypeLocked,
+  Value<String?> printedQuestionText,
+  Value<String?> studentHandwriting,
+  Value<String?> teacherMarks,
   Value<int> rowid,
 });
 typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
@@ -20405,6 +20549,9 @@ typedef $$QuestionRecordsTableUpdateCompanionBuilder = QuestionRecordsCompanion
   Value<DateTime?> deletedAt,
   Value<String?> questionTypeDecisionJson,
   Value<bool> questionTypeLocked,
+  Value<String?> printedQuestionText,
+  Value<String?> studentHandwriting,
+  Value<String?> teacherMarks,
   Value<int> rowid,
 });
 
@@ -20596,6 +20743,17 @@ class $$QuestionRecordsTableFilterComposer
   ColumnFilters<bool> get questionTypeLocked => $composableBuilder(
       column: $table.questionTypeLocked,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get printedQuestionText => $composableBuilder(
+      column: $table.printedQuestionText,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get studentHandwriting => $composableBuilder(
+      column: $table.studentHandwriting,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get teacherMarks => $composableBuilder(
+      column: $table.teacherMarks, builder: (column) => ColumnFilters(column));
 
   Expression<bool> generatedExercisesRefs(
       Expression<bool> Function($$GeneratedExercisesTableFilterComposer f) f) {
@@ -20801,6 +20959,18 @@ class $$QuestionRecordsTableOrderingComposer
   ColumnOrderings<bool> get questionTypeLocked => $composableBuilder(
       column: $table.questionTypeLocked,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get printedQuestionText => $composableBuilder(
+      column: $table.printedQuestionText,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get studentHandwriting => $composableBuilder(
+      column: $table.studentHandwriting,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get teacherMarks => $composableBuilder(
+      column: $table.teacherMarks,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$QuestionRecordsTableAnnotationComposer
@@ -20925,6 +21095,15 @@ class $$QuestionRecordsTableAnnotationComposer
 
   GeneratedColumn<bool> get questionTypeLocked => $composableBuilder(
       column: $table.questionTypeLocked, builder: (column) => column);
+
+  GeneratedColumn<String> get printedQuestionText => $composableBuilder(
+      column: $table.printedQuestionText, builder: (column) => column);
+
+  GeneratedColumn<String> get studentHandwriting => $composableBuilder(
+      column: $table.studentHandwriting, builder: (column) => column);
+
+  GeneratedColumn<String> get teacherMarks => $composableBuilder(
+      column: $table.teacherMarks, builder: (column) => column);
 
   Expression<T> generatedExercisesRefs<T extends Object>(
       Expression<T> Function($$GeneratedExercisesTableAnnotationComposer a) f) {
@@ -21058,6 +21237,9 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<DateTime?> deletedAt = const Value.absent(),
             Value<String?> questionTypeDecisionJson = const Value.absent(),
             Value<bool> questionTypeLocked = const Value.absent(),
+            Value<String?> printedQuestionText = const Value.absent(),
+            Value<String?> studentHandwriting = const Value.absent(),
+            Value<String?> teacherMarks = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               QuestionRecordsCompanion(
@@ -21099,6 +21281,9 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             deletedAt: deletedAt,
             questionTypeDecisionJson: questionTypeDecisionJson,
             questionTypeLocked: questionTypeLocked,
+            printedQuestionText: printedQuestionText,
+            studentHandwriting: studentHandwriting,
+            teacherMarks: teacherMarks,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -21140,6 +21325,9 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             Value<DateTime?> deletedAt = const Value.absent(),
             Value<String?> questionTypeDecisionJson = const Value.absent(),
             Value<bool> questionTypeLocked = const Value.absent(),
+            Value<String?> printedQuestionText = const Value.absent(),
+            Value<String?> studentHandwriting = const Value.absent(),
+            Value<String?> teacherMarks = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               QuestionRecordsCompanion.insert(
@@ -21181,6 +21369,9 @@ class $$QuestionRecordsTableTableManager extends RootTableManager<
             deletedAt: deletedAt,
             questionTypeDecisionJson: questionTypeDecisionJson,
             questionTypeLocked: questionTypeLocked,
+            printedQuestionText: printedQuestionText,
+            studentHandwriting: studentHandwriting,
+            teacherMarks: teacherMarks,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
