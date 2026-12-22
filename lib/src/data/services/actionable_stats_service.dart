@@ -154,9 +154,13 @@ class ActionableStatsService {
     final mistakeCategoryCounts = <String, int>{};
     final inferredMistakeCategoryCounts = <String, int>{};
     for (final q in activeQuestions) {
-      final reason = q.analysisResult?.mistakeReasonDetail;
-      final category = reason?.category.trim() ?? '';
-      if (category.isEmpty) continue;
+      final analysis = q.analysisResult;
+      final reason = analysis?.mistakeReasonDetail;
+      final category = MistakeReason.categoryForDistribution(
+        reason,
+        localCheckWarnings: analysis?.localCheckWarnings ?? const <String>[],
+      );
+      if (category == null || category.isEmpty) continue;
       if (reason!.evidence == MistakeReasonEvidence.inferred) {
         inferredMistakeCategoryCounts[category] =
             (inferredMistakeCategoryCounts[category] ?? 0) + 1;
@@ -188,8 +192,7 @@ class ActionableStatsService {
       monthlyNewlyMasteredCount: monthlyNewlyMastered,
       mistakeCategoryCounts: mistakeCategoryCounts,
       inferredMistakeCategoryCounts: inferredMistakeCategoryCounts,
-      generationLevelStats:
-          ExerciseGenerationLevelStats.fromLevels(levels),
+      generationLevelStats: ExerciseGenerationLevelStats.fromLevels(levels),
       unverifiedExerciseCount: unverifiedExercises,
     );
   }

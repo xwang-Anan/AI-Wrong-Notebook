@@ -324,7 +324,8 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                                     SizedBox(width: 3),
                                     Text('查看原图',
                                         style: TextStyle(
-                                            fontSize: AppFontSizes.caption, color: Colors.white)),
+                                            fontSize: AppFontSizes.caption,
+                                            color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -431,7 +432,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                           : displayResult.mistakeReasonDetail!.evidence ==
                                   MistakeReasonEvidence.answerOnly
                               ? '依据：仅答案（未见步骤）'
-                              : '依据：推断（不计入错因分布）',
+                              : '依据：推测（未确认，不计入错因分布）',
                       style: const TextStyle(fontSize: AppFontSizes.caption),
                     ),
                   MathContentView(

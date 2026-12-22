@@ -20,6 +20,9 @@ class CandidateAnalysisSnapshot {
     this.subject,
     this.aiTags = const [],
     this.aiKnowledgePoints = const [],
+    this.printedQuestionText = '',
+    this.studentHandwriting = '',
+    this.teacherMarks = '',
     this.status = CandidateAnalysisStatus.success,
     this.errorMessage,
   });
@@ -42,6 +45,9 @@ class CandidateAnalysisSnapshot {
       aiTags: List<String>.from(json['aiTags'] as List? ?? const <String>[]),
       aiKnowledgePoints: List<String>.from(
           json['aiKnowledgePoints'] as List? ?? const <String>[]),
+      printedQuestionText: json['printedQuestionText'] as String? ?? '',
+      studentHandwriting: json['studentHandwriting'] as String? ?? '',
+      teacherMarks: json['teacherMarks'] as String? ?? '',
       status: _parseCandidateAnalysisStatus(
         json['status'] as String?,
         analysisResult: analysisResult,
@@ -58,6 +64,9 @@ class CandidateAnalysisSnapshot {
   final Subject? subject;
   final List<String> aiTags;
   final List<String> aiKnowledgePoints;
+  final String printedQuestionText;
+  final String studentHandwriting;
+  final String teacherMarks;
   final CandidateAnalysisStatus status;
   final String? errorMessage;
 
@@ -73,18 +82,26 @@ class CandidateAnalysisSnapshot {
     Subject? subject,
     List<String>? aiTags,
     List<String>? aiKnowledgePoints,
+    String? printedQuestionText,
+    String? studentHandwriting,
+    String? teacherMarks,
     CandidateAnalysisStatus? status,
     String? errorMessage,
+    bool clearAnalysisResult = false,
   }) {
     return CandidateAnalysisSnapshot(
       candidateId: candidateId ?? this.candidateId,
       order: order ?? this.order,
       questionText: questionText ?? this.questionText,
-      analysisResult: analysisResult ?? this.analysisResult,
+      analysisResult:
+          clearAnalysisResult ? null : (analysisResult ?? this.analysisResult),
       savedExercises: savedExercises ?? this.savedExercises,
       subject: subject ?? this.subject,
       aiTags: aiTags ?? this.aiTags,
       aiKnowledgePoints: aiKnowledgePoints ?? this.aiKnowledgePoints,
+      printedQuestionText: printedQuestionText ?? this.printedQuestionText,
+      studentHandwriting: studentHandwriting ?? this.studentHandwriting,
+      teacherMarks: teacherMarks ?? this.teacherMarks,
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
     );
@@ -101,6 +118,9 @@ class CandidateAnalysisSnapshot {
       'subject': subject?.name,
       'aiTags': aiTags,
       'aiKnowledgePoints': aiKnowledgePoints,
+      'printedQuestionText': printedQuestionText,
+      'studentHandwriting': studentHandwriting,
+      'teacherMarks': teacherMarks,
       'status': status.name,
       'errorMessage': errorMessage,
     };
@@ -390,6 +410,7 @@ class QuestionRecord {
 
   final String id;
   final String imagePath;
+
   /// 阶段 6.7：入库后生成的灰度展示图路径（可为空；原图已删除时由它兜底）。
   final String? displayImagePath;
   final Subject subject;

@@ -105,6 +105,9 @@ class QuestionAnalysisPipeline {
         subjectName: working.subject.name,
         splitResult: working.splitResult!,
         imagePath: working.imagePath,
+        printedQuestionText: working.printedQuestionText,
+        studentHandwriting: working.studentHandwriting,
+        teacherMarks: working.teacherMarks,
         onProgress: onProgress,
       );
       firstSuccessfulCandidate = candidatePayloads
@@ -153,6 +156,7 @@ class QuestionAnalysisPipeline {
         rawReason,
         questionText: finalText,
         studentHandwriting: working.studentHandwriting,
+        wrongWordTexts: [for (final w in analysis.wrongWords) w.word],
       );
       final checkedReason = validation.reason;
       normalizedAnalysis = normalizedAnalysis.copyWith(
@@ -191,8 +195,7 @@ class QuestionAnalysisPipeline {
             metaText: [
               finalSubject.label,
               if (working.grade != null) '${working.grade}年级',
-              if ((working.semester ?? '').trim().isNotEmpty)
-                working.semester!,
+              if ((working.semester ?? '').trim().isNotEmpty) working.semester!,
             ].join(' '),
           );
     return working.copyWith(
@@ -204,15 +207,53 @@ class QuestionAnalysisPipeline {
       aiKnowledgePoints: analysis.knowledgePointNames,
       questionTypeDecision: typeDecision,
       candidateAnalyses: candidatePayloads.map((payload) {
+        final candidateQuestionText =
+            payload.questionText.trim().isNotEmpty ? payload.questionText : '';
+        var candidateAnalysis = payload.analysisResult;
+        if (candidateAnalysis != null) {
+          final candidateReason = candidateAnalysis.mistakeReasonDetail ??
+              MistakeReason.tryParse(candidateAnalysis.mistakeReason);
+          if (candidateReason != null) {
+            final validation = MistakeReasonValidator.validate(
+              candidateReason,
+              questionText: candidateQuestionText,
+              studentHandwriting: payload.studentHandwriting.isNotEmpty
+                  ? payload.studentHandwriting
+                  : working.studentHandwriting,
+              wrongWordTexts: [
+                for (final w in candidateAnalysis.wrongWords) w.word,
+              ],
+            );
+            candidateAnalysis = candidateAnalysis.copyWith(
+              mistakeReason: validation.reason.displayText,
+              mistakeReasonDetail: validation.reason,
+              localCheckWarnings: validation.violations.isEmpty
+                  ? candidateAnalysis.localCheckWarnings
+                  : [
+                      ...candidateAnalysis.localCheckWarnings,
+                      ...validation.violations.map((v) => '错因门槛：$v'),
+                    ],
+            );
+          }
+        }
         return CandidateAnalysisSnapshot(
           candidateId: payload.candidateId,
           order: payload.order,
           questionText: payload.questionText,
-          analysisResult: payload.analysisResult,
+          analysisResult: candidateAnalysis,
           savedExercises: const [],
           subject: payload.subject,
           aiTags: payload.aiTags,
           aiKnowledgePoints: payload.aiKnowledgePoints,
+          printedQuestionText: payload.printedQuestionText.isNotEmpty
+              ? payload.printedQuestionText
+              : working.printedQuestionText,
+          studentHandwriting: payload.studentHandwriting.isNotEmpty
+              ? payload.studentHandwriting
+              : working.studentHandwriting,
+          teacherMarks: payload.teacherMarks.isNotEmpty
+              ? payload.teacherMarks
+              : working.teacherMarks,
           status: payload.status,
           errorMessage: payload.errorMessage,
         );

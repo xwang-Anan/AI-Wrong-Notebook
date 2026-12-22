@@ -81,9 +81,48 @@ class MistakeReason {
       case '作图':
         return true;
       default:
-        return true;
+        // Q4/K5：类别名称不在词表（或为空）时不能一律按“记薄弱”处理，
+        // 未登记类别默认不记概念薄弱，等待家长/校验层确认。
+        return false;
     }
   }
+
+  /// Q4：复发提示只对概念类（原六类）触发；新增五词属于具体技能/习惯类，
+  /// 复发后不直接提示“可能为概念不懂”。
+  static const Set<String> conceptRecurrenceCategories = <String>{
+    '概念不懂',
+    '方法不会',
+    '审题漏看',
+    '计算失误',
+    '记忆不牢',
+    '表达不规范',
+  };
+
+  /// 未分类桶：旧版字符串错因（无 category）在统计中保留，不静默消失。
+  static const String uncategorized = '未分类';
+
+  /// Q4：把错因映射到统计分布桶。返回 null 表示不应进入任何分布
+  /// （非法类别/被校验清空的类别），不能把它们伪装进 inferred 分布。
+  static String? categoryForDistribution(
+    MistakeReason? reason, {
+    List<String> localCheckWarnings = const <String>[],
+  }) {
+    if (reason == null) return null;
+    final category = reason.category.trim();
+    if (category.isNotEmpty) {
+      return categories.contains(category) ? category : null;
+    }
+    if (reason.evidence != MistakeReasonEvidence.inferred) return null;
+    // validator 因类别非法将其清空时会写入该警告；这类记录不能计入
+    // “未分类”，否则是以 inferred 分布冒充合法统计。
+    if (localCheckWarnings.any((w) => w.contains('错因类别'))) {
+      return null;
+    }
+    return cleanLegacyDetail(reason.detail).isEmpty ? null : uncategorized;
+  }
+
+  /// 旧版整串错因（无 category）的展示文本；避免空白串伪造成“未分类”。
+  static String cleanLegacyDetail(String detail) => detail.trim();
 
   /// 解析新对象或旧字符串；无法解析时返回 null。
   static MistakeReason? tryParse(

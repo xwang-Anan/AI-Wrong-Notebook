@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     show KnowledgePointRow;
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/features/taxonomy/presentation/subject_knowledge_map_screen.dart';
 
@@ -56,6 +57,56 @@ class _SubjectAnalysisScreenState extends ConsumerState<SubjectAnalysisScreen> {
     });
   }
 
+  /// Q4：复发提示上的家长改判入口（按当前范围批量改，不伪造“已确证”）。
+  Future<void> _showOverrideDialog(String fromCategory) async {
+    final subjectId = _subjectId;
+    if (subjectId == null) return;
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('把「$fromCategory」改判为'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final category in MistakeReason.categories)
+                if (category != fromCategory)
+                  ListTile(
+                    key: ValueKey('override-category-$category'),
+                    dense: true,
+                    title: Text(category),
+                    onTap: () => Navigator.of(dialogContext).pop(category),
+                  ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
+        ],
+      ),
+    );
+    if (chosen == null || chosen == fromCategory) return;
+    final term = ref.read(currentSchoolTermProvider);
+    final useTerm = _onlyCurrentTerm && term != null;
+    final count =
+        await ref.read(subjectAnalysisServiceProvider).overrideMistakeCategory(
+              subjectId: subjectId,
+              fromCategory: fromCategory,
+              toCategory: chosen,
+              grade: useTerm ? term.grade : null,
+              semester: useTerm ? term.semester : null,
+              schoolYear: _schoolYear,
+            );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已改判 $count 题：$fromCategory → $chosen')),
+    );
+    _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final subjectsAsync = ref.watch(subjectsProvider);
@@ -74,13 +125,11 @@ class _SubjectAnalysisScreenState extends ConsumerState<SubjectAnalysisScreen> {
             _subjectId = subjects.first.id;
             WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
           }
-          final allQuestions =
-              ref.watch(questionListProvider).valueOrNull ??
-                  const <QuestionRecord>[];
+          final allQuestions = ref.watch(questionListProvider).valueOrNull ??
+              const <QuestionRecord>[];
           final years = <String>{
             for (final q in allQuestions)
-              if ((q.schoolYear ?? '').trim().isNotEmpty)
-                q.schoolYear!.trim(),
+              if ((q.schoolYear ?? '').trim().isNotEmpty) q.schoolYear!.trim(),
           }.toList()
             ..sort();
           return ListView(
@@ -201,7 +250,10 @@ class _SubjectAnalysisScreenState extends ConsumerState<SubjectAnalysisScreen> {
                     }
                     final report = snapshot.data;
                     if (report == null) return const SizedBox.shrink();
-                    return _ReportView(report: report);
+                    return _ReportView(
+                      report: report,
+                      onOverrideCategory: _showOverrideDialog,
+                    );
                   },
                 ),
               if (theme.brightness == Brightness.light) const SizedBox.shrink(),
@@ -255,9 +307,13 @@ class _SubjectDropdown extends StatelessWidget {
 }
 
 class _ReportView extends StatelessWidget {
-  const _ReportView({required this.report});
+  const _ReportView({
+    required this.report,
+    required this.onOverrideCategory,
+  });
 
   final SubjectAnalysisReport report;
+  final ValueChanged<String> onOverrideCategory;
 
   @override
   Widget build(BuildContext context) {
@@ -315,9 +371,28 @@ class _ReportView extends StatelessWidget {
               if (report.recurrenceHints.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 for (final hint in report.recurrenceHints)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                    child: Text(hint),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: Text(hint),
+                        ),
+                      ),
+                      TextButton(
+                        key: ValueKey(
+                          'override-recurrence-${hint.hashCode}',
+                        ),
+                        onPressed: () {
+                          final match = RegExp(r'「([^」]+)」').firstMatch(hint);
+                          if (match != null) {
+                            onOverrideCategory(match.group(1)!);
+                          }
+                        },
+                        child: const Text('家长改判'),
+                      ),
+                    ],
                   ),
               ],
             ],
@@ -384,7 +459,8 @@ class _SectionCard extends StatelessWidget {
           Text(title, style: AppTextStyles.sectionTitle(color: AppColors.ink)),
           if (hint != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
-            Text(hint!, style: AppTextStyles.caption(color: AppColors.inkMuted)),
+            Text(hint!,
+                style: AppTextStyles.caption(color: AppColors.inkMuted)),
           ],
           const SizedBox(height: AppSpacing.sm),
           ...children,
@@ -555,8 +631,10 @@ class _PrerequisiteDiagnosisSheet extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: FutureBuilder<List<KnowledgePointRow>>(
-          future: repo.prerequisiteClosure(pointId, maxDepth: 4, hardOnly: true),
-          builder: (BuildContext context, AsyncSnapshot<List<KnowledgePointRow>> snapshot) {
+          future:
+              repo.prerequisiteClosure(pointId, maxDepth: 4, hardOnly: true),
+          builder: (BuildContext context,
+              AsyncSnapshot<List<KnowledgePointRow>> snapshot) {
             if (!snapshot.hasData) {
               return const SizedBox(
                 height: 180,
@@ -569,13 +647,15 @@ class _PrerequisiteDiagnosisSheet extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('先修诊断 · $name', style: AppTextStyles.sectionTitle(color: AppColors.ink)),
+                  Text('先修诊断 · $name',
+                      style: AppTextStyles.sectionTitle(color: AppColors.ink)),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     prerequisites.isEmpty
                         ? '该知识点没有 hard 先修边。若反复出错，更可能是审题/粗心或方法迁移问题，建议先重做原题并对照解析。'
                         : '沿 hard 先修边共回溯到 ${prerequisites.length} 个前置知识点。若这些前置基础题也答错，说明存在基础缺失；若都能答对，更可能是方法迁移或审题问题。',
-                    style: AppTextStyles.secondary(color: AppColors.inkSecondary),
+                    style:
+                        AppTextStyles.secondary(color: AppColors.inkSecondary),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   for (final point in prerequisites.take(6))
@@ -610,7 +690,8 @@ class _PrerequisiteCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
         color: AppColors.paper,
-        border: Border.all(color: AppColors.border, width: AppBorderWidths.thin),
+        border:
+            Border.all(color: AppColors.border, width: AppBorderWidths.thin),
         borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Column(

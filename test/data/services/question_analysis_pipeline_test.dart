@@ -4,6 +4,7 @@ import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.d
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_pipeline.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
@@ -136,5 +137,79 @@ void main() {
       <int>[1, 2],
     );
     expect(result.analysisResult?.finalAnswer, '答案');
+  });
+
+  test('Q3 拆分候选继承印刷题干/手写/批改三字段并用自己的文本校验错因', () async {
+    final service = TestAiAnalysisService(
+      settingsRepository: InMemorySettingsRepository(),
+      extractionResult: const AiQuestionExtractionResult(
+        extractedQuestionText: '',
+        normalizedQuestionText: '',
+      ),
+      analysisResultValue: analysis,
+      candidateAnalysisResults: const <AnalysisResult>[
+        AnalysisResult(
+          subject: Subject.math,
+          finalAnswer: '第一题答案',
+          steps: <String>['第一题步骤'],
+          aiTags: <String>[],
+          knowledgePoints: <String>[],
+          mistakeReason: '把第一题的 2+3 算成了 6',
+          mistakeReasonDetail: MistakeReason(
+            category: '计算失误',
+            detail: '把第一题的 2+3 算成了 6',
+            evidence: MistakeReasonEvidence.studentWork,
+            confidence: MistakeReasonConfidence.high,
+            divergencePoint: '2+3=6',
+          ),
+          studyAdvice: '',
+        ),
+        analysis,
+      ],
+    );
+    final pipeline = QuestionAnalysisPipeline(service);
+    final input = QuestionRecord.draft(
+      id: 'question-q3',
+      imagePath: '/tmp/question.jpg',
+      subject: Subject.math,
+      recognizedText: '1. 第一题\n2. 第二题',
+    ).copyWith(
+      printedQuestionText: '1. 第一题\n2. 第二题',
+      studentHandwriting: '第二题 5+3=8',
+      teacherMarks: '红笔批改',
+      splitResult: const QuestionSplitResult(
+        sourceText: '1. 第一题\n2. 第二题',
+        strategy: QuestionSplitStrategy.numbered,
+        candidates: <QuestionSplitCandidate>[
+          QuestionSplitCandidate(
+            id: 'candidate-1',
+            order: 1,
+            text: '第一题',
+            strategy: QuestionSplitStrategy.numbered,
+          ),
+          QuestionSplitCandidate(
+            id: 'candidate-2',
+            order: 2,
+            text: '第二题',
+            strategy: QuestionSplitStrategy.numbered,
+          ),
+        ],
+      ),
+    );
+
+    final result = await pipeline.analyze(input);
+
+    expect(result.candidateAnalyses, hasLength(2));
+    for (final candidate in result.candidateAnalyses) {
+      expect(candidate.printedQuestionText, '1. 第一题\n2. 第二题');
+      expect(candidate.studentHandwriting, '第二题 5+3=8');
+      expect(candidate.teacherMarks, '红笔批改');
+    }
+    final first = result.candidateAnalyses.first.analysisResult!;
+    expect(
+        first.mistakeReasonDetail!.evidence, MistakeReasonEvidence.answerOnly);
+    expect(
+        first.mistakeReasonDetail!.confidence, MistakeReasonConfidence.medium);
+    expect(first.localCheckWarnings.join('；'), contains('手写'));
   });
 }

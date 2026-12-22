@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.d
 import 'package:smart_wrong_notebook/src/data/services/analysis_review_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 
@@ -157,5 +158,89 @@ void main() {
         AnalysisConsistencyStatus.repaired);
     final rows = await versions.versionsOf(record.id);
     expect(rows.first.source, AnalysisReviewService.sourceManualReview);
+  });
+
+  test('Q5 错因证据校验失败会触发自动复核（即使答案状态一致）', () async {
+    final analysis =
+        _analysis(status: AnalysisConsistencyStatus.consistent).copyWith(
+      mistakeReasonDetail: const MistakeReason(
+        category: '计算失误',
+        detail: '把 1+4 的结果写成了 6',
+        evidence: MistakeReasonEvidence.studentWork,
+        confidence: MistakeReasonConfidence.high,
+        divergencePoint: '1+4=6',
+      ),
+    );
+    final record = _question(analysis);
+    await repo.saveDraft(record);
+    final ai = _FakeAiService(
+      result: _analysis(
+        status: AnalysisConsistencyStatus.repaired,
+        autoReviewAttempted: true,
+      ),
+    );
+    final service = AnalysisReviewService(
+      questions: repo,
+      ai: ai,
+      versions: versions,
+    );
+    service.enqueueAutomaticAll(<QuestionRecord>[record]);
+    await waitFor(() async {
+      final current = await repo.getById(record.id);
+      return current?.analysisResult?.autoReviewAttempted == true;
+    });
+    expect(ai.calls, 1);
+  });
+
+  test('Q5 错因证据合法且答案一致时不重复自动复核', () async {
+    final analysis =
+        _analysis(status: AnalysisConsistencyStatus.consistent).copyWith(
+      mistakeReasonDetail: const MistakeReason(
+        category: '计算失误',
+        detail: '把 1+4 的结果写成了 6',
+        evidence: MistakeReasonEvidence.answerOnly,
+        confidence: MistakeReasonConfidence.medium,
+        divergencePoint: '1+4=6',
+      ),
+    );
+    final record = _question(analysis);
+    await repo.saveDraft(record);
+    final ai = _FakeAiService(result: analysis);
+    final service = AnalysisReviewService(
+      questions: repo,
+      ai: ai,
+      versions: versions,
+    );
+    service.enqueueAutomaticAll(<QuestionRecord>[record]);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(ai.calls, 0);
+  });
+
+  test('Q5 resumePending 恢复停在 reviewing 的复核', () async {
+    final record = _question(
+      _analysis(
+        status: AnalysisConsistencyStatus.reviewing,
+        autoReviewAttempted: true,
+      ),
+    );
+    await repo.saveDraft(record);
+    final ai = _FakeAiService(
+      result: _analysis(
+        status: AnalysisConsistencyStatus.repaired,
+        autoReviewAttempted: true,
+      ),
+    );
+    final service = AnalysisReviewService(
+      questions: repo,
+      ai: ai,
+      versions: versions,
+    );
+    await service.resumePending();
+    await waitFor(() async {
+      final current = await repo.getById(record.id);
+      return current?.analysisResult?.consistencyStatus ==
+          AnalysisConsistencyStatus.repaired;
+    });
+    expect(ai.calls, 1);
   });
 }

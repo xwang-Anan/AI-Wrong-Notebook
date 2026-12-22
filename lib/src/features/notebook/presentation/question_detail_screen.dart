@@ -22,6 +22,7 @@ import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/wrong_word_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
@@ -73,392 +74,446 @@ class QuestionDetailScreen extends ConsumerWidget {
         current.materialId != null && current.materialId!.isNotEmpty;
     final useMaterialSegments = !wide && hasMaterial;
     final children = <Widget>[
-          // 统一标签分类框：科目 | AI识别 | 状态
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colorScheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      // 统一标签分类框：科目 | AI识别 | 状态
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colorScheme.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            // 第一行：科目 + AI识别 + 状态
+            Row(
               children: <Widget>[
-                // 第一行：科目 + AI识别 + 状态
-                Row(
-                  children: <Widget>[
-                    _TagChip(
-                      label: current.subject.label,
-                      bgColor: const Color(0xFFEEF2FF),
-                      textColor: const Color(0xFF4F46E5),
-                    ),
-                    if (result?.subject != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      const _TagChip(
-                        label: 'AI识别',
-                        bgColor: Color(0xFFF0FDF4),
-                        textColor: Color(0xFF16A34A),
-                      ),
-                    ],
-                    const SizedBox(width: 8),
-                    _TagChip(
-                      label: _masteryLabel(current.masteryLevel),
-                      bgColor: masteryColor.withValues(alpha: 0.1),
-                      textColor: masteryColor,
-                    ),
-                    if (_batchLabel(current) != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      _TagChip(
-                        label: _batchLabel(current)!,
-                        bgColor: const Color(0xFFF8FAFC),
-                        textColor: const Color(0xFF64748B),
-                      ),
-                    ],
-                  ],
+                _TagChip(
+                  label: current.subject.label,
+                  bgColor: const Color(0xFFEEF2FF),
+                  textColor: const Color(0xFF4F46E5),
                 ),
-                // 自定义标签（蓝色）
-                if (current.customTags.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text('自定义标签',
-                      style: TextStyle(
-                          fontSize: AppFontSizes.caption,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: current.customTags
-                        .map((t) => _TagChip(
-                              label: t,
-                              bgColor: const Color(0xFFEEF2FF),
-                              textColor: const Color(0xFF4F46E5),
-                            ))
-                        .toList(),
+                if (result?.subject != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  const _TagChip(
+                    label: 'AI识别',
+                    bgColor: Color(0xFFF0FDF4),
+                    textColor: Color(0xFF16A34A),
                   ),
                 ],
-                // 添加标签按钮
-                const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: () => _showAddTagDialog(context, ref, current),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant
-                              .withValues(alpha: 0.5),
-                          style: BorderStyle.solid),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(CupertinoIcons.plus,
-                            size: 14,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 4),
-                        Text('添加标签',
-                            style: TextStyle(
-                                fontSize: AppFontSizes.caption,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
+                const SizedBox(width: 8),
+                _TagChip(
+                  label: _masteryLabel(current.masteryLevel),
+                  bgColor: masteryColor.withValues(alpha: 0.1),
+                  textColor: masteryColor,
                 ),
-                if (result != null &&
-                    (current.subject == Subject.chinese ||
-                        current.subjectId == 'chinese')) ...<Widget>[
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    key: const Key('edit-wrong-words-button'),
-                    onTap: () => _showWrongWordsDialog(context, ref, current),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant
-                                .withValues(alpha: 0.5),
-                            style: BorderStyle.solid),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(CupertinoIcons.pencil,
-                              size: 14,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant),
-                          const SizedBox(width: 4),
-                          Text('错字记录（${result.wrongWords.length}）',
-                              style: TextStyle(
-                                  fontSize: AppFontSizes.caption,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant)),
-                        ],
-                      ),
-                    ),
+                if (_batchLabel(current) != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  _TagChip(
+                    label: _batchLabel(current)!,
+                    bgColor: const Color(0xFFF8FAFC),
+                    textColor: const Color(0xFF64748B),
                   ),
                 ],
               ],
             ),
-          ),
-          if (batchGroup != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _BatchSiblingCard(
-              current: current,
-              group: batchGroup,
-              onSelect: (question) {
-                ref.read(currentQuestionProvider.notifier).state = question;
-                context.go('/notebook/question/${question.id}');
-              },
-            ),
-          ],
-          if (result == null) ...<Widget>[
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant),
+            // 自定义标签（蓝色）
+            if (current.customTags.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text('自定义标签',
+                  style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: current.customTags
+                    .map((t) => _TagChip(
+                          label: t,
+                          bgColor: const Color(0xFFEEF2FF),
+                          textColor: const Color(0xFF4F46E5),
+                        ))
+                    .toList(),
               ),
-              child: Column(
-                children: <Widget>[
-                  Icon(CupertinoIcons.sparkles,
-                      size: 40,
+            ],
+            // 添加标签按钮
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () => _showAddTagDialog(context, ref, current),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
                       color: Theme.of(context)
                           .colorScheme
                           .onSurfaceVariant
-                          .withValues(alpha: 0.5)),
-                  const SizedBox(height: 12),
-                  const Text('暂无 AI 解析结果', style: TextStyle(fontSize: AppFontSizes.label)),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: () {
-                      ref.read(currentQuestionProvider.notifier).state =
-                          current;
-                      context.go('/capture/correction');
-                    },
-                    icon: const Icon(CupertinoIcons.camera),
-                    label: const Text('去添加'),
-                  ),
-                ],
+                          .withValues(alpha: 0.5),
+                      style: BorderStyle.solid),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(CupertinoIcons.plus,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text('添加标签',
+                        style: TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant)),
+                  ],
+                ),
               ),
             ),
+            if (result != null &&
+                (current.subject == Subject.chinese ||
+                    current.subjectId == 'chinese')) ...<Widget>[
+              const SizedBox(height: 8),
+              GestureDetector(
+                key: const Key('edit-wrong-words-button'),
+                onTap: () => _showWrongWordsDialog(context, ref, current),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant
+                            .withValues(alpha: 0.5),
+                        style: BorderStyle.solid),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(CupertinoIcons.pencil,
+                          size: 14,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 4),
+                      Text('错字记录（${result.wrongWords.length}）',
+                          style: TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (current.printedQuestionText.trim().isNotEmpty ||
+                current.studentHandwriting.trim().isNotEmpty ||
+                current.teacherMarks.trim().isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              GestureDetector(
+                key: const Key('question-parts-button'),
+                onTap: () => _showQuestionPartsDialog(context, current),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant
+                            .withValues(alpha: 0.5),
+                        style: BorderStyle.solid),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(CupertinoIcons.doc_text,
+                          size: 14,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 4),
+                      Text('题干 / 手写 / 批改',
+                          style: TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
-          const SizedBox(height: 10),
-          // L1：所属知识点区块不依赖解析结果，无解析时也必须显示待整理原因。
-          _QuestionKnowledgeSection(question: current),
-          if (result != null) ...<Widget>[
-            const SizedBox(height: 16),
-            // 原题（包含图片和文本）
-            if (!wide && !useMaterialSegments)
-              _InfoCard(
-              icon: CupertinoIcons.doc_text,
-              iconColor: const Color(0xFF6366F1),
-              bg: const Color(0xFFEEF2FF),
-              border: const Color(0xFFC7D2FE),
-              title: '原题',
-              titleColor: const Color(0xFF4338CA),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  // 图片预览（6.7：优先灰度展示图）
-                  if (questionDisplayImagePath(current).isNotEmpty)
-                    GestureDetector(
-                      onTap: () => _showFullImage(
-                          context, questionDisplayImagePath(current)),
-                      child: Container(
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Stack(
-                          children: <Widget>[
-                            EinkFriendlyImageFilter(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.file(
-                                  File(questionDisplayImagePath(current)),
-                                  width: double.infinity,
-                                  height: 120,
-                                  cacheWidth: 720,
-                                  filterQuality: FilterQuality.medium,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        Icon(CupertinoIcons.photo,
-                                            size: 30,
-                                            color: colorScheme.onSurfaceVariant),
-                                        const SizedBox(height: 4),
-                                        Text('图片加载失败',
-                                            style: TextStyle(
-                                                color:
-                                                    colorScheme.onSurfaceVariant,
-                                                fontSize: AppFontSizes.caption)),
-                                      ],
-                                    ),
+        ),
+      ),
+      if (batchGroup != null) ...<Widget>[
+        const SizedBox(height: 12),
+        _BatchSiblingCard(
+          current: current,
+          group: batchGroup,
+          onSelect: (question) {
+            ref.read(currentQuestionProvider.notifier).state = question;
+            context.go('/notebook/question/${question.id}');
+          },
+        ),
+      ],
+      if (result == null) ...<Widget>[
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border:
+                Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+          ),
+          child: Column(
+            children: <Widget>[
+              Icon(CupertinoIcons.sparkles,
+                  size: 40,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant
+                      .withValues(alpha: 0.5)),
+              const SizedBox(height: 12),
+              const Text('暂无 AI 解析结果',
+                  style: TextStyle(fontSize: AppFontSizes.label)),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () {
+                  ref.read(currentQuestionProvider.notifier).state = current;
+                  context.go('/capture/correction');
+                },
+                icon: const Icon(CupertinoIcons.camera),
+                label: const Text('去添加'),
+              ),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 10),
+      // L1：所属知识点区块不依赖解析结果，无解析时也必须显示待整理原因。
+      _QuestionKnowledgeSection(question: current),
+      if (result != null) ...<Widget>[
+        const SizedBox(height: 16),
+        // 原题（包含图片和文本）
+        if (!wide && !useMaterialSegments)
+          _InfoCard(
+            icon: CupertinoIcons.doc_text,
+            iconColor: const Color(0xFF6366F1),
+            bg: const Color(0xFFEEF2FF),
+            border: const Color(0xFFC7D2FE),
+            title: '原题',
+            titleColor: const Color(0xFF4338CA),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // 图片预览（6.7：优先灰度展示图）
+                if (questionDisplayImagePath(current).isNotEmpty)
+                  GestureDetector(
+                    onTap: () => _showFullImage(
+                        context, questionDisplayImagePath(current)),
+                    child: Container(
+                      height: 120,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Stack(
+                        children: <Widget>[
+                          EinkFriendlyImageFilter(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                File(questionDisplayImagePath(current)),
+                                width: double.infinity,
+                                height: 120,
+                                cacheWidth: 720,
+                                filterQuality: FilterQuality.medium,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Icon(CupertinoIcons.photo,
+                                          size: 30,
+                                          color: colorScheme.onSurfaceVariant),
+                                      const SizedBox(height: 4),
+                                      Text('图片加载失败',
+                                          style: TextStyle(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                              fontSize: AppFontSizes.caption)),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
-                            Positioned(
-                              top: 6,
-                              right: 6,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.58),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    Icon(CupertinoIcons.zoom_in,
-                                        size: 12, color: Colors.white),
-                                    SizedBox(width: 3),
-                                    Text('查看原图',
-                                        style: TextStyle(
-                                            fontSize: AppFontSizes.caption, color: Colors.white)),
-                                  ],
-                                ),
+                          ),
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.58),
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (current.imagePath.isNotEmpty) const SizedBox(height: 10),
-                  MathContentView(
-                    current.correctedText,
-                    contentFormat: current.contentFormat,
-                    style: TextStyle(
-                        fontSize: AppFontSizes.questionStem,
-                        color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.55),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      if (current.materialId != null &&
-                          current.materialId!.isNotEmpty) ...<Widget>[
-                        const Icon(CupertinoIcons.book, size: 16),
-                        const SizedBox(width: 6),
-                        const Expanded(child: Text('已关联阅读材料')),
-                        TextButton(
-                          key: const Key('view-material-button'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => MaterialViewScreen(
-                                materialId: current.materialId!,
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Icon(CupertinoIcons.zoom_in,
+                                      size: 12, color: Colors.white),
+                                  SizedBox(width: 3),
+                                  Text('查看原图',
+                                      style: TextStyle(
+                                          fontSize: AppFontSizes.caption,
+                                          color: Colors.white)),
+                                ],
                               ),
                             ),
                           ),
-                          child: const Text('查看原文'),
-                        ),
-                      ] else
-                        TextButton.icon(
-                          key: const Key('attach-material-button'),
-                          onPressed: () async {
-                            await showMaterialLibrarySheet(
-                              context,
-                              ref,
-                              subjectId: current.subjectId,
-                              attachQuestionId: current.id,
-                            );
-                            final updated = await ref
-                                .read(questionRepositoryProvider)
-                                .getById(current.id);
-                            if (updated != null) {
-                              ref.read(currentQuestionProvider.notifier).state =
-                                  updated;
-                            }
-                          },
-                          icon: const Icon(CupertinoIcons.link, size: 16),
-                          label: const Text('关联阅读材料'),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            // Answer
-            _InfoCard(
-              icon: result.visualAssumptionStatus ==
-                      VisualAssumptionStatus.needsReview
-                  ? CupertinoIcons.exclamationmark_triangle
-                  : CupertinoIcons.checkmark_circle,
-              iconColor: result.visualAssumptionStatus ==
-                      VisualAssumptionStatus.needsReview
-                  ? const Color(0xFFEA580C)
-                  : const Color(0xFF16A34A),
-              bg: result.visualAssumptionStatus ==
-                      VisualAssumptionStatus.needsReview
-                  ? const Color(0xFFFFF7ED)
-                  : const Color(0xFFF0FDF4),
-              border: result.visualAssumptionStatus ==
-                      VisualAssumptionStatus.needsReview
-                  ? const Color(0xFFFED7AA)
-                  : const Color(0xFFBBF7D0),
-              title: result.visualAssumptionStatus ==
-                      VisualAssumptionStatus.needsReview
-                  ? '可能解法'
-                  : '正确答案',
-              titleColor: result.visualAssumptionStatus ==
-                      VisualAssumptionStatus.needsReview
-                  ? const Color(0xFF9A3412)
-                  : const Color(0xFF166534),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  MathContentView(
-                    result.finalAnswer,
-                    style: TextStyle(
-                        fontSize: AppFontSizes.caption,
-                        color: isDark
-                            ? colorScheme.onSurface
-                            : const Color(0xFF15803D),
-                        fontWeight: FontWeight.w600),
-                  ),
-                  if (_consistencyNotice(result) != null) ...<Widget>[
-                    const SizedBox(height: 10),
-                    _ConsistencyNotice(
-                      notice: _consistencyNotice(result)!,
+                        ],
+                      ),
                     ),
+                  ),
+                if (current.imagePath.isNotEmpty) const SizedBox(height: 10),
+                MathContentView(
+                  current.correctedText,
+                  contentFormat: current.contentFormat,
+                  style: TextStyle(
+                      fontSize: AppFontSizes.questionStem,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      height: 1.55),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    if (current.materialId != null &&
+                        current.materialId!.isNotEmpty) ...<Widget>[
+                      const Icon(CupertinoIcons.book, size: 16),
+                      const SizedBox(width: 6),
+                      const Expanded(child: Text('已关联阅读材料')),
+                      TextButton(
+                        key: const Key('view-material-button'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => MaterialViewScreen(
+                              materialId: current.materialId!,
+                            ),
+                          ),
+                        ),
+                        child: const Text('查看原文'),
+                      ),
+                    ] else
+                      TextButton.icon(
+                        key: const Key('attach-material-button'),
+                        onPressed: () async {
+                          await showMaterialLibrarySheet(
+                            context,
+                            ref,
+                            subjectId: current.subjectId,
+                            attachQuestionId: current.id,
+                          );
+                          final updated = await ref
+                              .read(questionRepositoryProvider)
+                              .getById(current.id);
+                          if (updated != null) {
+                            ref.read(currentQuestionProvider.notifier).state =
+                                updated;
+                          }
+                        },
+                        icon: const Icon(CupertinoIcons.link, size: 16),
+                        label: const Text('关联阅读材料'),
+                      ),
                   ],
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            // Mistake reason
-            _InfoCard(
-              icon: CupertinoIcons.exclamationmark_triangle,
-              iconColor: const Color(0xFFEA580C),
-              bg: const Color(0xFFFFF7ED),
-              border: const Color(0xFFFED7AA),
-              title: '错因分析',
-              titleColor: const Color(0xFF9A3412),
-              child: MathContentView(
+          ),
+        // Answer
+        _InfoCard(
+          icon: result.visualAssumptionStatus ==
+                  VisualAssumptionStatus.needsReview
+              ? CupertinoIcons.exclamationmark_triangle
+              : CupertinoIcons.checkmark_circle,
+          iconColor: result.visualAssumptionStatus ==
+                  VisualAssumptionStatus.needsReview
+              ? const Color(0xFFEA580C)
+              : const Color(0xFF16A34A),
+          bg: result.visualAssumptionStatus ==
+                  VisualAssumptionStatus.needsReview
+              ? const Color(0xFFFFF7ED)
+              : const Color(0xFFF0FDF4),
+          border: result.visualAssumptionStatus ==
+                  VisualAssumptionStatus.needsReview
+              ? const Color(0xFFFED7AA)
+              : const Color(0xFFBBF7D0),
+          title: result.visualAssumptionStatus ==
+                  VisualAssumptionStatus.needsReview
+              ? '可能解法'
+              : '正确答案',
+          titleColor: result.visualAssumptionStatus ==
+                  VisualAssumptionStatus.needsReview
+              ? const Color(0xFF9A3412)
+              : const Color(0xFF166534),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              MathContentView(
+                result.finalAnswer,
+                style: TextStyle(
+                    fontSize: AppFontSizes.caption,
+                    color: isDark
+                        ? colorScheme.onSurface
+                        : const Color(0xFF15803D),
+                    fontWeight: FontWeight.w600),
+              ),
+              if (_consistencyNotice(result) != null) ...<Widget>[
+                const SizedBox(height: 10),
+                _ConsistencyNotice(
+                  notice: _consistencyNotice(result)!,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        // Mistake reason
+        _InfoCard(
+          icon: CupertinoIcons.exclamationmark_triangle,
+          iconColor: const Color(0xFFEA580C),
+          bg: const Color(0xFFFFF7ED),
+          border: const Color(0xFFFED7AA),
+          title: '错因分析',
+          titleColor: const Color(0xFF9A3412),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (result.mistakeReasonDetail?.evidence ==
+                  MistakeReasonEvidence.inferred) ...<Widget>[
+                Text(
+                  '推测（未确认，不计入错因分布）',
+                  key: const Key('mistake-reason-inferred-label'),
+                  style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? colorScheme.onSurfaceVariant
+                          : const Color(0xFF9A3412)),
+                ),
+                const SizedBox(height: 4),
+              ],
+              MathContentView(
                 result.mistakeReason,
                 style: TextStyle(
                     fontSize: AppFontSizes.caption,
@@ -467,180 +522,178 @@ class QuestionDetailScreen extends ConsumerWidget {
                         : const Color(0xFFC2410C),
                     height: 1.5),
               ),
-            ),
-            const SizedBox(height: 10),
-            // Study advice
-            _InfoCard(
-              icon: CupertinoIcons.lightbulb,
-              iconColor: const Color(0xFFD97706),
-              bg: const Color(0xFFFFFBEB),
-              border: const Color(0xFFFDE68A),
-              title: '学习建议',
-              titleColor: const Color(0xFF92400E),
-              child: MathContentView(
-                result.studyAdvice,
-                style: TextStyle(
-                    fontSize: AppFontSizes.caption,
-                    color: isDark
-                        ? colorScheme.onSurface
-                        : const Color(0xFFB45309),
-                    height: 1.5),
-              ),
-            ),
-            // Knowledge points
-            if (result.knowledgePoints.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 16),
-              Text('解析说明',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: result.knowledgePoints
-                    .map((p) => Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        // Study advice
+        _InfoCard(
+          icon: CupertinoIcons.lightbulb,
+          iconColor: const Color(0xFFD97706),
+          bg: const Color(0xFFFFFBEB),
+          border: const Color(0xFFFDE68A),
+          title: '学习建议',
+          titleColor: const Color(0xFF92400E),
+          child: MathContentView(
+            result.studyAdvice,
+            style: TextStyle(
+                fontSize: AppFontSizes.caption,
+                color: isDark ? colorScheme.onSurface : const Color(0xFFB45309),
+                height: 1.5),
+          ),
+        ),
+        // Knowledge points
+        if (result.knowledgePoints.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Text('解析说明',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: result.knowledgePoints
+                .map((p) => Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? colorScheme.surface
+                            : const Color(0xFFEEF2FF),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isDark
+                              ? colorScheme.outlineVariant
+                              : const Color(0xFFC7D2FE),
+                        ),
+                      ),
+                      child: MathContentView(
+                        p,
+                        style: TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            height: 1.45,
                             color: isDark
-                                ? colorScheme.surface
-                                : const Color(0xFFEEF2FF),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isDark
-                                  ? colorScheme.outlineVariant
-                                  : const Color(0xFFC7D2FE),
-                            ),
-                          ),
-                          child: MathContentView(
-                            p,
+                                ? colorScheme.onSurface
+                                : const Color(0xFF4F46E5)),
+                      ),
+                    ))
+                .toList(),
+          ),
+        ],
+        // Steps
+        if (result.steps.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Text('解题步骤',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          ...result.steps.asMap().entries.map((e) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? colorScheme.surface : const Color(0xFFFAFAFF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark
+                        ? colorScheme.outlineVariant
+                        : const Color(0xFFE0E7FF),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? colorScheme.primary.withValues(alpha: 0.14)
+                            : const Color(0xFFEEF2FF),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                          child: Text('${e.key + 1}',
+                              style: TextStyle(
+                                  fontSize: AppFontSizes.caption,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? colorScheme.primary
+                                      : const Color(0xFF4F46E5)))),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: MathContentView(e.value,
                             style: TextStyle(
                                 fontSize: AppFontSizes.caption,
-                                height: 1.45,
-                                color: isDark
-                                    ? colorScheme.onSurface
-                                    : const Color(0xFF4F46E5)),
-                          ),
-                        ))
-                    .toList(),
-              ),
-            ],
-            // Steps
-            if (result.steps.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 16),
-              Text('解题步骤',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 10),
-              ...result.steps.asMap().entries.map((e) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? colorScheme.surface
-                          : const Color(0xFFFAFAFF),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDark
-                            ? colorScheme.outlineVariant
-                            : const Color(0xFFE0E7FF),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? colorScheme.primary.withValues(alpha: 0.14)
-                                : const Color(0xFFEEF2FF),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                              child: Text('${e.key + 1}',
-                                  style: TextStyle(
-                                      fontSize: AppFontSizes.caption,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? colorScheme.primary
-                                          : const Color(0xFF4F46E5)))),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: MathContentView(e.value,
-                                style: TextStyle(
-                                    fontSize: AppFontSizes.caption,
-                                    color: colorScheme.onSurface,
-                                    height: 1.5))),
-                      ],
-                    ),
-                  )),
-            ],
-            // L2：aiTags 退到详情页底部「题型/方法」一行
-            if (current.aiTags.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    '题型/方法',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        for (final tag in current.aiTags)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colorScheme.surface,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: colorScheme.outlineVariant,
-                              ),
-                            ),
-                            child: Text(
-                              tag,
-                              style: TextStyle(
-                                fontSize: AppFontSizes.caption,
                                 color: colorScheme.onSurface,
-                              ),
-                            ),
+                                height: 1.5))),
+                  ],
+                ),
+              )),
+        ],
+        // L2：aiTags 退到详情页底部「题型/方法」一行
+        if (current.aiTags.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '题型/方法',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    for (final tag in current.aiTags)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surface,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: colorScheme.outlineVariant,
                           ),
-                      ],
-                    ),
-                  ),
-                ],
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
-            const SizedBox(height: 24),
-            _AskAiCard(current: current),
-            const SizedBox(height: 16),
-            _AnalysisVersionCard(current: current),
-            const SizedBox(height: 16),
-            _PracticeSummaryCard(current: current),
-            const SizedBox(height: 16),
-            _MasteryActions(
-              current: current,
-              onMarkReviewing: () => _markResult(context, ref, current, false),
-              onMarkMastered: () => _markResult(context, ref, current, true),
-            ),
-          ],
+          ),
+        ],
+        const SizedBox(height: 24),
+        _AskAiCard(current: current),
+        const SizedBox(height: 16),
+        _AnalysisVersionCard(current: current),
+        const SizedBox(height: 16),
+        _PracticeSummaryCard(current: current),
+        const SizedBox(height: 16),
+        _MasteryActions(
+          current: current,
+          onMarkReviewing: () => _markResult(context, ref, current, false),
+          onMarkMastered: () => _markResult(context, ref, current, true),
+        ),
+      ],
     ];
     return Scaffold(
       appBar: AppBar(
@@ -811,7 +864,7 @@ class QuestionDetailScreen extends ConsumerWidget {
         return _ConsistencyNoticeData(
           text: result.wasVerifierUsed
               ? '本次解析已自动复核：答案与步骤一致'
-              : '本次解析已自动复核：未发现答案与步骤矛盾',
+              : '本地检查未发现答案与步骤矛盾（未调用自动复核）',
           icon: CupertinoIcons.checkmark_shield,
           color: const Color(0xFF16A34A),
           background: const Color(0xFFEFFDF5),
@@ -917,8 +970,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                   for (var g = 1; g <= 12; g++)
                     DropdownMenuItem(
                       value: g,
-                      child: Text(
-                          '${SchoolStage.fromGrade(g).label}${g}年级'),
+                      child: Text('${SchoolStage.fromGrade(g).label}${g}年级'),
                     ),
                 ],
                 onChanged: (value) {
@@ -995,7 +1047,7 @@ class QuestionDetailScreen extends ConsumerWidget {
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
           TextButton(
-              onPressed: () async {
+            onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               try {
                 await ref.read(questionRepositoryProvider).delete(question.id);
@@ -1098,7 +1150,8 @@ class QuestionDetailScreen extends ConsumerWidget {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(label, style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
+      child: Text(label,
+          style: TextStyle(fontSize: AppFontSizes.caption, color: color)),
     );
   }
 
@@ -1151,8 +1204,8 @@ class QuestionDetailScreen extends ConsumerWidget {
                   onPressed: () {
                     final word = controller.text.trim();
                     if (word.isEmpty) return;
-                    if (words.any((w) =>
-                        w.word == word && w.errorType == selectedType)) {
+                    if (words.any(
+                        (w) => w.word == word && w.errorType == selectedType)) {
                       return;
                     }
                     setDialogState(() {
@@ -1176,7 +1229,8 @@ class QuestionDetailScreen extends ConsumerWidget {
                     children: <Widget>[
                       for (var i = 0; i < words.length; i++)
                         InputChip(
-                          label: Text('${words[i].word} · ${words[i].errorType}'),
+                          label:
+                              Text('${words[i].word} · ${words[i].errorType}'),
                           onDeleted: () =>
                               setDialogState(() => words.removeAt(i)),
                         ),
@@ -1419,8 +1473,9 @@ class _KnowledgePointEditorSheetState
         }
         return;
       }
-      final points =
-          await ref.read(taxonomyRepositoryProvider).listPoints(subjectId: subjectId);
+      final points = await ref
+          .read(taxonomyRepositoryProvider)
+          .listPoints(subjectId: subjectId);
       final links = await ref
           .read(knowledgeLinkEditorProvider)
           .linksOf(widget.question.id);
@@ -1518,17 +1573,16 @@ class _KnowledgePointEditorSheetState
       _error = null;
     });
     try {
-      final result = await ref
-          .read(knowledgePointGovernanceServiceProvider)
-          .findOrCreate(
-            subjectId: subjectId,
-            name: created.name,
-            grade: widget.question.grade ?? 0,
-            semester: widget.question.semester ?? '',
-            domain: created.domain,
-            source: 'custom',
-            type: 'conceptual',
-          );
+      final result =
+          await ref.read(knowledgePointGovernanceServiceProvider).findOrCreate(
+                subjectId: subjectId,
+                name: created.name,
+                grade: widget.question.grade ?? 0,
+                semester: widget.question.semester ?? '',
+                domain: created.domain,
+                source: 'custom',
+                type: 'conceptual',
+              );
       if (!mounted) return;
       setState(() {
         if (!_points.any((p) => p.id == result.point.id)) {
@@ -1673,8 +1727,8 @@ class _KnowledgePointEditorSheetState
                           if (_mistakeRelated.containsKey(id))
                             SwitchListTile(
                               value: _mistakeRelated[id] ?? true,
-                              onChanged: (value) => setState(
-                                  () => _mistakeRelated[id] = value),
+                              onChanged: (value) =>
+                                  setState(() => _mistakeRelated[id] = value),
                               title: Text(_pointName(id)),
                               subtitle: const Text('计入错因链路（掌握度/薄弱统计）'),
                               dense: true,
@@ -1754,7 +1808,8 @@ class _QuestionKnowledgeSection extends ConsumerWidget {
     }
   }
 
-  void _drill(BuildContext context, WidgetRef ref, QuestionKnowledgePointView point) {
+  void _drill(
+      BuildContext context, WidgetRef ref, QuestionKnowledgePointView point) {
     if (point.isFallback) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('兜底知识点请先改选具体知识点')),
@@ -2241,7 +2296,8 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
               const Spacer(),
               Text(_messages.isEmpty ? '可追问' : '${_messages.length ~/ 2} 轮',
                   style: TextStyle(
-                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption,
+                      color: colorScheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 12),
@@ -2310,9 +2366,8 @@ class _AskAiCardState extends ConsumerState<_AskAiCard> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(CupertinoIcons.checkmark_alt),
-                  label: Text(_isProposingRevision
-                      ? '正在生成修订方案...'
-                      : '采纳修正，更新解析'),
+                  label:
+                      Text(_isProposingRevision ? '正在生成修订方案...' : '采纳修正，更新解析'),
                 ),
               ),
               const SizedBox(height: 4),
@@ -3121,7 +3176,8 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
                                 ? '生成失败'
                                 : '未生成',
                 style: TextStyle(
-                    fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
+                    fontSize: AppFontSizes.caption,
+                    color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -3258,9 +3314,8 @@ class _PracticeSummaryCardState extends ConsumerState<_PracticeSummaryCard> {
     return switch (job.status) {
       AnalysisJobStatus.queued => '已加入 AI 队列，会在前面的任务完成后继续；你可以先返回首页继续使用。',
       AnalysisJobStatus.running => '正在生成练习题，请稍等...',
-      AnalysisJobStatus.completed => hasExercises
-          ? null
-          : '举一反三生成失败：AI 未返回可用练习题或全部未通过质量校验',
+      AnalysisJobStatus.completed =>
+        hasExercises ? null : '举一反三生成失败：AI 未返回可用练习题或全部未通过质量校验',
       AnalysisJobStatus.failed => _exerciseFailureMessage(job.errorMessage),
       AnalysisJobStatus.cancelled => '生成任务已取消，可以重新生成。',
     };
@@ -3520,7 +3575,8 @@ class _BatchSiblingCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text('${group.questions.length} 题',
                   style: TextStyle(
-                      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant)),
+                      fontSize: AppFontSizes.caption,
+                      color: colorScheme.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 8),
@@ -3563,6 +3619,71 @@ class _BatchSiblingCard extends StatelessWidget {
   String _siblingLabel(QuestionRecord question) {
     final order = question.splitOrder;
     return order == null ? '同批题' : '第 $order 题';
+  }
+}
+
+Future<void> _showQuestionPartsDialog(
+    BuildContext context, QuestionRecord question) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('题干 / 手写 / 批改'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _QuestionPartBlock(
+              key: const Key('question-part-printed'),
+              title: '印刷题干',
+              text: question.printedQuestionText,
+            ),
+            const SizedBox(height: 12),
+            _QuestionPartBlock(
+              key: const Key('question-part-handwriting'),
+              title: '学生手写',
+              text: question.studentHandwriting,
+            ),
+            const SizedBox(height: 12),
+            _QuestionPartBlock(
+              key: const Key('question-part-teacher'),
+              title: '教师批改',
+              text: question.teacherMarks,
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('关闭'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _QuestionPartBlock extends StatelessWidget {
+  const _QuestionPartBlock({
+    super.key,
+    required this.title,
+    required this.text,
+  });
+
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = text.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        SelectableText(trimmed.isEmpty ? '未识别到' : trimmed),
+      ],
+    );
   }
 }
 
@@ -3631,8 +3752,8 @@ class _RevisionDiffDialog extends StatelessWidget {
         if (proposal.secondaryKnowledgePointNames.isNotEmpty)
           '副：${proposal.secondaryKnowledgePointNames.join('、')}',
       ].join('\n');
-      sections.add(
-          _DiffBlock(title: '知识点', oldText: oldText, newText: newText));
+      sections
+          .add(_DiffBlock(title: '知识点', oldText: oldText, newText: newText));
     }
     if (proposal.stepsChanged) {
       sections.add(_DiffBlock(
@@ -4046,7 +4167,8 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
                         )
                       else
                         TextButton(
-                          onPressed: _busy ? null : () => _rollback(row.version),
+                          onPressed:
+                              _busy ? null : () => _rollback(row.version),
                           child: const Text('回滚'),
                         ),
                     ],
@@ -4057,6 +4179,7 @@ class _AnalysisVersionCardState extends ConsumerState<_AnalysisVersionCard> {
     );
   }
 }
+
 class _OriginalQuestionPane extends ConsumerWidget {
   const _OriginalQuestionPane({required this.current});
 

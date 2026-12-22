@@ -342,4 +342,129 @@ void main() {
     expect(report.mistakeCategoryCounts.containsKey('概念不懂'), isFalse);
     expect(report.inferredMistakeCategoryCounts['概念不懂'], 1);
   });
+
+  test('Q4 旧串进入未分类，非法类别不计入分布，家长改判迁移类别', () async {
+    Future<void> insertAnalysis({
+      required String id,
+      required Map<String, dynamic> json,
+    }) async {
+      await db.into(db.questionRecords).insert(
+            QuestionRecordsCompanion.insert(
+              id: id,
+              subject: '数学',
+              originalText: '1/2 + 1/3 = ?',
+              correctedText: '1/2 + 1/3 = ?',
+              masteryLevel: 'newQuestion',
+              contentStatus: 'active',
+              subjectId: const Value('math'),
+              grade: const Value(5),
+              semester: const Value('上学期'),
+              aiAnalysisJson: Value(jsonEncode(json)),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+
+    await insertAnalysis(
+      id: 'q-legacy',
+      json: <String, dynamic>{
+        'finalAnswer': '5/6',
+        'steps': <String>['1/2+1/3=5/6'],
+        'aiTags': <String>[],
+        'knowledgePoints': <String>[],
+        'mistakeReason': '把进位写错了',
+        'studyAdvice': '',
+      },
+    );
+    await insertAnalysis(
+      id: 'q-illegal',
+      json: <String, dynamic>{
+        'finalAnswer': '5/6',
+        'steps': <String>['1/2+1/3=5/6'],
+        'aiTags': <String>[],
+        'knowledgePoints': <String>[],
+        'mistakeReason': const MistakeReason(
+          category: '粗心',
+          detail: '没有通分',
+          evidence: MistakeReasonEvidence.inferred,
+          confidence: MistakeReasonConfidence.low,
+        ).toJson(),
+        'studyAdvice': '',
+      },
+    );
+
+    final before = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(
+        before.inferredMistakeCategoryCounts[MistakeReason.uncategorized], 1);
+    expect(before.mistakeCategoryCounts.containsKey('粗心'), isFalse);
+    expect(before.inferredMistakeCategoryCounts.containsKey('粗心'), isFalse);
+    final updated = await service.overrideMistakeCategory(
+      subjectId: 'math',
+      fromCategory: MistakeReason.uncategorized,
+      toCategory: '计算失误',
+      grade: 5,
+      semester: '上学期',
+    );
+    expect(updated, 1);
+    final after = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(after.inferredMistakeCategoryCounts['计算失误'], 1);
+    expect(
+        after.inferredMistakeCategoryCounts
+            .containsKey(MistakeReason.uncategorized),
+        isFalse);
+  });
+
+  test('Q4 五词错因（字形/拼音/拼写/作图/单位）落库后完整进入分布', () async {
+    for (final category in const <String>['字形', '拼音', '拼写', '作图', '单位']) {
+      await db.into(db.questionRecords).insert(
+            QuestionRecordsCompanion.insert(
+              id: 'q-five-$category',
+              subject: '数学',
+              originalText: '$category 错题',
+              correctedText: '$category 错题',
+              masteryLevel: 'newQuestion',
+              contentStatus: 'active',
+              subjectId: const Value('math'),
+              grade: const Value(5),
+              semester: const Value('上学期'),
+              aiAnalysisJson: Value(jsonEncode(<String, dynamic>{
+                'finalAnswer': '5/6',
+                'steps': <String>['1/2+1/3=5/6'],
+                'aiTags': <String>[],
+                'knowledgePoints': <String>[],
+                'mistakeReason': const MistakeReason(
+                  category: '单位',
+                  detail: '把 5kg 写成 5g，单位看错',
+                  evidence: MistakeReasonEvidence.answerOnly,
+                  confidence: MistakeReasonConfidence.medium,
+                ).copyWith(category: category).toJson(),
+                'studyAdvice': '',
+              })),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+
+    final report = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    for (final category in const <String>['字形', '拼音', '拼写', '作图', '单位']) {
+      expect(report.mistakeCategoryCounts[category], 1);
+    }
+  });
 }

@@ -292,7 +292,8 @@ class AnalysisResult {
       'autoReviewAttempted': autoReviewAttempted,
       'wrongWords': wrongWords.map((e) => e.toJson()).toList(),
       if (localCheckIssues.isNotEmpty) 'localCheckIssues': localCheckIssues,
-      if (localCheckWarnings.isNotEmpty) 'localCheckWarnings': localCheckWarnings,
+      if (localCheckWarnings.isNotEmpty)
+        'localCheckWarnings': localCheckWarnings,
     };
   }
 
@@ -340,6 +341,7 @@ class AnalysisResult {
     List<String>? knowledgePoints,
     String? mistakeReason,
     MistakeReason? mistakeReasonDetail,
+    bool clearMistakeReasonDetail = false,
     List<String>? localCheckIssues,
     List<String>? localCheckWarnings,
     String? studyAdvice,
@@ -350,6 +352,12 @@ class AnalysisResult {
     List<WrongWordRecord>? wrongWords,
     List<AnalysisKnowledgePoint>? knowledgePointDetails,
   }) {
+    final effectiveMistakeReasonDetail = clearMistakeReasonDetail
+        ? null
+        : mistakeReasonDetail ??
+            ((mistakeReason != null && mistakeReason != this.mistakeReason)
+                ? null
+                : this.mistakeReasonDetail);
     return AnalysisResult(
       subject: subject ?? this.subject,
       finalAnswer: finalAnswer ?? this.finalAnswer,
@@ -364,9 +372,11 @@ class AnalysisResult {
       aiTags: aiTags ?? this.aiTags,
       knowledgePoints: knowledgePoints ?? this.knowledgePoints,
       knowledgePointDetails: knowledgePointDetails ??
-          (knowledgePoints != null ? const <AnalysisKnowledgePoint>[] : this.knowledgePointDetails),
+          (knowledgePoints != null
+              ? const <AnalysisKnowledgePoint>[]
+              : this.knowledgePointDetails),
       mistakeReason: mistakeReason ?? this.mistakeReason,
-      mistakeReasonDetail: mistakeReasonDetail ?? this.mistakeReasonDetail,
+      mistakeReasonDetail: effectiveMistakeReasonDetail,
       studyAdvice: studyAdvice ?? this.studyAdvice,
       consistencyStatus: consistencyStatus ?? this.consistencyStatus,
       consistencyNote: consistencyNote ?? this.consistencyNote,

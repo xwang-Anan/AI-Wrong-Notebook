@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_split_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
@@ -660,5 +661,63 @@ D. 开关只能控制全部支路''';
     expect(groups.keys, <String>['root-1']);
     expect(groups['root-1']!.questions.map((question) => question.id).toList(),
         <String>['child-1', 'child-2']);
+  });
+
+  test('Q3 拆分保存带三字段并按子题文本重新过 K4 错因门槛', () {
+    final source = QuestionRecord.draft(
+      id: 'root-q3',
+      imagePath: '/tmp/root.jpg',
+      subject: Subject.math,
+      recognizedText: '1. 计算 24×15。',
+    ).copyWith(
+      splitResult: const QuestionSplitResult(
+        sourceText: '1. 计算 24×15。',
+        strategy: QuestionSplitStrategy.numbered,
+        candidates: <QuestionSplitCandidate>[],
+      ),
+      candidateAnalyses: <CandidateAnalysisSnapshot>[
+        CandidateAnalysisSnapshot(
+          candidateId: 'candidate-1',
+          order: 1,
+          questionText: '1. 计算 24×15。',
+          analysisResult: const AnalysisResult(
+            finalAnswer: '360',
+            steps: <String>['24×15=360'],
+            aiTags: <String>[],
+            knowledgePoints: <String>[],
+            mistakeReason: '把 24×15 的进位写错',
+            mistakeReasonDetail: MistakeReason(
+              category: '计算失误',
+              detail: '把 24×15 的进位写错',
+              evidence: MistakeReasonEvidence.studentWork,
+              divergencePoint: '24×15=360',
+              confidence: MistakeReasonConfidence.high,
+            ),
+            studyAdvice: '',
+          ),
+          subject: Subject.math,
+          printedQuestionText: '1. 计算 24×15。',
+          studentHandwriting: '',
+          teacherMarks: '红笔批改',
+        ),
+      ],
+    );
+
+    final child = buildSplitQuestionRecord(
+      source: source,
+      draft: const QuestionSplitDraft(
+        id: 'candidate-1',
+        text: '1. 计算 24×15。',
+        selected: true,
+        originalOrder: 1,
+      ),
+      sortOrder: 1,
+    );
+    expect(child.printedQuestionText, '1. 计算 24×15。');
+    expect(child.studentHandwriting, isEmpty);
+    expect(child.teacherMarks, '红笔批改');
+    expect(child.analysisResult!.mistakeReasonDetail!.evidence,
+        MistakeReasonEvidence.inferred);
+    expect(child.analysisResult!.localCheckWarnings.join('；'), contains('手写'));
   });
 }

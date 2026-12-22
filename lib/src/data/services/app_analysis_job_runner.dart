@@ -25,8 +25,10 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
   final AiAnalysisService _service;
   final QuestionRepository? _questionRepository;
   final AnalysisJobRepository? _analysisJobRepository;
+
   /// 6.7：识题文本一返回即回调（用于并行知识点分类）。
   final Future<void> Function(QuestionRecord extracted)? onTextExtracted;
+
   /// 6.7：解析流式文本回调（questionId, partialText）。
   final void Function(String questionId, String partial)? onPartialAnalysis;
 
@@ -180,6 +182,9 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
         subjectName: source.subject.name,
         candidate: candidate,
         imagePath: source.imagePath,
+        printedQuestionText: source.printedQuestionText,
+        studentHandwriting: source.studentHandwriting,
+        teacherMarks: source.teacherMarks,
       );
       final updated = _mergeCandidateResult(source, result);
       final persisted = await _analysisJobRepository?.replaceCompletedResult(
@@ -216,16 +221,11 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
     final updated = source.copyWith(
       candidateAnalyses: source.candidateAnalyses.map((candidate) {
         if (candidate.candidateId != candidateId) return candidate;
-        return CandidateAnalysisSnapshot(
-          candidateId: candidate.candidateId,
-          order: candidate.order,
-          questionText: candidate.questionText,
+        return candidate.copyWith(
           savedExercises: candidate.savedExercises,
-          subject: candidate.subject,
-          aiTags: candidate.aiTags,
-          aiKnowledgePoints: candidate.aiKnowledgePoints,
           status: CandidateAnalysisStatus.failed,
           errorMessage: error.toString(),
+          clearAnalysisResult: true,
         );
       }).toList(growable: false),
     );
@@ -242,16 +242,21 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
     return source.copyWith(
       candidateAnalyses: source.candidateAnalyses.map((candidate) {
         if (candidate.candidateId != result.candidateId) return candidate;
-        return CandidateAnalysisSnapshot(
-          candidateId: candidate.candidateId,
-          order: candidate.order,
-          questionText: candidate.questionText,
+        return candidate.copyWith(
           analysisResult: result.analysisResult,
-          savedExercises: candidate.savedExercises,
           subject: result.subject ?? candidate.subject,
           aiTags: result.aiTags,
           aiKnowledgePoints: result.aiKnowledgePoints,
           status: CandidateAnalysisStatus.success,
+          printedQuestionText: result.printedQuestionText.isNotEmpty
+              ? result.printedQuestionText
+              : candidate.printedQuestionText,
+          studentHandwriting: result.studentHandwriting.isNotEmpty
+              ? result.studentHandwriting
+              : candidate.studentHandwriting,
+          teacherMarks: result.teacherMarks.isNotEmpty
+              ? result.teacherMarks
+              : candidate.teacherMarks,
         );
       }).toList(growable: false),
     );

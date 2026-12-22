@@ -21,6 +21,7 @@ class DataManagementScreen extends ConsumerWidget {
     final reviewLogsAsync = ref.watch(reviewLogListProvider);
     final scanTaskCountAsync = ref.watch(scanTaskCountProvider);
     final failedTaskCountAsync = ref.watch(failedAnalysisTaskCountProvider);
+    final reviewStatsAsync = ref.watch(analysisReviewStatsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -59,11 +60,8 @@ class DataManagementScreen extends ConsumerWidget {
               trailingWidget: scanTaskCountAsync.when(
                 data: (count) =>
                     Text('$count 条', style: _trailingStyle(context)),
-                loading: () => const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+                // 统计加载慢时不用无限动画，避免墨水屏闪烁与测试无法 settle。
+                loading: () => Text('统计中…', style: _subtitleStyle(context)),
                 error: (_, __) => Text('加载失败', style: _subtitleStyle(context)),
               ),
             ),
@@ -89,6 +87,44 @@ class DataManagementScreen extends ConsumerWidget {
                       failedTaskCountAsync.valueOrNull == 0
                   ? null
                   : () => _exportFailureLogs(context, ref),
+            ),
+            const SizedBox(height: 8),
+            _DataCard(
+              key: const Key('analysis-review-stats'),
+              icon: CupertinoIcons.checkmark_seal,
+              title: '解析复核',
+              subtitle: 'AI 自动复核触发、修复与需人工占比',
+              trailingWidget: reviewStatsAsync.when(
+                data: (stats) {
+                  final total = stats.total;
+                  String pct(int value) =>
+                      total == 0 ? '0%' : '${(value * 100 / total).round()}%';
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Text(
+                        '触发 ${stats.autoTriggered} 次',
+                        style: _trailingStyle(context),
+                      ),
+                      Text(
+                        '修复 ${stats.repaired}（${pct(stats.repaired)}）',
+                        style: _subtitleStyle(context),
+                      ),
+                      Text(
+                        '需人工 ${stats.needsReview}（${pct(stats.needsReview)}）',
+                        style: _subtitleStyle(context),
+                      ),
+                      Text(
+                        '手动复核 ${stats.manualApplied} 题',
+                        style: _subtitleStyle(context),
+                      ),
+                    ],
+                  );
+                },
+                // 统计加载慢时不用无限动画，避免墨水屏闪烁与测试无法 settle。
+                loading: () => Text('统计中…', style: _subtitleStyle(context)),
+                error: (_, __) => Text('加载失败', style: _subtitleStyle(context)),
+              ),
             ),
             const SizedBox(height: 16),
             _DataCard(
@@ -277,7 +313,8 @@ class DataManagementScreen extends ConsumerWidget {
           .toIso8601String()
           .replaceAll(RegExp(r'[:.]'), '-')
           .replaceFirst('Z', '');
-      final file = File('${exportDir.path}/wrong_notebook_backup_$timestamp.json.gz');
+      final file =
+          File('${exportDir.path}/wrong_notebook_backup_$timestamp.json.gz');
       await file.writeAsBytes(result.bytes, flush: true);
       if (!context.mounted) return;
       if (!result.summary.isComplete) {
@@ -356,7 +393,8 @@ class DataManagementScreen extends ConsumerWidget {
         ),
       );
       if (confirmed != true) return;
-      final summary = await ref.read(backupServiceProvider).restoreBackup(bytes);
+      final summary =
+          await ref.read(backupServiceProvider).restoreBackup(bytes);
       invalidateQuestionList(ref);
       ref.invalidate(scanTaskCountProvider);
       ref.invalidate(failedAnalysisTaskCountProvider);
@@ -423,8 +461,7 @@ class DataManagementScreen extends ConsumerWidget {
         }
         try {
           // 与其它保存入口一致：分类/待整理确定后再做图片后处理。
-          await ref
-              .read(questionClassificationRunnerProvider)(importedRecords);
+          await ref.read(questionClassificationRunnerProvider)(importedRecords);
         } catch (e) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -612,11 +649,15 @@ TextStyle _titleStyle(BuildContext context, {Color? color}) {
 TextStyle _subtitleStyle(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
   return TextStyle(
-      fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant, height: 1.35);
+      fontSize: AppFontSizes.caption,
+      color: colorScheme.onSurfaceVariant,
+      height: 1.35);
 }
 
 TextStyle _trailingStyle(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
   return TextStyle(
-      fontSize: AppFontSizes.secondary, fontWeight: FontWeight.w600, color: colorScheme.onSurface);
+      fontSize: AppFontSizes.secondary,
+      fontWeight: FontWeight.w600,
+      color: colorScheme.onSurface);
 }

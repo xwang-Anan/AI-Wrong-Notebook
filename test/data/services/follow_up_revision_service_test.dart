@@ -233,7 +233,11 @@ void main() {
     final saved = jsonDecode(row.resultJson) as Map<String, dynamic>;
     expect(saved['primaryKnowledgePointId'], 'kp2');
     expect(saved['difficulty'], 'basic');
-    expect(saved['mistakeReason'], '移项忘记变号');
+    // Q2：追问修订后的错因必须重建为结构化四件套，不能保留旧 detail 字符串。
+    final savedReason = saved['mistakeReason'] as Map<String, dynamic>;
+    expect(savedReason['detail'], '移项忘记变号');
+    expect(savedReason['category'], '');
+    expect(savedReason['evidence'], 'inferred');
 
     final links = await (db.select(db.questionKnowledgePoints)
           ..where((t) => t.questionId.equals('q1')))

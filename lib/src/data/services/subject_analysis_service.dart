@@ -184,11 +184,14 @@ class SubjectAnalysisService {
         try {
           final decoded = jsonDecode(raw);
           if (decoded is Map) {
-            final analysis = AnalysisResult.fromJson(
-                Map<String, dynamic>.from(decoded));
+            final analysis =
+                AnalysisResult.fromJson(Map<String, dynamic>.from(decoded));
             final reason = analysis.mistakeReasonDetail;
-            final category = reason?.category.trim() ?? '';
-            if (category.isNotEmpty) {
+            final category = MistakeReason.categoryForDistribution(
+              reason,
+              localCheckWarnings: analysis.localCheckWarnings,
+            );
+            if (category != null && category.isNotEmpty) {
               if (reason!.evidence == MistakeReasonEvidence.inferred) {
                 inferredMistakeCategoryCounts[category] =
                     (inferredMistakeCategoryCounts[category] ?? 0) + 1;
@@ -205,7 +208,8 @@ class SubjectAnalysisService {
     }
     final recurrenceHints = <String>[
       for (final entry in mistakeCategoryCounts.entries)
-        if (entry.value >= 3)
+        if (entry.value >= 3 &&
+            MistakeReason.conceptRecurrenceCategories.contains(entry.key))
           '「${entry.key}」已复发 ${entry.value} 次，可能为概念不懂，请家长确认后改判',
     ];
 
@@ -228,7 +232,9 @@ class SubjectAnalysisService {
         }
         final unitId = pointById[link.knowledgePointId]?.unitId;
         if (unitId != null && unitId.isNotEmpty) {
-          questionIdsByUnit.putIfAbsent(unitId, () => <String>{}).add(question.id);
+          questionIdsByUnit
+              .putIfAbsent(unitId, () => <String>{})
+              .add(question.id);
         }
       }
     }
@@ -244,7 +250,7 @@ class SubjectAnalysisService {
           db.attempts.id.equalsExp(db.attemptKnowledgePoints.attemptId),
         ),
       ])
-        ..where(db.attemptKnowledgePoints.knowledgePointId.isIn(pointIds)))
+            ..where(db.attemptKnowledgePoints.knowledgePointId.isIn(pointIds)))
           .get();
       for (final row in rows) {
         final attempt = row.readTable(db.attempts);
@@ -298,7 +304,9 @@ class SubjectAnalysisService {
       semester: semester,
     );
     final chapters = <ChapterHeatCell>[];
-    final unitsById = <String, CurriculumUnitRow>{for (final u in units) u.id: u};
+    final unitsById = <String, CurriculumUnitRow>{
+      for (final u in units) u.id: u
+    };
     for (final unit in units) {
       int qCount = 0;
       for (final id in questionIdsByUnit[unit.id] ?? const <String>{}) {
@@ -383,5 +391,69 @@ class SubjectAnalysisService {
       inferredMistakeCategoryCounts: inferredMistakeCategoryCounts,
       recurrenceHints: recurrenceHints,
     );
+  }
+
+  /// Q4：家长按当前分析范围批量改判错因类别。返回实际更新题数。
+  /// 不动 evidence/detail 等其它字段，仅替换类别并保证旧校验警告不残留。
+  Future<int> overrideMistakeCategory({
+    required String subjectId,
+    required String fromCategory,
+    required String toCategory,
+    int? grade,
+    String? semester,
+    String? schoolYear,
+  }) async {
+    final target = toCategory.trim();
+    if (!MistakeReason.categories.contains(target)) {
+      throw ArgumentError.value(toCategory, 'toCategory', '不在 11 词错因类别内');
+    }
+    if (fromCategory.trim().isEmpty) return 0;
+    final qQuery = db.select(db.questionRecords)
+      ..where((t) => t.subjectId.equals(subjectId) & t.deletedAt.isNull());
+    if (grade != null) qQuery.where((t) => t.grade.equals(grade));
+    if (semester != null && semester.isNotEmpty) {
+      qQuery.where((t) => t.semester.equals(semester));
+    }
+    if (schoolYear != null && schoolYear.isNotEmpty) {
+      qQuery.where((t) => t.schoolYear.equals(schoolYear));
+    }
+    final rows = await qQuery.get();
+    var updated = 0;
+    for (final row in rows) {
+      final raw = row.aiAnalysisJson;
+      if (raw == null || raw.trim().isEmpty) continue;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) continue;
+        final analysis =
+            AnalysisResult.fromJson(Map<String, dynamic>.from(decoded));
+        final reason = analysis.mistakeReasonDetail;
+        if (reason == null ||
+            MistakeReason.categoryForDistribution(
+                  reason,
+                  localCheckWarnings: analysis.localCheckWarnings,
+                ) !=
+                fromCategory.trim()) {
+          continue;
+        }
+        final newReason = reason.copyWith(category: target);
+        final newAnalysis = analysis.copyWith(
+          mistakeReason: newReason.displayText,
+          mistakeReasonDetail: newReason,
+          localCheckWarnings: analysis.localCheckWarnings
+              .where((w) => !w.contains('错因类别'))
+              .toList(growable: false),
+        );
+        await (db.update(db.questionRecords)..where((t) => t.id.equals(row.id)))
+            .write(QuestionRecordsCompanion(
+          aiAnalysisJson: Value(jsonEncode(newAnalysis.toJson())),
+          updatedAt: Value(DateTime.now()),
+        ));
+        updated++;
+      } on FormatException {
+        // 损坏 JSON 无法改判，跳过且不计入 updated。
+      }
+    }
+    return updated;
   }
 }

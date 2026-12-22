@@ -8,9 +8,12 @@ import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.d
 import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_knowledge_point.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
+import 'package:smart_wrong_notebook/src/domain/models/wrong_word_record.dart';
 import 'package:smart_wrong_notebook/src/domain/services/knowledge_candidate_recall.dart';
+import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
 
 /// 阶段 5.2/5.3：追问修正的修订提案（含新旧 diff 数据）。
 class FollowUpRevisionProposal {
@@ -38,6 +41,9 @@ class FollowUpRevisionProposal {
     required this.changes,
     required this.needsReview,
     required this.warnings,
+    this.oldMistakeReasonDetail,
+    this.newMistakeReasonDetail,
+    this.mistakeReasonWarnings = const <String>[],
   });
 
   final String? primaryKnowledgePointId;
@@ -63,6 +69,9 @@ class FollowUpRevisionProposal {
   final List<String> changes;
   final bool needsReview;
   final List<String> warnings;
+  final MistakeReason? oldMistakeReasonDetail;
+  final MistakeReason? newMistakeReasonDetail;
+  final List<String> mistakeReasonWarnings;
 
   bool get primaryKnowledgePointChanged =>
       primaryKnowledgePointId != null &&
@@ -73,9 +82,11 @@ class FollowUpRevisionProposal {
       _listKey(currentSecondaryKnowledgePointIds);
 
   bool get stepsChanged => _listKey(oldSteps) != _listKey(newSteps);
-  bool get mistakeReasonChanged => oldMistakeReason.trim() != newMistakeReason.trim();
+  bool get mistakeReasonChanged =>
+      oldMistakeReason.trim() != newMistakeReason.trim();
   bool get studyAdviceChanged => oldStudyAdvice.trim() != newStudyAdvice.trim();
-  bool get difficultyChanged => _normDifficulty(oldDifficulty) != _normDifficulty(newDifficulty);
+  bool get difficultyChanged =>
+      _normDifficulty(oldDifficulty) != _normDifficulty(newDifficulty);
   bool get finalAnswerChanged => oldFinalAnswer.trim() != newFinalAnswer.trim();
   bool get tagsChanged => _listKey(oldTags) != _listKey(newTags);
 
@@ -96,8 +107,10 @@ class FollowUpRevisionProposal {
   static String _normDifficulty(String value) {
     final v = value.trim().toLowerCase();
     if (v == 'easy' || v == 'basic' || v == '简单' || v == '基础') return 'basic';
-    if (v == 'hard' || v == 'challenge' || v == '困难' || v == '提高') return 'challenge';
-    if (v == 'medium' || v == 'standard' || v == '中等' || v == '同级') return 'standard';
+    if (v == 'hard' || v == 'challenge' || v == '困难' || v == '提高')
+      return 'challenge';
+    if (v == 'medium' || v == 'standard' || v == '中等' || v == '同级')
+      return 'standard';
     return v.isEmpty ? 'standard' : v;
   }
 }
@@ -172,7 +185,8 @@ class FollowUpRevisionService {
       if (currentPrimaryId != null) currentPrimaryId,
       ...currentSecondary,
     };
-    final currentMissing = currentIds.where((id) => !pointMap.containsKey(id)).toList();
+    final currentMissing =
+        currentIds.where((id) => !pointMap.containsKey(id)).toList();
     if (currentMissing.isNotEmpty) {
       final extra = await taxonomyRepository.pointsByIds(currentMissing);
       for (final p in extra) {
@@ -210,9 +224,16 @@ class FollowUpRevisionService {
     final rawSecondary = map['secondaryKnowledgePointIds'];
     final secondaryIds = <String>[];
     final rawSecondaryList = rawSecondary is List
-        ? rawSecondary.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        ? rawSecondary
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
         : (rawSecondary is String && rawSecondary.trim().isNotEmpty
-            ? rawSecondary.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
+            ? rawSecondary
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList()
             : const <String>[]);
     for (final id in rawSecondaryList) {
       if (id == primaryId) continue;
@@ -235,11 +256,18 @@ class FollowUpRevisionService {
     List<String> readList(String key, List<String> fallback) {
       final v = map[key];
       if (v is List) {
-        final list = v.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+        final list = v
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
         if (list.isNotEmpty) return list;
       }
       if (v is String && v.trim().isNotEmpty) {
-        final list = v.split(RegExp(r'[\n；;]+')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        final list = v
+            .split(RegExp(r'[\n；;]+'))
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
         if (list.isNotEmpty) return list;
       }
       return fallback;
@@ -250,9 +278,55 @@ class FollowUpRevisionService {
     final oldTags = analysis?.aiTags ?? const <String>[];
     final newSteps = readList('steps', oldSteps);
     final newTags = readList('tags', oldTags);
-    final newMistakeReason = readString('mistakeReason', analysis?.mistakeReason ?? '');
-    final newStudyAdvice = readString('studyAdvice', analysis?.studyAdvice ?? '');
-    final newFinalAnswer = readString('finalAnswer', analysis?.finalAnswer ?? '');
+    final oldReasonDetail = analysis?.mistakeReasonDetail ??
+        MistakeReason.tryParse(analysis?.mistakeReason);
+    final rawReasonDetail = map['mistakeReasonDetail'];
+    MistakeReason? proposedReasonDetail;
+    if (rawReasonDetail != null) {
+      proposedReasonDetail = MistakeReason.tryParse(rawReasonDetail);
+    }
+    var newMistakeReason =
+        readString('mistakeReason', analysis?.mistakeReason ?? '');
+    if (newMistakeReason == (analysis?.mistakeReason ?? '') &&
+        proposedReasonDetail?.detail.trim().isNotEmpty == true) {
+      newMistakeReason = proposedReasonDetail!.detail.trim();
+    }
+    if (proposedReasonDetail == null &&
+        newMistakeReason.trim().isNotEmpty &&
+        newMistakeReason.trim() != (analysis?.mistakeReason ?? '').trim()) {
+      proposedReasonDetail = MistakeReason(
+        category: oldReasonDetail?.category ?? '',
+        detail: newMistakeReason,
+        evidence: oldReasonDetail?.evidence ?? MistakeReasonEvidence.inferred,
+        divergencePoint: oldReasonDetail?.divergencePoint ?? '',
+        confidence: oldReasonDetail?.confidence ?? MistakeReasonConfidence.low,
+      );
+    }
+    MistakeReason? validatedReasonDetail;
+    final reasonWarnings = <String>[];
+    if (proposedReasonDetail != null) {
+      final validated = MistakeReasonValidator.validate(
+        proposedReasonDetail,
+        questionText: question.normalizedQuestionText.trim().isNotEmpty
+            ? question.normalizedQuestionText
+            : question.extractedQuestionText,
+        studentHandwriting: question.studentHandwriting,
+        wrongWordTexts: [
+          for (final w in question.analysisResult?.wrongWords ??
+              const <WrongWordRecord>[])
+            w.word,
+        ],
+      );
+      validatedReasonDetail = validated.reason;
+      reasonWarnings.addAll(validated.violations);
+      warnings.addAll(
+        validated.violations.map((v) => '错因修订已降级：$v'),
+      );
+    }
+    final newStudyAdvice =
+        readString('studyAdvice', analysis?.studyAdvice ?? '');
+    final newFinalAnswer =
+        readString('finalAnswer', analysis?.finalAnswer ?? '');
     final newDifficulty = FollowUpRevisionProposal._normDifficulty(
       readString('difficulty', question.difficulty ?? 'standard'),
     );
@@ -273,7 +347,8 @@ class FollowUpRevisionService {
       secondaryKnowledgePointIds: secondaryIds,
       secondaryKnowledgePointNames: secondaryIds.map(nameOf).toList(),
       currentSecondaryKnowledgePointIds: currentSecondary,
-      currentSecondaryKnowledgePointNames: currentSecondary.map(nameOf).toList(),
+      currentSecondaryKnowledgePointNames:
+          currentSecondary.map(nameOf).toList(),
       oldSteps: oldSteps,
       newSteps: newSteps,
       oldMistakeReason: analysis?.mistakeReason ?? '',
@@ -289,6 +364,9 @@ class FollowUpRevisionService {
       changes: changes,
       needsReview: needsReview,
       warnings: warnings,
+      oldMistakeReasonDetail: oldReasonDetail,
+      newMistakeReasonDetail: validatedReasonDetail,
+      mistakeReasonWarnings: reasonWarnings,
     );
   }
 
@@ -342,6 +420,28 @@ class FollowUpRevisionService {
     } else {
       revisedDetails.addAll(old.resolvedKnowledgePointDetails);
     }
+    var reasonDetail = proposal.newMistakeReasonDetail;
+    if (reasonDetail == null && proposal.newMistakeReason.trim().isNotEmpty) {
+      reasonDetail = MistakeReason.tryParse(proposal.newMistakeReason);
+    }
+    MistakeReason? validatedReason;
+    if (reasonDetail != null) {
+      validatedReason = MistakeReasonValidator.validate(
+        reasonDetail,
+        questionText: question.normalizedQuestionText.trim().isNotEmpty
+            ? question.normalizedQuestionText
+            : question.extractedQuestionText,
+        studentHandwriting: question.studentHandwriting,
+        wrongWordTexts: [
+          for (final w in question.analysisResult?.wrongWords ??
+              const <WrongWordRecord>[])
+            w.word,
+        ],
+      ).reason;
+    }
+    final revisedReasonText = validatedReason?.detail.trim().isNotEmpty == true
+        ? validatedReason!.detail.trim()
+        : proposal.newMistakeReason;
     final revised = old.copyWith(
       finalAnswer: proposal.newFinalAnswer.trim().isEmpty
           ? old.finalAnswer
@@ -351,14 +451,17 @@ class FollowUpRevisionService {
       knowledgePointDetails: revisedDetails,
       knowledgePoints:
           revisedDetails.map((point) => point.displayText).toList(),
-      mistakeReason: proposal.newMistakeReason,
+      mistakeReason: revisedReasonText,
+      mistakeReasonDetail: validatedReason,
+      clearMistakeReasonDetail: validatedReason == null,
       studyAdvice: proposal.newStudyAdvice,
     );
     final resultJson = <String, dynamic>{
       ...revised.toJson(),
       if (proposal.primaryKnowledgePointId != null)
         'primaryKnowledgePointId': proposal.primaryKnowledgePointId,
-      if (proposal.primaryKnowledgePointId == null) 'primaryKnowledgePointId': '',
+      if (proposal.primaryKnowledgePointId == null)
+        'primaryKnowledgePointId': '',
       'secondaryKnowledgePointIds': proposal.secondaryKnowledgePointIds,
       'difficulty': proposal.newDifficulty,
       'changeSummary': proposal.changes,
@@ -383,9 +486,9 @@ class FollowUpRevisionService {
           ..where((t) => t.id.equals(question.id)))
         .write(QuestionRecordsCompanion(
       difficulty: Value(proposal.newDifficulty),
-      errorType: Value(proposal.newMistakeReason.trim().isEmpty
+      errorType: Value(revisedReasonText.trim().isEmpty
           ? question.errorType
-          : proposal.newMistakeReason.trim()),
+          : revisedReasonText.trim()),
       updatedAt: Value(now),
     ));
     return row;
@@ -461,13 +564,13 @@ class FollowUpRevisionService {
       final p = s.point;
       final aliases = _decodeStringList(p.aliasesJson);
       final criteria = _decodeStringList(p.masteryCriteriaJson);
-      buffer.write(
-          '- ${p.id}｜${p.name}｜${p.grade}年级${p.semester}｜${p.domain}');
+      buffer.write('- ${p.id}｜${p.name}｜${p.grade}年级${p.semester}｜${p.domain}');
       if (aliases.isNotEmpty) buffer.write('｜别名：${aliases.join('、')}');
       if (criteria.isNotEmpty) buffer.write('｜掌握标准：${criteria.join('；')}');
       if (p.description.trim().isNotEmpty) {
         final desc = p.description.trim();
-        buffer.write('｜${desc.length > 60 ? '${desc.substring(0, 60)}…' : desc}');
+        buffer
+            .write('｜${desc.length > 60 ? '${desc.substring(0, 60)}…' : desc}');
       }
       buffer.writeln();
     }
@@ -509,7 +612,8 @@ class FollowUpRevisionService {
     if (parts.isEmpty) return '';
     final buffer = StringBuffer();
     for (final part in parts) {
-      final label = part.label.trim().isEmpty ? '第${part.partNo}问' : part.label.trim();
+      final label =
+          part.label.trim().isEmpty ? '第${part.partNo}问' : part.label.trim();
       buffer.writeln('$label：${part.stem.trim()}');
       if (part.answer.trim().isNotEmpty) {
         buffer.writeln('参考答案：${part.answer.trim()}');
@@ -536,5 +640,4 @@ class FollowUpRevisionService {
         .where((e) => e.isNotEmpty)
         .toList();
   }
-
 }

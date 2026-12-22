@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
@@ -51,6 +53,8 @@ import 'package:smart_wrong_notebook/src/data/services/ai_learning_task_coordina
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
+import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
@@ -357,6 +361,43 @@ QuestionRecord buildSplitQuestionRecord({
       (hasMultipleCandidates ? const <String>[] : source.aiKnowledgePoints);
   final subject =
       candidateSnapshot?.subject ?? analysisResult?.subject ?? source.subject;
+  final printedQuestionText = candidateSnapshot != null &&
+          candidateSnapshot.printedQuestionText.isNotEmpty
+      ? candidateSnapshot.printedQuestionText
+      : source.printedQuestionText;
+  final studentHandwriting = candidateSnapshot != null &&
+          candidateSnapshot.studentHandwriting.isNotEmpty
+      ? candidateSnapshot.studentHandwriting
+      : source.studentHandwriting;
+  final teacherMarks =
+      candidateSnapshot != null && candidateSnapshot.teacherMarks.isNotEmpty
+          ? candidateSnapshot.teacherMarks
+          : source.teacherMarks;
+  // Q3：拆分保存前按子题自己的三字段再过一次 K4 错因门槛，避免旧快照
+  // 或未经校验的分析结果绕过校验直接落库。
+  var savedAnalysis = analysisResult;
+  if (analysisResult != null) {
+    final rawReason = analysisResult.mistakeReasonDetail ??
+        MistakeReason.tryParse(analysisResult.mistakeReason);
+    if (rawReason != null) {
+      final validation = MistakeReasonValidator.validate(
+        rawReason,
+        questionText: trimmedText,
+        studentHandwriting: studentHandwriting,
+        wrongWordTexts: [for (final w in analysisResult.wrongWords) w.word],
+      );
+      savedAnalysis = analysisResult.copyWith(
+        mistakeReason: validation.reason.displayText,
+        mistakeReasonDetail: validation.reason,
+        localCheckWarnings: validation.violations.isEmpty
+            ? analysisResult.localCheckWarnings
+            : [
+                ...analysisResult.localCheckWarnings,
+                ...validation.violations.map((v) => '错因门槛：$v'),
+              ],
+      );
+    }
+  }
 
   return QuestionRecord(
     id: '${source.id}-$sortOrder',
@@ -364,6 +405,9 @@ QuestionRecord buildSplitQuestionRecord({
     subject: subject,
     extractedQuestionText: trimmedText,
     normalizedQuestionText: trimmedText,
+    printedQuestionText: printedQuestionText,
+    studentHandwriting: studentHandwriting,
+    teacherMarks: teacherMarks,
     contentFormat: draft.contentFormat ?? source.contentFormat,
     tags: source.tags,
     createdAt: now,
@@ -373,7 +417,7 @@ QuestionRecord buildSplitQuestionRecord({
     isFavorite: false,
     contentStatus: source.contentStatus,
     masteryLevel: MasteryLevel.newQuestion,
-    analysisResult: analysisResult,
+    analysisResult: savedAnalysis,
     savedExercises: savedExercises,
     aiTags: aiTags,
     aiKnowledgePoints: aiKnowledgePoints,
@@ -964,12 +1008,22 @@ final Provider<AnalysisVersionService> analysisVersionServiceProvider =
 /// K8：后台解析复核队列（失败保留原解析，手动复核入口在题目详情页）。
 final Provider<AnalysisReviewService> analysisReviewServiceProvider =
     Provider<AnalysisReviewService>((ref) {
-  return AnalysisReviewService(
+  final service = AnalysisReviewService(
     questions: ref.read(questionRepositoryProvider),
     ai: ref.read(aiAnalysisServiceProvider),
     versions: ref.read(analysisVersionServiceProvider),
     onChanged: () => ref.invalidate(questionListProvider),
   );
+  unawaited(service.resumePending());
+  return service;
+});
+
+/// Q5：复核统计消费方（自动触发/已修复/需人工/人工复核率可见）。
+final FutureProvider<AnalysisReviewStats> analysisReviewStatsProvider =
+    FutureProvider<AnalysisReviewStats>((ref) async {
+  ref.watch(questionListProvider);
+  final service = ref.watch(analysisReviewServiceProvider);
+  return service.stats();
 });
 
 /// 手动编辑知识点关联与锁定（5.4）。
