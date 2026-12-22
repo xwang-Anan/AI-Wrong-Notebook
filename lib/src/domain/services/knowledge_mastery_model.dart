@@ -22,6 +22,7 @@ class MasteryAttemptEvidence {
     this.weight = 1,
     this.errorType,
     this.automated = true,
+    this.lowConfidence = false,
   });
 
   final bool isCorrect;
@@ -33,6 +34,9 @@ class MasteryAttemptEvidence {
 
   /// H3：自评只作为辅助纠正证据（降权），不参与“再错回未掌握”的判定。
   final bool automated;
+
+  /// P8：降级生成题的作答证据。降级题答对不单独把知识点判为“已掌握”。
+  final bool lowConfidence;
 }
 
 /// 知识点掌握度计算结果（可追溯到产生它的作答证据）。
@@ -164,7 +168,16 @@ class KnowledgeMasteryModel {
     // H3：已达到“已掌握”的知识点，最近一次真实作答（举一反三/复习/做卷）
     // 答错后强制回到未掌握区间（< 0.6），避免一次运气得分掩盖回退。
     final demoted = lastAttemptWrong && wasMastered;
-    final score = demoted ? math.min(rawScore, 0.59) : rawScore;
+    var score = demoted ? math.min(rawScore, 0.59) : rawScore;
+    final hasLowConfidenceCorrect =
+        list.any((e) => e.isCorrect && e.lowConfidence);
+    final hasHighConfidenceCorrect =
+        list.any((e) => e.isCorrect && !e.lowConfidence);
+    final lowConfidenceCapped =
+        hasLowConfidenceCorrect && !hasHighConfidenceCorrect && !demoted;
+    if (lowConfidenceCapped) {
+      score = math.min(score, 0.84);
+    }
 
     final recent = list.length <= 5 ? list : list.sublist(list.length - 5);
     final recentCorrect = recent.where((e) => e.isCorrect).length;
@@ -179,6 +192,9 @@ class KnowledgeMasteryModel {
     }
     if (list.any((e) => e.hintUsed)) {
       parts.add('有提示辅助作答');
+    }
+    if (lowConfidenceCapped) {
+      parts.add('仅有降级生成题答对证据，不单独判为已掌握');
     }
     if (consecutiveCorrect >= 2) {
       parts.add('连续答对 $consecutiveCorrect 次');

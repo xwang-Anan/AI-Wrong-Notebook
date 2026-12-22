@@ -76,6 +76,49 @@ void _registerUnknownSubjectPromptTests() {
   });
 }
 
+Map<String, dynamic> _typedPlan(int count) => <String, dynamic>{
+      'anchor': '等式性质与运算',
+      'items': List<Map<String, dynamic>>.generate(
+        count,
+        (index) => <String, dynamic>{
+          'difficulty': '同级',
+          'variation': '只换数值',
+          'difficultyBasis': '保持同级',
+          'answerForm': '唯一答案',
+          'distractorMisconceptions': <String>['移项忘变号', '计算错误', '符号写反'],
+        },
+      ),
+    };
+
+String _typedContentResponse(List<Map<String, dynamic>> exercises) {
+  return jsonEncode(<String, dynamic>{
+    'choices': <Map<String, dynamic>>[
+      <String, dynamic>{
+        'message': <String, dynamic>{
+          'content': jsonEncode(<String, dynamic>{
+            'plan': _typedPlan(exercises.length),
+            'generatedExercises': exercises,
+          }),
+        },
+      },
+    ],
+  });
+}
+
+Map<String, dynamic> _choiceExercise({
+  required String question,
+  required List<String> options,
+  required String answer,
+  required String explanation,
+}) =>
+    <String, dynamic>{
+      'difficulty': '同级',
+      'question': question,
+      'options': options,
+      'answer': answer,
+      'explanation': explanation,
+    };
+
 void main() {
   _registerUnknownSubjectPromptTests();
 
@@ -87,17 +130,26 @@ void main() {
       final body = await utf8.decoder.bind(request).join();
       if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
-      request.response.write(r'''
-{
-  "choices": [
-    {
-      "message": {
-        "content": "{\"generatedExercises\":[{\"difficulty\":\"简单\",\"question\":\"已知 \\\\(x+2=5\\\\)，求 \\\\(x\\\\)\",\"options\":[\"A. 1\",\"B. 2\",\"C. 3\",\"D. 4\"],\"answer\":\"C\",\"explanation\":\"两边同时减去 \\\\(2\\\\)，得 \\\\(x=3\\\\)。\"},{\"difficulty\":\"同级\",\"question\":\"已知 \\\\(y+4=9\\\\)，求 \\\\(y\\\\)\",\"options\":[\"A. 3\",\"B. 4\",\"C. 5\",\"D. 6\"],\"answer\":\"C\",\"explanation\":\"两边同时减去 \\\\(4\\\\)，得 \\\\(y=5\\\\)。\"},{\"difficulty\":\"提高\",\"question\":\"已知 \\\\(2z+1=7\\\\)，求 \\\\(z\\\\)\",\"options\":[\"A. 2\",\"B. 3\",\"C. 4\",\"D. 5\"],\"answer\":\"B\",\"explanation\":\"先移项得 \\\\(2z=6\\\\)，所以 \\\\(z=3\\\\)。\"}]}"
-      }
-    }
-  ]
-}
-''');
+      request.response.write(_typedContentResponse(<Map<String, dynamic>>[
+        _choiceExercise(
+          question: '已知 \\(x+2=5\\)，求 \\(x\\)',
+          options: const <String>['A. 1', 'B. 2', 'C. 3', 'D. 4'],
+          answer: 'C',
+          explanation: '两边同时减去 \\(2\\)，得 \\(x=3\\)。',
+        ),
+        _choiceExercise(
+          question: '已知 \\(y+4=9\\)，求 \\(y\\)',
+          options: const <String>['A. 3', 'B. 4', 'C. 5', 'D. 6'],
+          answer: 'C',
+          explanation: '两边同时减去 \\(4\\)，得 \\(y=5\\)。',
+        ),
+        _choiceExercise(
+          question: '已知 \\(2z+1=7\\)，求 \\(z\\)',
+          options: const <String>['A. 2', 'B. 3', 'C. 4', 'D. 5'],
+          answer: 'B',
+          explanation: '先移项得 \\(2z=6\\)，所以 \\(z=3\\)。',
+        ),
+      ]));
       await request.response.close();
     });
 
@@ -168,17 +220,30 @@ void main() {
       final body = await utf8.decoder.bind(request).join();
       if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
-      request.response.write(r'''
-{
-  "choices": [
-    {
-      "message": {
-        "content": "{\"generatedExercises\":[{\"difficulty\":\"简单\",\"question\":\"已知 \\\\(x^2=9\\\\)，求 \\\\(x\\\\) 的值。\",\"options\":[\"A. \\\\(x=3\\\\)\",\"B. \\\\(x=-3\\\\)\",\"C. \\\\(x=\\\\pm 3\\\\)\",\"D. \\\\(x=9\\\\)\"],\"answer\":\"C\",\"explanation\":\"平方等于 9 的数有 3 和 -3，所以 \\\\(x=\\\\pm3\\\\)。\"},{\"difficulty\":\"同级\",\"question\":\"已知 \\\\(y^2=16\\\\)，求 \\\\(y\\\\) 的值。\",\"options\":[\"A. \\\\(y=4\\\\)\",\"B. \\\\(y=-4\\\\)\",\"C. \\\\(y=\\\\pm4\\\\)\",\"D. \\\\(y=16\\\\)\"],\"answer\":\"C\",\"explanation\":\"平方等于 16 的数有 4 和 -4，所以 \\\\(y=\\\\pm4\\\\)。\"}]}"
-      }
-    }
-  ]
-}
-''');
+      request.response.write(_typedContentResponse(<Map<String, dynamic>>[
+        _choiceExercise(
+          question: '已知 \\(x^2=9\\)，求 \\(x\\) 的值。',
+          options: const <String>[
+            'A. \\(x=3\\)',
+            'B. \\(x=-3\\)',
+            'C. \\(x=\\pm 3\\)',
+            'D. \\(x=9\\)',
+          ],
+          answer: 'C',
+          explanation: '平方等于 9 的数有 3 和 -3，所以 \\(x=\\pm3\\)。',
+        ),
+        _choiceExercise(
+          question: '已知 \\(y^2=16\\)，求 \\(y\\) 的值。',
+          options: const <String>[
+            'A. \\(y=4\\)',
+            'B. \\(y=-4\\)',
+            'C. \\(y=\\pm4\\)',
+            'D. \\(y=16\\)',
+          ],
+          answer: 'C',
+          explanation: '平方等于 16 的数有 4 和 -4，所以 \\(y=\\pm4\\)。',
+        ),
+      ]));
       await request.response.close();
     });
 
@@ -247,10 +312,13 @@ void main() {
       expect(exerciseQuestions, contains('已知 \\(y^2=16\\)，求 \\(y\\) 的值。'));
       expect(
           exerciseQuestions, isNot(contains('已知 \\(x^2=9\\)，求 \\(x\\) 的值。')));
-      expect(requests, hasLength(1));
-      expect(requests.single, contains('已有练习题'));
-      expect(requests.single, contains('不要生成与已有练习题重复'));
-      expect(requests.single, contains('x^2=9'));
+      // P6/P8：首轮不注入已有练习题；重复题由代码门拦下后走单题修复，
+      // 因此会有第二次“修复重复题”的请求，而不是直接丢弃或塞入提示词。
+      expect(requests, hasLength(2));
+      expect(requests.first, isNot(contains('已有练习题')));
+      expect(requests.first, isNot(contains('不要生成与已有练习题重复')));
+      expect(requests.first, isNot(contains('x^2=9')));
+      expect(requests.last, contains('与已有或同批练习题重复'));
     } finally {
       await handler.cancel();
       await server.close(force: true);
@@ -264,17 +332,21 @@ void main() {
       final body = await utf8.decoder.bind(request).join();
       if (request.method != 'HEAD') requests.add(body);
       request.response.headers.contentType = ContentType.json;
-      request.response.write(r'''
-{
-  "choices": [
-    {
-      "message": {
-        "content": "{\"generatedExercises\":[{\"difficulty\":\"标准\",\"generationMode\":\"materialRequestion\",\"question\":\"文中“春天来了”说明什么？\",\"options\":[\"A. 万物复苏\",\"B. 万物凋零\",\"C. 天气变冷\",\"D. 树叶变黄\"],\"answer\":\"A\",\"explanation\":\"材料说春天来了，万物复苏。\"}]}"
-      }
-    }
-  ]
-}
-''');
+      request.response.write(_typedContentResponse(<Map<String, dynamic>>[
+        <String, dynamic>{
+          'difficulty': '标准',
+          'generationMode': 'materialRequestion',
+          'question': '文中“春天来了”说明什么？',
+          'options': const <String>[
+            'A. 万物复苏',
+            'B. 万物凋零',
+            'C. 天气变冷',
+            'D. 树叶变黄',
+          ],
+          'answer': 'A',
+          'explanation': '材料说春天来了，万物复苏。',
+        },
+      ]));
       await request.response.close();
     });
 
@@ -1867,10 +1939,10 @@ data: [DONE]
     {
       "id": "g-latex",
       "difficulty": "同级",
-      "question": "解方程：\\(x^2+1=5\\)",
+      "question": "解方程：\\(x+1=5\\)",
       "options": ["A. \\(1\\)", "B. \\(2\\)", "C. \\(3\\)", "D. \\(4\\)"],
-      "answer": "B",
-      "explanation": "因为 \\frac{4}{2}=2"
+      "answer": "D",
+      "explanation": "因为 \\frac{8}{2}=4"
     }
   ]
 }
@@ -1879,9 +1951,9 @@ data: [DONE]
     final exercises = service.extractGeneratedExercisesFromContent(raw,
         questionId: 'q-latex-normalized');
 
-    expect(exercises.single.question, r'解方程：\(x^2+1=5\)');
+    expect(exercises.single.question, r'解方程：\(x+1=5\)');
     expect(exercises.single.question, isNot(contains(r'\\(')));
-    expect(exercises.single.explanation, r'因为 \frac{4}{2}=2');
+    expect(exercises.single.explanation, r'因为 \frac{8}{2}=4');
     expect(exercises.single.options, <String>[
       r'A. \(1\)',
       r'B. \(2\)',

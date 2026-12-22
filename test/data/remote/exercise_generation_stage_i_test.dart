@@ -125,6 +125,18 @@ void main() {
       () async {
     final requests = <String>[];
     final response = _responseWith(<String, dynamic>{
+      'plan': <String, dynamic>{
+        'anchor': '平方根',
+        'items': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'difficulty': '简单',
+            'variation': '只换数值',
+            'difficultyBasis': '保持同级',
+            'answerForm': '唯一答案',
+            'distractorMisconceptions': <String>['漏负根', '算错平方', '符号写反'],
+          },
+        ],
+      },
       'generatedExercises': [
         _algebraExercise(id: 'n1', value: 9),
       ],
@@ -156,6 +168,9 @@ void main() {
       expect(prompt, contains('输出前静默自检'));
       expect(prompt, contains('至少一道题针对原题错因设计'));
       expect(prompt, contains('题干自包含'));
+      expect(prompt, contains('四选项 A-D 选择题'));
+      expect(prompt, contains('plan'));
+      expect(prompt, contains('干扰项对应的具体误解'));
       expect(prompt, isNot(contains('优先覆盖简单、同级、提高')));
       expect(prompt, isNot(contains('尽量提供 A-D 四个选项')));
       expect(prompt, isNot(contains('没有选择题条件时也要尽量改写成选择题')));

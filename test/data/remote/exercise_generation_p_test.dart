@@ -1,0 +1,297 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
+import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
+import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
+import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
+
+QuestionRecord _question(String text, {String finalAnswer = '见解析'}) {
+  return QuestionRecord(
+    id: 'q-p',
+    imagePath: '/tmp/unused.jpg',
+    subject: Subject.math,
+    grade: 4,
+    semester: '上学期',
+    extractedQuestionText: text,
+    normalizedQuestionText: text,
+    contentFormat: QuestionContentFormat.plain,
+    tags: const <String>[],
+    createdAt: DateTime(2026),
+    updatedAt: DateTime(2026),
+    lastReviewedAt: null,
+    reviewCount: 0,
+    isFavorite: false,
+    contentStatus: ContentStatus.ready,
+    masteryLevel: MasteryLevel.newQuestion,
+    analysisResult: AnalysisResult(
+      subject: Subject.math,
+      finalAnswer: finalAnswer,
+      finalAnswerDerivation: '按数量关系逐步计算。',
+      steps: const <String>['先找数量关系，再计算。'],
+      aiTags: const <String>['应用题'],
+      knowledgePoints: const <String>['分数乘法'],
+      mistakeReason: '运算形态容易看错。',
+      studyAdvice: '先判断运算类型再计算。',
+    ),
+  );
+}
+
+Map<String, dynamic> _plan() => <String, dynamic>{
+      'anchor': '分数运算',
+      'items': <dynamic>[
+        <String, dynamic>{
+          'difficulty': '简单',
+          'variation': '只换数字',
+          'difficultyBasis': '保持同级',
+          'answerForm': '最简分数',
+          'distractorMisconceptions': <String>['直接相加', '漏约分', '倒数写反'],
+        },
+      ],
+    };
+
+Map<String, dynamic> _validExercise({String q = '35÷15/7=（ ）'}) =>
+    <String, dynamic>{
+      'difficulty': '简单',
+      'question': q,
+      'options': <String>[
+        'A. 49/3',
+        'B. 49/30',
+        'C. 49/31',
+        'D. 49/32',
+      ],
+      'answer': 'A',
+      'explanation': '除以分数等于乘其倒数。',
+    };
+
+String _responseWith(Object inner) => jsonEncode(<String, dynamic>{
+      'choices': <dynamic>[
+        <String, dynamic>{
+          'message': <String, dynamic>{'content': jsonEncode(inner)},
+        },
+      ],
+    });
+
+class _QueuedServer {
+  _QueuedServer(this._server);
+  final HttpServer _server;
+  final List<String> requests = <String>[];
+  int _next = 0;
+
+  String get baseUrl => 'http://127.0.0.1:${_server.port}/v1';
+
+  static Future<_QueuedServer> start(List<String> responses) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final holder = _QueuedServer(server);
+    server.listen((request) async {
+      if (request.method == 'HEAD') {
+        request.response.statusCode = HttpStatus.ok;
+        await request.response.close();
+        return;
+      }
+      final body = await utf8.decoder.bind(request).join();
+      holder.requests.add(body);
+      final index = holder._next.clamp(0, responses.length - 1);
+      if (holder._next < responses.length) holder._next++;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(responses[index]);
+      await request.response.close();
+    });
+    return holder;
+  }
+
+  Future<void> close() => _server.close(force: true);
+}
+
+Future<AiAnalysisService> _serviceFor(
+  _QueuedServer server, {
+  bool deepSeek = false,
+}) async {
+  final settings = InMemorySettingsRepository();
+  await settings.saveAiProviderConfig(
+    AiProviderConfig(
+      id: deepSeek ? 'deepseek' : 'local',
+      displayName: 'Local',
+      baseUrl: server.baseUrl,
+      model: 'gpt-5.5',
+      apiKey: 'test-key',
+    ),
+  );
+  return AiAnalysisService(settingsRepository: settings);
+}
+
+Map<String, dynamic> _bodyAsJson(String requestBody) =>
+    jsonDecode(requestBody) as Map<String, dynamic>;
+
+String _messagesOf(Map<String, dynamic> body) => (body['messages'] as List)
+    .map((dynamic message) => jsonEncode(message))
+    .join('\n');
+
+void main() {
+  test('P4/P6 单题对象、字符串数组与窄输入（不注入完整解析答案）', () async {
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': _validExercise(),
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(
+        _question('28÷7/10', finalAnswer: 'SECRET_FINAL_ANSWER'),
+      );
+      expect(exercises, hasLength(1));
+      expect(exercises.single.options, hasLength(4));
+      expect(exercises.single.answer, 'A');
+      final body = _bodyAsJson(server.requests.single);
+      final messages = _messagesOf(body);
+      expect(messages, contains('四选项 A-D 选择题'));
+      expect(messages, contains('plan 先为每道题的每个干扰项写清误解来源'));
+      expect(messages, contains('解析必须逐个点名每个干扰项对应的错因'));
+      expect(messages, contains('distractorMisconceptions'));
+      expect(messages, isNot(contains('SECRET_FINAL_ANSWER')));
+      expect(messages, contains('28÷7/10'));
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('P4 字符串化题目数组两次解码可恢复', () async {
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'exercises': jsonEncode(<dynamic>[_validExercise()]),
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(
+        _question('28÷7/10'),
+      );
+      expect(exercises, hasLength(1));
+      expect(exercises.single.question, '35÷15/7=（ ）');
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('P4 缺失题目列表区分格式错误并允许升档重试', () async {
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{'foo': 1}),
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': <dynamic>[_validExercise()],
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(
+        _question('28÷7/10'),
+      );
+      expect(exercises, hasLength(1));
+      expect(server.requests, hasLength(2));
+      final second = _messagesOf(_bodyAsJson(server.requests[1]));
+      expect(second, contains('上一轮失败原因与修正要求'));
+      expect(second, contains('缺少题目列表字段或类型错误'));
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('P7 降级批次也走语义验证、单题修复并标记未验证不阻塞', () async {
+    final appQuestion = _question('小明买了4支铅笔，每支5元，一共要付多少元？');
+    Map<String, dynamic> appExercise() => <String, dynamic>{
+          'difficulty': '同级',
+          'question': '小华买了4支铅笔，每支5元，一共要付多少元？',
+          'options': <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+          'answer': 'B',
+          'explanation': '4×5=20元。',
+        };
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{'generatedExercises': <dynamic>[]}),
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': <dynamic>[appExercise()],
+      }),
+      _responseWith(<String, dynamic>{
+        'results': <dynamic>[
+          <String, dynamic>{
+            'index': 0,
+            'pass': false,
+            'failedCriteria': <String>['问法歧义'],
+            'evidence': '缺少单位',
+            'repairHint': '补充单位',
+          },
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': <dynamic>[
+          <String, dynamic>{
+            'difficulty': '同级',
+            'question': '小华买了4支铅笔，每支5元，一共要付多少元？',
+            'options': <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+            'answer': 'B',
+            'explanation': '4×5=20元。',
+          },
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'pass': true,
+        'failedCriteria': <dynamic>[],
+        'evidence': '问法明确且带单位',
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(appQuestion);
+      expect(exercises, hasLength(1));
+      expect(
+          exercises.single.generationLevel, ExerciseGenerationLevel.degraded);
+      expect(exercises.single.verification?['status'], 'repaired_verified');
+      expect(exercises.single.generationLevel!.masteryWeight, 0.5);
+      expect(server.requests, hasLength(5));
+      final degradedRequest = _messagesOf(_bodyAsJson(server.requests[1]));
+      expect(degradedRequest, contains('降级宽容生成'));
+      final repairRequest = _messagesOf(_bodyAsJson(server.requests[3]));
+      expect(repairRequest, contains('问法歧义'));
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('P7 语义验证超时/失败不阻塞并记录 unverified', () async {
+    final appQuestion = _question('小明买了4支铅笔，每支5元，一共要付多少元？');
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': <dynamic>[
+          <String, dynamic>{
+            'difficulty': '同级',
+            'question': '小华买了4支铅笔，每支5元，一共要付多少元？',
+            'options': <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+            'answer': 'B',
+            'explanation': '4×5=20元。',
+          },
+        ],
+      }),
+      _responseWith(<String, dynamic>{'unexpected': true}),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(appQuestion);
+      expect(exercises, hasLength(1));
+      expect(exercises.single.verification?['status'], 'unverified');
+      expect(exercises.single.generationLevel, ExerciseGenerationLevel.strict);
+      expect(server.requests, hasLength(2));
+    } finally {
+      await server.close();
+    }
+  });
+}

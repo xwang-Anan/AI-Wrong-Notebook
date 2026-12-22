@@ -105,21 +105,45 @@ Future<AiAnalysisService> _serviceFor(
 Map<String, dynamic> _bodyAsJson(String requestBody) =>
     jsonDecode(requestBody) as Map<String, dynamic>;
 
-void main() {
-  test('J10 分数乘法不再强制选择题并携带分支规则与 plan', () async {
-    final server = await _QueuedServer.start(<String>[
-      _responseWith(<String, dynamic>{
-        'plan': <String, dynamic>{
-          'anchor': '分数运算',
-          'items': <dynamic>[
-            <String, dynamic>{'difficulty': '简单', 'typeForm': '分数乘法'},
+Map<String, dynamic> _plan({int count = 1}) {
+  return <String, dynamic>{
+    'anchor': '分数运算',
+    'items': <dynamic>[
+      for (var i = 0; i < count; i++)
+        <String, dynamic>{
+          'difficulty': '简单',
+          'typeForm': '分数运算',
+          'variation': '只换数字',
+          'difficultyBasis': '保持同级',
+          'answerForm': '最简分数',
+          'distractorMisconceptions': <String>[
+            '分子分母直接相加',
+            '漏约分',
+            '把除法当乘法',
           ],
         },
+    ],
+  };
+}
+
+List<String> _fractionOptions(String correct) => <String>[
+      'A. $correct',
+      'B. ${correct}0',
+      'C. ${correct}1',
+      'D. ${correct}2',
+    ];
+
+void main() {
+  test('P1 分数乘法默认四选项选择题并携带分支规则与 plan', () async {
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
         'generatedExercises': <dynamic>[
           <String, dynamic>{
             'difficulty': '简单',
-            'question': '3/4×8/9',
-            'answer': '2/3',
+            'question': '3/4×8/9=（ ）',
+            'options': _fractionOptions('2/3'),
+            'answer': 'A',
             'explanation': '分子分母分别约分后相乘。',
           },
         ],
@@ -131,8 +155,8 @@ void main() {
         _question('32/45×15/28'),
       );
       expect(exercises, hasLength(1));
-      expect(exercises.single.options, isNull);
-      expect(exercises.single.answer, '2/3');
+      expect(exercises.single.options, hasLength(4));
+      expect(exercises.single.answer, 'A');
       expect(exercises.single.plan, isNotNull);
       expect(
         exercises.single.generationLevel,
@@ -148,30 +172,35 @@ void main() {
       expect(messages, contains('分数'));
       expect(messages, contains('1-3 道'));
       expect(messages, contains('禁止返回空数组'));
+      expect(messages, contains('四选项 A-D 选择题'));
       expect(request['temperature'], 0.15);
     } finally {
       await server.close();
     }
   });
 
-  test('J10 低档题型漂移被拦截，升档重试带失败原因', () async {
+  test('P8 代码门拦截后走单题修复并携带失败原因', () async {
     final server = await _QueuedServer.start(<String>[
       _responseWith(<String, dynamic>{
+        'plan': _plan(),
         'generatedExercises': <dynamic>[
           <String, dynamic>{
             'difficulty': '简单',
-            'question': '28÷7',
-            'answer': '4',
+            'question': '28÷7=（ ）',
+            'options': <String>['A. 4', 'B. 5', 'C. 6', 'D. 7'],
+            'answer': 'A',
             'explanation': '普通整数除法。',
           },
         ],
       }),
       _responseWith(<String, dynamic>{
+        'plan': _plan(),
         'generatedExercises': <dynamic>[
           <String, dynamic>{
             'difficulty': '简单',
-            'question': '35÷15/7',
-            'answer': '49/3',
+            'question': '35÷15/7=（ ）',
+            'options': _fractionOptions('49/3'),
+            'answer': 'A',
             'explanation': '除以分数等于乘其倒数。',
           },
         ],
@@ -183,13 +212,15 @@ void main() {
         _question('28÷7/10'),
       );
       expect(exercises, hasLength(1));
-      expect(exercises.single.question, '35÷15/7');
+      expect(exercises.single.question, '35÷15/7=（ ）');
+      expect(exercises.single.id, contains('_r_'));
+      expect(exercises.single.plan, isNotNull);
       expect(server.requests, hasLength(2));
       final second = _bodyAsJson(server.requests[1]);
       final messages = (second['messages'] as List)
           .map((dynamic message) => jsonEncode(message))
           .join('\n');
-      expect(messages, contains('上一轮失败原因与修正要求'));
+      expect(messages, contains('只修复下面这一道不合格的举一反三题'));
       expect(messages, contains('运算形态漂移'));
       expect(second['reasoning_effort'], 'high');
     } finally {
@@ -201,11 +232,13 @@ void main() {
     final server = await _QueuedServer.start(<String>[
       _responseWith(<String, dynamic>{'generatedExercises': <dynamic>[]}),
       _responseWith(<String, dynamic>{
+        'plan': _plan(),
         'generatedExercises': <dynamic>[
           <String, dynamic>{
             'difficulty': '简单',
-            'question': '7/8×4/5',
-            'answer': '7/10',
+            'question': '7/8×4/5=（ ）',
+            'options': _fractionOptions('7/10'),
+            'answer': 'A',
             'explanation': '分数乘法。',
           },
         ],
@@ -233,11 +266,13 @@ void main() {
       () async {
     final server = await _QueuedServer.start(<String>[
       _responseWith(<String, dynamic>{
+        'plan': _plan(),
         'generatedExercises': <dynamic>[
           <String, dynamic>{
             'difficulty': '同级',
             'question': '小华买了4支铅笔，每支5元，一共多少元？',
-            'answer': '20元',
+            'options': <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+            'answer': 'B',
             'explanation': '4×5=20元。',
           },
         ],
@@ -254,11 +289,13 @@ void main() {
         ],
       }),
       _responseWith(<String, dynamic>{
+        'plan': _plan(),
         'generatedExercises': <dynamic>[
           <String, dynamic>{
             'difficulty': '同级',
             'question': '小华买了4支铅笔，每支5元，一共要付多少元？',
-            'answer': '20元',
+            'options': <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+            'answer': 'B',
             'explanation': '4×5=20元。',
           },
         ],
@@ -312,6 +349,11 @@ void main() {
       );
       expect(exercises.single.question, '32/45×15/28');
       expect(exercises.single.generationLevel!.countsAsNewMastery, isFalse);
+      expect(exercises.single.verification?['status'], 'unverified');
+      expect(
+        (exercises.single.verification?['reason'] as String?) ?? '',
+        isNotEmpty,
+      );
     } finally {
       await server.close();
     }

@@ -85,6 +85,37 @@ void main() {
     expect(snapshot.band, MasteryBand.developing);
   });
 
+  test('P8 仅降级生成题答对不单独判为已掌握', () {
+    final snapshot = KnowledgeMasteryModel.compute(
+      [
+        MasteryAttemptEvidence(
+          isCorrect: true,
+          createdAt: now,
+          weight: 1.0,
+          lowConfidence: true,
+        ),
+      ],
+      now: now,
+    );
+    expect(snapshot.score, lessThan(0.85));
+    expect(snapshot.band, isNot(MasteryBand.mastered));
+    expect(snapshot.cause, contains('降级生成题答对证据'));
+
+    final withHigh = KnowledgeMasteryModel.compute(
+      [
+        MasteryAttemptEvidence(
+          isCorrect: true,
+          createdAt: now,
+          lowConfidence: true,
+        ),
+        MasteryAttemptEvidence(isCorrect: true, createdAt: now),
+      ],
+      now: now,
+    );
+    expect(withHigh.score, closeTo(1.0, 1e-9));
+    expect(withHigh.band, MasteryBand.mastered);
+  });
+
   test('掌握状态分档阈值', () {
     expect(KnowledgeMasteryModel.bandForScore(0.39), MasteryBand.weak);
     expect(KnowledgeMasteryModel.bandForScore(0.4), MasteryBand.developing);

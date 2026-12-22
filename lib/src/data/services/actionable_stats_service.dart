@@ -6,6 +6,7 @@ import 'package:smart_wrong_notebook/src/data/services/review_queue_service.dart
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 
 /// N2：薄弱知识点条目（可携带旧学段的未掌握节点）。
 class WeakPointStat {
@@ -26,6 +27,13 @@ class ActionableStats {
     required this.monthlyNewlyMasteredCount,
     required this.mistakeCategoryCounts,
     required this.inferredMistakeCategoryCounts,
+    this.generationLevelStats = const ExerciseGenerationLevelStats(
+      strict: 0,
+      degraded: 0,
+      originalRetry: 0,
+      legacyUnclassified: 0,
+    ),
+    this.unverifiedExerciseCount = 0,
   });
 
   const ActionableStats.empty()
@@ -34,7 +42,14 @@ class ActionableStats {
         dueUnreviewedCount = 0,
         monthlyNewlyMasteredCount = 0,
         mistakeCategoryCounts = const <String, int>{},
-        inferredMistakeCategoryCounts = const <String, int>{};
+        inferredMistakeCategoryCounts = const <String, int>{},
+        generationLevelStats = const ExerciseGenerationLevelStats(
+          strict: 0,
+          degraded: 0,
+          originalRetry: 0,
+          legacyUnclassified: 0,
+        ),
+        unverifiedExerciseCount = 0;
 
   final List<WeakPointStat> weakTop;
   final List<NotebookPointSummary> recurred;
@@ -42,6 +57,8 @@ class ActionableStats {
   final int monthlyNewlyMasteredCount;
   final Map<String, int> mistakeCategoryCounts;
   final Map<String, int> inferredMistakeCategoryCounts;
+  final ExerciseGenerationLevelStats generationLevelStats;
+  final int unverifiedExerciseCount;
 
   bool get isEmpty =>
       weakTop.isEmpty &&
@@ -49,7 +66,9 @@ class ActionableStats {
       dueUnreviewedCount == 0 &&
       monthlyNewlyMasteredCount == 0 &&
       mistakeCategoryCounts.isEmpty &&
-      inferredMistakeCategoryCounts.isEmpty;
+      inferredMistakeCategoryCounts.isEmpty &&
+      generationLevelStats.total == 0 &&
+      unverifiedExerciseCount == 0;
 }
 
 /// N2：口径集中在此，首页只展示可点击处理的数字。
@@ -147,6 +166,21 @@ class ActionableStatsService {
       }
     }
 
+    final allQuestions = <QuestionRecord>[
+      ...activeQuestions,
+      ...archivedQuestions,
+    ];
+    final levels = <ExerciseGenerationLevel?>[];
+    var unverifiedExercises = 0;
+    for (final q in allQuestions) {
+      for (final exercise in q.savedExercises) {
+        levels.add(exercise.generationLevel);
+        final status =
+            exercise.verification?['status']?.toString().toLowerCase() ?? '';
+        if (status.contains('unverified')) unverifiedExercises++;
+      }
+    }
+
     return ActionableStats(
       weakTop: weak.take(5).toList(growable: false),
       recurred: recurred.take(5).toList(growable: false),
@@ -154,6 +188,9 @@ class ActionableStatsService {
       monthlyNewlyMasteredCount: monthlyNewlyMastered,
       mistakeCategoryCounts: mistakeCategoryCounts,
       inferredMistakeCategoryCounts: inferredMistakeCategoryCounts,
+      generationLevelStats:
+          ExerciseGenerationLevelStats.fromLevels(levels),
+      unverifiedExerciseCount: unverifiedExercises,
     );
   }
 }

@@ -82,7 +82,7 @@ void main() {
       );
     });
 
-    test('无选项允许，有选项必须 A-D 唯一', () {
+    test('P1 无选项被拒，有选项必须 A-D 唯一', () {
       expect(
         ExerciseHardValidator.choiceAnswerViolation(
           options: null,

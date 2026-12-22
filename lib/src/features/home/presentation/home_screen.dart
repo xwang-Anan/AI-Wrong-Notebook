@@ -325,6 +325,19 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
+        if (stats.generationLevelStats.total > 0 ||
+            stats.unverifiedExerciseCount > 0) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            '练习生成：严格 ${stats.generationLevelStats.strict} · '
+            '降级 ${stats.generationLevelStats.degraded} · '
+            '原题重练 ${stats.generationLevelStats.originalRetry} · '
+            '旧数据未分级 ${stats.generationLevelStats.legacyUnclassified}'
+            '${stats.unverifiedExerciseCount > 0 ? ' · 未验证 ${stats.unverifiedExerciseCount}' : ''}',
+            key: const Key('home-generation-level-stats'),
+            style: const TextStyle(fontSize: AppFontSizes.caption),
+          ),
+        ],
       ],
     );
   }

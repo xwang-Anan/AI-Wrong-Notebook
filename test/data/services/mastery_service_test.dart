@@ -154,6 +154,38 @@ void main() {
     expect(links, hasLength(1));
   });
 
+  test('P3 家长改判覆盖最近练习题作答并重算掌握度', () async {
+    await db.into(db.questionKnowledgePoints).insert(
+          QuestionKnowledgePointsCompanion.insert(
+            questionId: 'q-1',
+            knowledgePointId: 'kp-fraction',
+            role: const Value('primary'),
+            createdAt: fixedNow,
+            updatedAt: fixedNow,
+          ),
+        );
+    await service.recordAttemptForQuestion(
+      questionId: 'q-1',
+      exerciseId: 'ex-1',
+      isCorrect: false,
+      context: 'exercise',
+    );
+    expect((await service.masteryFor('kp-fraction'))!.score, 0);
+
+    final overridden = await service.overrideLatestExerciseAttempt(
+      questionId: 'q-1',
+      exerciseId: 'ex-1',
+      isCorrect: true,
+    );
+    expect(overridden, isNotNull);
+    final attempts = await db.select(db.attempts).get();
+    expect(attempts, hasLength(1));
+    expect(attempts.single.isCorrect, isTrue);
+    final snapshot = await service.masteryFor('kp-fraction');
+    expect(snapshot!.evidenceCount, 1);
+    expect(snapshot.score, closeTo(1.0, 1e-9));
+  });
+
   test('pending 结果不计入掌握度统计', () async {
     await service.recordAttempt(
       questionId: 'q-1',

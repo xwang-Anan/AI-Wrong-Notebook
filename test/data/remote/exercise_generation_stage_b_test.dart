@@ -102,6 +102,29 @@ String _responseBody(String content) {
   });
 }
 
+String _withPlan(String content) {
+  final decoded = jsonDecode(content);
+  if (decoded is! Map) return content;
+  final map = Map<String, dynamic>.from(decoded);
+  if (map.containsKey('plan')) return content;
+  final exercises = map['generatedExercises'];
+  final count = exercises is List && exercises.isNotEmpty ? exercises.length : 1;
+  map['plan'] = <String, dynamic>{
+    'anchor': '两位数乘法运算',
+    'items': List<Map<String, dynamic>>.generate(
+      count,
+      (_) => <String, dynamic>{
+        'difficulty': '同级',
+        'variation': '只换数值',
+        'difficultyBasis': '保持同级',
+        'answerForm': '唯一答案',
+        'distractorMisconceptions': <String>['计算进错位', '乘法口诀错', '抄错数字'],
+      },
+    ),
+  };
+  return jsonEncode(map);
+}
+
 void main() {
   late HttpServer server;
   late List<Map<String, dynamic>> requests;
@@ -122,7 +145,7 @@ void main() {
           ? responseContents.removeAt(0)
           : _validContent();
       request.response.headers.contentType = ContentType.json;
-      request.response.write(_responseBody(content));
+      request.response.write(_responseBody(_withPlan(content)));
       await request.response.close();
     });
   });
@@ -163,7 +186,7 @@ void main() {
   });
 
   test('B4 low 档失败升 high 重试仅一次', () async {
-    responseContents = <String>[_invalidContent(), _validContent()];
+    responseContents = <String>['{}', _validContent()];
     final service = await buildService();
     final exercises = await service.generateExercisesForQuestion(_question());
     expect(requests, hasLength(2));
@@ -184,7 +207,7 @@ void main() {
     ];
     final service = await buildService();
     final exercises = await service.generateExercisesForQuestion(_question());
-    expect(requests, hasLength(4));
+    expect(requests, hasLength(3));
     expect(exercises, hasLength(1));
     expect(exercises.single.difficulty, '原题重练');
     expect(
@@ -205,7 +228,9 @@ void main() {
         ],
       ),
     );
-    expect(requests, hasLength(2));
+    // P8：代码门拦截 3 道题后逐题单题修复（3 次），再走降级档，
+    // 共 high 严格 1 + 单题修复 3 + 降级 1 = 5 次，仍全部保持 high。
+    expect(requests, hasLength(5));
     expect(requests.first['reasoning_effort'], 'high');
     expect(requests.first['max_tokens'], 12000);
     expect(requests.every((r) => r['reasoning_effort'] == 'high'), isTrue);
@@ -248,6 +273,11 @@ void main() {
     expect(prompt, contains('数与代数'));
     expect(prompt, contains('年级：3'));
     expect(prompt, isNot(contains('种子题题干')));
+    expect(
+      RegExp('两位数乘两位数').allMatches(prompt).length,
+      1,
+      reason: 'P6：已有参考知识点段时不得再追加一轮 analysis 知识点',
+    );
   });
 
   test('B4 阅读材料题按题型预算且原文只传一次', () async {

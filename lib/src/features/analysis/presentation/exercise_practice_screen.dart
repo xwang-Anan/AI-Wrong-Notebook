@@ -6,6 +6,7 @@ import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/domain/services/answer_equivalence.dart';
 import 'package:smart_wrong_notebook/src/domain/services/exercise_round_service.dart';
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/widgets/geometry_diagram_widget.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
@@ -28,6 +29,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
   bool _isJudging = false;
   bool _showCompletion = false;
   bool _isGeneratingNextRound = false;
+  final Set<String> _pendingJudgement = <String>{};
   final TextEditingController _freeInputController = TextEditingController();
 
   @override
@@ -107,10 +109,13 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     }
 
     final exercise = exercises[_index];
-    final answered = exercise.isCorrect != null;
+    final pendingJudgement = _pendingJudgement.contains(exercise.id);
+    final answered = exercise.isCorrect != null || pendingJudgement;
     final isCorrect = exercise.isCorrect == true;
     final isLast = _index >= exercises.length - 1;
-    final answeredCount = exercises.where((e) => e.isCorrect != null).length;
+    final answeredCount = exercises
+        .where((e) => e.isCorrect != null || _pendingJudgement.contains(e.id))
+        .length;
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -325,7 +330,9 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isCorrect
+                      color: pendingJudgement
+                          ? colorScheme.surfaceContainerHighest
+                          : isCorrect
                           ? (isDark
                               ? const Color(0xFF16A34A).withValues(alpha: 0.16)
                               : const Color(0xFFF0FDF4))
@@ -334,7 +341,9 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                               : const Color(0xFFFFF7ED)),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color: isCorrect
+                          color: pendingJudgement
+                              ? colorScheme.outline
+                              : isCorrect
                               ? (isDark
                                   ? const Color(0xFF16A34A)
                                       .withValues(alpha: 0.35)
@@ -350,20 +359,28 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                         Row(
                           children: <Widget>[
                             Icon(
-                              isCorrect
+                              pendingJudgement
+                                  ? CupertinoIcons.question_circle
+                                  : isCorrect
                                   ? CupertinoIcons.checkmark_circle
                                   : CupertinoIcons.xmark_circle,
-                              color: isCorrect
+                              color: pendingJudgement
+                                  ? colorScheme.onSurfaceVariant
+                                  : isCorrect
                                   ? const Color(0xFF16A34A)
                                   : const Color(0xFFEA580C),
                               size: 20,
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              isCorrect ? '回答正确' : '回答错误',
+                              pendingJudgement
+                                  ? '待家长确认'
+                                  : (isCorrect ? '回答正确' : '回答错误'),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: isCorrect
+                                color: pendingJudgement
+                                    ? colorScheme.onSurfaceVariant
+                                    : isCorrect
                                     ? (isDark
                                         ? const Color(0xFF16A34A)
                                         : const Color(0xFF166534))
@@ -380,6 +397,34 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
                           style: TextStyle(
                               fontSize: AppFontSizes.caption, color: colorScheme.onSurface),
                         ),
+                        const SizedBox(height: 8),
+                        if (pendingJudgement)
+                          Wrap(
+                            spacing: 8,
+                            children: <Widget>[
+                              OutlinedButton(
+                                key: const Key('exercise-parent-mark-correct'),
+                                onPressed: () => _overrideJudgement(
+                                    exercises, _index, true),
+                                child: const Text('家长判定正确'),
+                              ),
+                              OutlinedButton(
+                                key: const Key('exercise-parent-mark-wrong'),
+                                onPressed: () => _overrideJudgement(
+                                    exercises, _index, false),
+                                child: const Text('家长判定错误'),
+                              ),
+                            ],
+                          )
+                        else
+                          OutlinedButton(
+                            key: const Key('exercise-parent-override'),
+                            onPressed: () => _overrideJudgement(
+                                exercises, _index, !isCorrect),
+                            child: Text(isCorrect
+                                ? '家长改判：改为错误'
+                                : '家长改判：改为正确'),
+                          ),
                         if (exercise.explanation.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 8),
                           MathContentView(
@@ -779,9 +824,22 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     setState(() => _isJudging = true);
 
     final isCorrect = await _judgeAnswer(exercise);
+    if (isCorrect == null) {
+      if (mounted) {
+        setState(() {
+          _pendingJudgement.add(exercise.id);
+          _isJudging = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('语义判题需人工确认，请家长判定正确或错误')),
+        );
+      }
+      return;
+    }
 
     setState(() {
       exercises[index] = exercises[index].copyWith(isCorrect: isCorrect);
+      _pendingJudgement.remove(exercise.id);
       _isJudging = false;
     });
     // 阶段 6.1：练习题作答写入统一 attempts 事件表。
@@ -815,7 +873,77 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
         }
       }
       try {
-        await ref.read(masteryServiceProvider).recordAttemptForQuestion(
+        final masteryService = ref.read(masteryServiceProvider);
+        await masteryService.recordAttemptForQuestion(
+          questionId: currentQuestion.id,
+          exerciseId: exercise.id,
+          isCorrect: isCorrect,
+          context: 'exercise',
+          userAnswer: exercise.userAnswer,
+          generationLevel: exercise.generationLevel,
+        );
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('作答记录保存失败：$e')),
+          );
+        }
+      }
+    }
+  }
+
+  Future<bool?> _judgeAnswer(GeneratedExercise exercise) async {
+    final local = AnswerEquivalence.judge(
+      expected: exercise.answer,
+      user: exercise.userAnswer ?? '',
+    );
+    if (local == AnswerVerdict.correct) return true;
+    if (local == AnswerVerdict.wrong) return false;
+    try {
+      final settingsRepo = ref.read(settingsRepositoryProvider);
+      final config = await settingsRepo.getAiProviderConfig();
+      if (config == null ||
+          config.baseUrl.isEmpty ||
+          config.apiKey.isEmpty ||
+          config.model.isEmpty) {
+        return null;
+      }
+      final verdict = await ref.read(aiAnalysisServiceProvider).judgeAnswerVerdict(
+        question: exercise.question,
+        userAnswer: exercise.userAnswer!,
+        correctAnswer: exercise.answer,
+        options: exercise.options,
+      );
+      if (verdict == AnswerVerdict.correct) return true;
+      if (verdict == AnswerVerdict.wrong) return false;
+      return null;
+    } catch (e) {
+      debugPrint('[ExercisePractice] AI judgment failed: $e');
+      return null;
+    }
+  }
+
+  Future<void> _overrideJudgement(
+    List<GeneratedExercise> exercises,
+    int index,
+    bool isCorrect,
+  ) async {
+    final exercise = exercises[index];
+    setState(() {
+      exercises[index] = exercise.copyWith(isCorrect: isCorrect);
+      _pendingJudgement.remove(exercise.id);
+    });
+    final currentQuestion = ref.read(currentQuestionProvider);
+    if (currentQuestion != null) {
+      try {
+        final masteryService = ref.read(masteryServiceProvider);
+        final overridden = await masteryService.overrideLatestExerciseAttempt(
+          questionId: currentQuestion.id,
+          exerciseId: exercise.id,
+          isCorrect: isCorrect,
+        );
+        if (overridden == null) {
+          await masteryService.recordAttemptForQuestion(
               questionId: currentQuestion.id,
               exerciseId: exercise.id,
               isCorrect: isCorrect,
@@ -823,41 +951,41 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
               userAnswer: exercise.userAnswer,
               generationLevel: exercise.generationLevel,
             );
-      } catch (_) {
-        // 事件记录失败不影响练习判题结果。
+        }
+      } catch (e) {
+        debugPrint('[ExercisePractice] 家长改判记录失败: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('家长改判记录保存失败：$e')),
+          );
+        }
       }
-    }
-  }
-
-  Future<bool> _judgeAnswer(GeneratedExercise exercise) async {
-    final current = ref.read(currentQuestionProvider);
-    if (current?.analysisResult == null) {
-      return exercise.userAnswer == exercise.answer;
-    }
-
-    try {
-      final settingsRepo = ref.read(settingsRepositoryProvider);
-      final config = await settingsRepo.getAiProviderConfig();
-
-      if (config == null ||
-          config.baseUrl.isEmpty ||
-          config.apiKey.isEmpty ||
-          config.model.isEmpty) {
-        return exercise.userAnswer == exercise.answer;
+      try {
+        final practiceContext = ref.read(currentPracticeContextProvider);
+        if (practiceContext?.source != PracticeContextSource.analysis) {
+          await ref.read(questionRepositoryProvider).saveExercises(
+                currentQuestion.id,
+                exercises,
+              );
+          ref.read(currentQuestionProvider.notifier).state =
+              currentQuestion.copyWith(
+            savedExercises: <GeneratedExercise>[
+              for (final item in currentQuestion.savedExercises)
+                if (item.id == exercise.id) exercises[index] else item,
+              for (final item in exercises)
+                if (currentQuestion.savedExercises.every((e) => e.id != item.id))
+                  item,
+            ],
+          );
+        }
+      } catch (e) {
+        debugPrint('[ExercisePractice] 家长改判保存失败: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('家长改判保存失败：$e')),
+          );
+        }
       }
-
-      final coordinator = ref.read(aiLearningTaskCoordinatorProvider);
-      final isCorrect = await coordinator.judgeAnswer(
-        question: exercise.question,
-        userAnswer: exercise.userAnswer!,
-        correctAnswer: exercise.answer,
-        options: exercise.options,
-      );
-      return isCorrect;
-    } catch (e) {
-      debugPrint(
-          '[ExercisePractice] AI judgment failed: $e, fallback to direct compare');
-      return exercise.userAnswer == exercise.answer;
     }
   }
 

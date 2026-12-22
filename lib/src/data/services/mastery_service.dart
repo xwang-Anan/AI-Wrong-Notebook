@@ -218,6 +218,47 @@ class MasteryService {
     );
   }
 
+  /// P3：家长改判覆盖最近一条练习题作答，不新增证据条数。
+  Future<RecordedAttempt?> overrideLatestExerciseAttempt({
+    required String questionId,
+    required String exerciseId,
+    required bool isCorrect,
+    String context = 'exercise',
+  }) async {
+    final query = db.select(db.attempts)
+      ..where((t) =>
+          t.questionId.equals(questionId) &
+          t.exerciseId.equals(exerciseId) &
+          t.context.equals(context))
+      ..orderBy(<OrderClauseGenerator<$AttemptsTable>>[
+        (t) => OrderingTerm.desc(t.createdAt),
+      ])
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    if (row == null) return null;
+    await (db.update(db.attempts)..where((t) => t.id.equals(row.id))).write(
+      AttemptsCompanion(
+        isCorrect: Value(isCorrect),
+        scoreRate: Value(isCorrect ? 1.0 : 0.0),
+      ),
+    );
+    final links = await (db.select(db.attemptKnowledgePoints)
+          ..where((t) => t.attemptId.equals(row.id)))
+        .get();
+    final pointIds = <String>{
+      for (final link in links) link.knowledgePointId,
+    }.toList();
+    final mastery = <String, MasterySnapshot>{};
+    for (final pointId in pointIds) {
+      mastery[pointId] = await recomputePoint(pointId, now: _clock());
+    }
+    return RecordedAttempt(
+      attemptId: row.id,
+      knowledgePointIds: pointIds,
+      masteryByPoint: mastery,
+    );
+  }
+
   Future<void> _updateSchedule(
     String pointId,
     DateTime now, {
@@ -358,6 +399,23 @@ class MasteryService {
     ])
       ..where(db.attemptKnowledgePoints.knowledgePointId.equals(pointId));
     final rows = await query.get();
+    final exerciseIds = rows
+        .map((row) => row.readTable(db.attempts).exerciseId)
+        .whereType<String>()
+        .toSet()
+        .toList(growable: false);
+    final generationLevels = <String, String>{};
+    if (exerciseIds.isNotEmpty) {
+      final exerciseRows = await (db.select(db.generatedExercises)
+            ..where((t) => t.id.isIn(exerciseIds)))
+          .get();
+      for (final exercise in exerciseRows) {
+        final level = exercise.generationLevel;
+        if (level != null && level.isNotEmpty) {
+          generationLevels[exercise.id] = level;
+        }
+      }
+    }
     final evidences = <MasteryAttemptEvidence>[];
     for (final row in rows) {
       final attempt = row.readTable(db.attempts);
@@ -379,6 +437,9 @@ class MasteryService {
           weight: link.weight * (attempt.context == 'self_assess' ? 0.3 : 1.0),
           errorType: attempt.errorType,
           automated: attempt.context != 'self_assess',
+          lowConfidence: attempt.exerciseId != null &&
+              generationLevels[attempt.exerciseId] ==
+                  ExerciseGenerationLevel.degraded.name,
         ),
       );
     }

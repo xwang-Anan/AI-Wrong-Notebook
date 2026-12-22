@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/domain/services/answer_equivalence.dart';
 
 /// 7.5：种子题本地判题（不消耗 AI 调用）。
 ///
@@ -33,8 +34,6 @@ class SeedAnswerJudge {
   }) {
     final normalizedUser = normalizeText(userAnswer);
     if (normalizedUser.isEmpty) return false;
-    final normalizedAnswer = normalizeText(answer);
-    final normalizedAccept = accept.map(normalizeText).toList();
 
     // 选择题：比较选项 key，用户也可能直接输入选项文本。
     final isChoice = type == 'choice' || choices.isNotEmpty;
@@ -53,42 +52,13 @@ class SeedAnswerJudge {
       }
     }
 
-    // 数值等值比较。
-    final userNumber = parseNumber(userAnswer);
-    final expectedNumbers = <double?>[
-      parseNumber(answer),
-      ...accept.map(parseNumber),
-    ];
-    if (userNumber != null &&
-        expectedNumbers.any((n) => n != null && _nearlyEqual(userNumber, n))) {
-      return true;
-    }
-
-    // 文本比较（含多解）。
-    if (normalizedUser == normalizedAnswer) return true;
-    if (normalizedAccept.contains(normalizedUser)) return true;
-
-    // 无序多空：按分隔符切分、排序后比较。
-    if (unordered) {
-      final userTokens = _splitTokens(userAnswer)..sort();
-      final expectedTokens = <List<String>>[
-        _splitTokens(answer)..sort(),
-        ...accept.map((a) => _splitTokens(a)..sort()),
-      ];
-      for (final expected in expectedTokens) {
-        if (expected.isEmpty || expected.length != userTokens.length) continue;
-        var same = true;
-        for (var i = 0; i < expected.length; i++) {
-          if (expected[i] != userTokens[i]) {
-            same = false;
-            break;
-          }
-        }
-        if (same) return true;
-      }
-    }
-
-    return false;
+    // 数值/文本/多空/带分数/括号备选统一走本地等价判断（P3）。
+    return AnswerEquivalence.matches(
+      expected: answer,
+      user: userAnswer,
+      accept: accept,
+      unordered: unordered,
+    );
   }
 
   static List<SeedChoice> decodeChoices(String? json) {
@@ -190,11 +160,6 @@ class SeedAnswerJudge {
     return double.tryParse(text) == null ? null : double.parse(text) * scale;
   }
 
-  static bool _nearlyEqual(double a, double b) {
-    final tolerance = 1e-6 * (a.abs() > b.abs() ? a.abs() : b.abs());
-    return (a - b).abs() <= (tolerance < 1e-9 ? 1e-9 : tolerance);
-  }
-
   static String? _choiceKey(String input, List<SeedChoice> choices) {
     final normalized = normalizeText(input);
     if (normalized.isEmpty) return null;
@@ -224,15 +189,6 @@ class SeedAnswerJudge {
     return null;
   }
 
-  static List<String> _splitTokens(String input) {
-    final normalized = normalizeText(input);
-    if (normalized.isEmpty) return <String>[];
-    return normalized
-        .split(RegExp(r'[,;、]+'))
-        .map((t) => t.trim())
-        .where((t) => t.isNotEmpty)
-        .toList();
-  }
 }
 
 class SeedChoice {

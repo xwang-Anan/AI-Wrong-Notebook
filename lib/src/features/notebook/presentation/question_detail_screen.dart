@@ -1339,8 +1339,11 @@ class QuestionDetailScreen extends ConsumerWidget {
       },
     );
     if (selected == null) return;
+    final sourceText = question.normalizedQuestionText.trim().isNotEmpty
+        ? question.normalizedQuestionText.trim()
+        : question.extractedQuestionText.trim();
     final decision = (existing ?? displayDecision)
-        .withParentCorrection(selected);
+        .withParentCorrection(selected, questionText: sourceText);
     final updated = question.copyWith(
       questionTypeDecision: decision,
       questionTypeLocked: true,
