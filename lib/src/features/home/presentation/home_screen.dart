@@ -53,6 +53,13 @@ class HomeScreen extends ConsumerWidget {
             style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 52)),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('home-inbox-button'),
+            onPressed: () => context.push('/settings/inbox'),
+            icon: const Icon(Icons.inbox_outlined, size: 18),
+            label: const Text('待整理收件箱'),
+          ),
           const SizedBox(height: 20),
           analysisTasksAsync.when(
             data: (tasks) {
@@ -106,7 +113,10 @@ class HomeScreen extends ConsumerWidget {
             child: statsAsync.when(
               data: (stats) => _buildStatsSection(context, ref, stats),
               loading: () => const _StatsGridSkeleton(),
-              error: (e, _) => Text('加载失败: $e'),
+              error: (e, _) => Text(
+                '统计加载失败：$e',
+                key: const Key('home-stats-error'),
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -214,7 +224,7 @@ class HomeScreen extends ConsumerWidget {
             _ActionableMetric(
               key: const Key('home-stat-weak'),
               label: '薄弱知识点',
-              value: '${stats.weakTop.length}',
+              value: '${stats.weakPointTotal}',
               onTap: stats.weakTop.isEmpty
                   ? null
                   : () => _openNotebook(
@@ -228,7 +238,7 @@ class HomeScreen extends ConsumerWidget {
             _ActionableMetric(
               key: const Key('home-stat-recurring'),
               label: '复发提醒',
-              value: '${stats.recurred.length}',
+              value: '${stats.recurredTotal}',
               onTap: stats.recurred.isEmpty
                   ? null
                   : () => _openNotebook(
@@ -518,7 +528,7 @@ class _RecentList extends StatelessWidget {
   }
 }
 
-class _RecentQuestionCard extends StatelessWidget {
+class _RecentQuestionCard extends ConsumerWidget {
   const _RecentQuestionCard(
       {super.key, required this.question, required this.onTap});
 
@@ -526,12 +536,20 @@ class _RecentQuestionCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final aiTags = question.aiTags;
     final customTags = question.customTags;
-    final allTags = [...aiTags, ...customTags];
+    final attribution = ref
+        .watch(questionKnowledgeAttributionProvider(question.id))
+        .valueOrNull;
+    final knowledgeNames = attribution?.hasLinkedPoints == true
+        ? [
+            for (final point in attribution!.points)
+              if (!point.isFallback) point.name,
+          ].take(2).toList()
+        : const <String>['待整理'];
+    final allTags = [...knowledgeNames, ...customTags];
 
     return Semantics(
       button: true,
@@ -576,16 +594,20 @@ class _RecentQuestionCard extends StatelessWidget {
                 if (allTags.isNotEmpty) ...<Widget>[
                   const SizedBox(width: 8),
                   ...allTags.take(2).map((tag) {
-                    final isAiTag = aiTags.contains(tag);
-                    final tagColor = isAiTag
-                        ? const Color(0xFFD97706)
+                    final isKnowledge = knowledgeNames.contains(tag);
+                    final tagColor = isKnowledge
+                        ? colorScheme.onSurface
                         : const Color(0xFF4F46E5);
                     final tagBackground = isDark
                         ? tagColor.withValues(alpha: 0.14)
-                        : isAiTag
-                            ? const Color(0xFFFFF7ED)
+                        : isKnowledge
+                            ? colorScheme.surfaceContainerHighest
                             : const Color(0xFFEEF2FF);
                     return Container(
+                      key: isKnowledge
+                          ? ValueKey<String>(
+                              'home-knowledge-${question.id}-$tag')
+                          : null,
                       margin: const EdgeInsets.only(right: 4),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 2),

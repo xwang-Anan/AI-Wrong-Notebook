@@ -86,7 +86,9 @@ class MasteryService {
                 ? (score / points).clamp(0.0, 1.0).toDouble()
                 : score.clamp(0.0, 1.0).toDouble()));
     final id = attemptId ?? _uuid.v4();
-    final pointIds = <String>{for (final l in uniqueLinks.values) l.knowledgePointId};
+    final pointIds = <String>{
+      for (final l in uniqueLinks.values) l.knowledgePointId
+    };
 
     return db.transaction(() async {
       final existing = await (db.select(db.attempts)
@@ -144,7 +146,8 @@ class MasteryService {
       // 6.5：只有到期复习（review）推进复习计划；练习/做卷/自评均不推进，
       // 且同日重复答对不连续翻倍。
       if (result == 'graded' && context == 'review') {
-        final correct = isCorrect ?? (resolvedRate != null && resolvedRate >= 0.6);
+        final correct =
+            isCorrect ?? (resolvedRate != null && resolvedRate >= 0.6);
         for (final link in uniqueLinks.values) {
           await _updateSchedule(
             link.knowledgePointId,
@@ -182,8 +185,7 @@ class MasteryService {
   }) async {
     final rows = await (db.select(db.questionKnowledgePoints)
           ..where((t) =>
-              t.questionId.equals(questionId) &
-              t.mistakeRelated.equals(true)))
+              t.questionId.equals(questionId) & t.mistakeRelated.equals(true)))
         .get();
     final levelWeight =
         (generationLevel ?? ExerciseGenerationLevel.strict).masteryWeight;
@@ -294,7 +296,9 @@ class MasteryService {
         factor = 1;
     }
     final interval = correct
-        ? ((existing == null ? previousInterval.toDouble() : previousInterval * factor)
+        ? ((existing == null
+                ? previousInterval.toDouble()
+                : previousInterval * factor)
             .round()
             .clamp(1, 60))
         : 1;
@@ -332,7 +336,8 @@ class MasteryService {
   }) {
     final at = now ?? _clock();
     final query = db.select(db.knowledgePointSchedules)
-      ..where((t) => t.nextReviewAt.isNotNull() & t.nextReviewAt.isSmallerOrEqualValue(at))
+      ..where((t) =>
+          t.nextReviewAt.isNotNull() & t.nextReviewAt.isSmallerOrEqualValue(at))
       ..orderBy([(t) => OrderingTerm.asc(t.nextReviewAt)]);
     if (limit != null && limit > 0) query.limit(limit);
     return query.get();
@@ -355,8 +360,8 @@ class MasteryService {
       for (final row in await dueForReview(now: at)) row.knowledgePointId,
     };
     final links = await (db.select(db.questionKnowledgePoints)
-          ..where((t) =>
-              t.questionId.isIn(ids) & t.mistakeRelated.equals(true)))
+          ..where(
+              (t) => t.questionId.isIn(ids) & t.mistakeRelated.equals(true)))
         .get();
     if (links.isEmpty) {
       return ids.where(nonMasteredFallback.contains).toSet();
@@ -390,7 +395,11 @@ class MasteryService {
   }
 
   /// 重算单个知识点的掌握度并写回 knowledge_mastery（6.3 可追溯落库）。
-  Future<MasterySnapshot> recomputePoint(String pointId, {DateTime? now}) async {
+  Future<MasterySnapshot> recomputePoint(String pointId,
+      {DateTime? now}) async {
+    final existingRow = await (db.select(db.knowledgeMastery)
+          ..where((t) => t.knowledgePointId.equals(pointId)))
+        .getSingleOrNull();
     final query = db.select(db.attemptKnowledgePoints).join([
       innerJoin(
         db.attempts,
@@ -430,7 +439,9 @@ class MasteryService {
               (attempt.points != null &&
                       attempt.points! > 0 &&
                       attempt.score != null
-                  ? (attempt.score! / attempt.points!).clamp(0.0, 1.0).toDouble()
+                  ? (attempt.score! / attempt.points!)
+                      .clamp(0.0, 1.0)
+                      .toDouble()
                   : attempt.score),
           createdAt: attempt.createdAt,
           hintUsed: attempt.hintUsed,
@@ -444,7 +455,43 @@ class MasteryService {
       );
     }
     final reference = now ?? _clock();
-    final snapshot = KnowledgeMasteryModel.compute(evidences, now: reference);
+    var snapshot = KnowledgeMasteryModel.compute(evidences, now: reference);
+    var reopenedAt = existingRow?.reopenedAt;
+    var masteredAt = existingRow?.masteredAt;
+    if (reopenedAt != null &&
+        evidences.any((e) => !e.createdAt.isBefore(reopenedAt!))) {
+      reopenedAt = null;
+    }
+    var score = snapshot.score;
+    var cause = snapshot.cause;
+    var band = snapshot.band;
+    if (reopenedAt != null) {
+      score = score < 0.59 ? score : 0.59;
+      if (!cause.contains('同主题新错题待重练')) {
+        cause = '$cause；同主题新错题待重练';
+      }
+      band = KnowledgeMasteryModel.bandForScore(
+        score,
+        evidenceCount: snapshot.evidenceCount,
+      );
+      masteredAt = null;
+    } else if (band == MasteryBand.mastered) {
+      masteredAt ??= reference;
+    } else {
+      masteredAt = null;
+    }
+    snapshot = MasterySnapshot(
+      score: score,
+      evidenceCount: snapshot.evidenceCount,
+      cause: cause,
+      band: band,
+      consecutiveCorrect: snapshot.consecutiveCorrect,
+      lastAttemptAt: snapshot.lastAttemptAt,
+      lastAttemptWrong: snapshot.lastAttemptWrong,
+      demotedFromMastered: snapshot.demotedFromMastered,
+      masteredAt: band == MasteryBand.mastered ? masteredAt : null,
+      reopenedAt: reopenedAt,
+    );
     await db.into(db.knowledgeMastery).insertOnConflictUpdate(
           KnowledgeMasteryCompanion(
             knowledgePointId: Value(pointId),
@@ -453,6 +500,8 @@ class MasteryService {
             cause: Value(snapshot.cause),
             source: const Value('auto'),
             evaluatedAt: Value(reference),
+            masteredAt: Value(snapshot.masteredAt),
+            reopenedAt: Value(snapshot.reopenedAt),
           ),
         );
     return snapshot;
@@ -471,7 +520,86 @@ class MasteryService {
         row.score,
         evidenceCount: row.evidenceCount,
       ),
+      masteredAt: row.masteredAt,
+      reopenedAt: row.reopenedAt,
     );
+  }
+
+  /// R1：已掌握点被“新拍同主题错题”关联时重开，回到未掌握区间。
+  Future<MasterySnapshot?> reopenIfMastered(
+    String pointId, {
+    DateTime? now,
+  }) async {
+    final at = now ?? _clock();
+    final row = await (db.select(db.knowledgeMastery)
+          ..where((t) => t.knowledgePointId.equals(pointId)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    final wasMastered =
+        row.score >= 0.85 && row.evidenceCount > 0 && row.reopenedAt == null;
+    var score = row.score;
+    var cause = row.cause;
+    var reopenedAt = row.reopenedAt;
+    var masteredAt = row.masteredAt;
+    if (wasMastered) {
+      score = score < 0.59 ? score : 0.59;
+      if (!cause.contains('同主题新错题待重练')) {
+        cause = '$cause；同主题新错题待重练';
+      }
+      reopenedAt = at;
+      masteredAt = null;
+      await (db.update(db.knowledgeMastery)
+            ..where((t) => t.knowledgePointId.equals(pointId)))
+          .write(
+        KnowledgeMasteryCompanion(
+          score: Value(score),
+          cause: Value(cause),
+          evaluatedAt: Value(at),
+          masteredAt: const Value<DateTime?>(null),
+          reopenedAt: Value(reopenedAt),
+        ),
+      );
+    }
+    return MasterySnapshot(
+      score: score,
+      evidenceCount: row.evidenceCount,
+      cause: cause,
+      band: KnowledgeMasteryModel.bandForScore(
+        score,
+        evidenceCount: row.evidenceCount,
+      ),
+      masteredAt: masteredAt,
+      reopenedAt: reopenedAt,
+    );
+  }
+
+  /// R1：仅当题目从未作答过时，对新增链接中的已掌握知识点执行重开。
+  Future<int> reopenForNewLinks({
+    required String questionId,
+    required Set<String> newlyLinkedPointIds,
+    DateTime? now,
+  }) async {
+    if (newlyLinkedPointIds.isEmpty) return 0;
+    final attempts = await (db.select(db.attempts)
+          ..where((t) => t.questionId.equals(questionId))
+          ..limit(1))
+        .get();
+    if (attempts.isNotEmpty) return 0;
+    var count = 0;
+    final at = now ?? _clock();
+    for (final pointId in newlyLinkedPointIds) {
+      final row = await (db.select(db.knowledgeMastery)
+            ..where((t) => t.knowledgePointId.equals(pointId)))
+          .getSingleOrNull();
+      if (row == null) continue;
+      if (row.score >= 0.85 &&
+          row.evidenceCount > 0 &&
+          row.reopenedAt == null) {
+        await reopenIfMastered(pointId, now: at);
+        count += 1;
+      }
+    }
+    return count;
   }
 
   /// 6.4：科目内薄弱知识点排序输入（聚合 attempts 统计）。
@@ -511,7 +639,7 @@ class MasteryService {
         db.attempts.id.equalsExp(db.attemptKnowledgePoints.attemptId),
       ),
     ])
-      ..where(db.attemptKnowledgePoints.knowledgePointId.isIn(pointIds)))
+          ..where(db.attemptKnowledgePoints.knowledgePointId.isIn(pointIds)))
         .get();
 
     final deletedQuestionIds = <String>{

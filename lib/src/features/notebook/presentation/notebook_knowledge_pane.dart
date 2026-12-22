@@ -27,8 +27,7 @@ class NotebookKnowledgePane extends ConsumerStatefulWidget {
       _NotebookKnowledgePaneState();
 }
 
-class _NotebookKnowledgePaneState
-    extends ConsumerState<NotebookKnowledgePane> {
+class _NotebookKnowledgePaneState extends ConsumerState<NotebookKnowledgePane> {
   final Set<String> _expandedGroups = <String>{};
 
   @override
@@ -166,12 +165,15 @@ class _NotebookKnowledgePaneState
                               selected: effectiveSubject == subject,
                               onTap: () {
                                 ref
-                                    .read(selectedSubjectFilterProvider.notifier)
-                                    .state = effectiveSubject == subject
-                                        ? null
-                                        : subject;
+                                    .read(
+                                        selectedSubjectFilterProvider.notifier)
+                                    .state = effectiveSubject ==
+                                        subject
+                                    ? null
+                                    : subject;
                                 ref
-                                    .read(selectedNotebookPointProvider.notifier)
+                                    .read(
+                                        selectedNotebookPointProvider.notifier)
                                     .state = null;
                                 ref
                                     .read(selectedKnowledgePointFilterProvider
@@ -189,10 +191,12 @@ class _NotebookKnowledgePaneState
                         children: <Widget>[
                           Expanded(
                             child: _FilterButton(
-                              key: const Key('notebook-point-filter-unmastered'),
+                              key:
+                                  const Key('notebook-point-filter-unmastered'),
                               label:
                                   '未掌握 ${index.unmasteredCount(subject: effectiveSubject)}',
-                              selected: filter == NotebookPointFilter.unmastered,
+                              selected:
+                                  filter == NotebookPointFilter.unmastered,
                               onTap: () => ref
                                   .read(notebookPointFilterProvider.notifier)
                                   .state = NotebookPointFilter.unmastered,
@@ -268,7 +272,8 @@ class _NotebookKnowledgePaneState
                                     Text(
                                       filter == NotebookPointFilter.unmastered
                                           ? '暂无未掌握知识点'
-                                          : filter == NotebookPointFilter.mastered
+                                          : filter ==
+                                                  NotebookPointFilter.mastered
                                               ? '暂无已掌握知识点'
                                               : '暂无知识点',
                                       style: TextStyle(
@@ -276,7 +281,8 @@ class _NotebookKnowledgePaneState
                                         color: colorScheme.onSurface,
                                       ),
                                     ),
-                                    if (filter != NotebookPointFilter.all) ...<Widget>[
+                                    if (filter !=
+                                        NotebookPointFilter.all) ...<Widget>[
                                       const SizedBox(height: 8),
                                       TextButton(
                                         onPressed: () => ref
@@ -300,10 +306,11 @@ class _NotebookKnowledgePaneState
                                 final subjectName =
                                     group.points.first.subject.name;
                                 final groupKey = '$subjectName|${group.domain}';
-                                final selectedInGroup = selectedPointId != null &&
-                                    group.points.any(
-                                      (p) => p.id == selectedPointId,
-                                    );
+                                final selectedInGroup =
+                                    selectedPointId != null &&
+                                        group.points.any(
+                                          (p) => p.id == selectedPointId,
+                                        );
                                 final expanded = group.isPendingGroup ||
                                     selectedInGroup ||
                                     _expandedGroups.contains(groupKey);
@@ -321,8 +328,7 @@ class _NotebookKnowledgePaneState
                                   final notifier = ref.read(
                                     selectedNotebookPointProvider.notifier,
                                   );
-                                  notifier.state =
-                                      selectedPointId ==
+                                  notifier.state = selectedPointId ==
                                           NotebookKnowledgeIndex.pendingId
                                       ? null
                                       : NotebookKnowledgeIndex.pendingId;
@@ -340,6 +346,21 @@ class _NotebookKnowledgePaneState
                                               .notifier,
                                         )
                                         .state = null;
+                                    ref
+                                        .read(
+                                          selectedMasteryFilterProvider
+                                              .notifier,
+                                        )
+                                        .state = null;
+                                    ref
+                                        .read(
+                                          selectedCreatedTodayFilterProvider
+                                              .notifier,
+                                        )
+                                        .state = false;
+                                    ref
+                                        .read(searchQueryProvider.notifier)
+                                        .state = '';
                                   }
                                   widget.onPointSelected?.call();
                                 }
@@ -375,8 +396,8 @@ class _NotebookKnowledgePaneState
                                             );
                                             notifier.state =
                                                 selectedPointId == point.id
-                                                ? null
-                                                : point.id;
+                                                    ? null
+                                                    : point.id;
                                             if (selectedPointId != point.id) {
                                               ref
                                                   .read(
@@ -390,11 +411,30 @@ class _NotebookKnowledgePaneState
                                                         .notifier,
                                                   )
                                                   .state = null;
+                                              ref
+                                                  .read(
+                                                    selectedMasteryFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = null;
+                                              ref
+                                                  .read(
+                                                    selectedCreatedTodayFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = false;
+                                              ref
+                                                  .read(
+                                                    searchQueryProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = '';
                                             }
                                             widget.onPointSelected?.call();
                                           },
                                           onPrerequisiteTap: (prereq) {
-                                            final target = index.point(prereq.id);
+                                            final target =
+                                                index.point(prereq.id);
                                             if (target != null) {
                                               ref
                                                   .read(
@@ -414,6 +454,24 @@ class _NotebookKnowledgePaneState
                                                         .notifier,
                                                   )
                                                   .state = null;
+                                              ref
+                                                  .read(
+                                                    selectedMasteryFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = null;
+                                              ref
+                                                  .read(
+                                                    selectedCreatedTodayFilterProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = false;
+                                              ref
+                                                  .read(
+                                                    searchQueryProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = '';
                                               widget.onPointSelected?.call();
                                             } else {
                                               _openReference(
@@ -547,8 +605,7 @@ class _SubjectTab extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 34),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          backgroundColor:
-              selected ? colorScheme.primary : colorScheme.surface,
+          backgroundColor: selected ? colorScheme.primary : colorScheme.surface,
           foregroundColor:
               selected ? colorScheme.onPrimary : colorScheme.onSurface,
           side: BorderSide(
@@ -590,9 +647,7 @@ class _FilterButton extends StatelessWidget {
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
-          backgroundColor: selected
-              ? colorScheme.primary
-              : colorScheme.surface,
+          backgroundColor: selected ? colorScheme.primary : colorScheme.surface,
           foregroundColor:
               selected ? colorScheme.onPrimary : colorScheme.onSurface,
           side: BorderSide(
@@ -668,7 +723,7 @@ class _DomainGroupHeader extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final pending = group.isPendingGroup;
     final summary = pending
-        ? '共 ${group.totalQuestionCount} 题 · 待补分类'
+        ? '共 ${group.totalQuestionCount} 题 · 待补分类（固定末尾：补齐知识点后自动归组）'
         : group.allMastered
             ? '共 ${group.totalQuestionCount} 题 · 全部掌握'
             : '共 ${group.totalQuestionCount} 题 · 未掌握 ${group.unmasteredCount}';
@@ -753,9 +808,8 @@ class _PointTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final masteryText = point.questionCount == 0
-        ? '暂无错题'
-        : '错题 ${point.questionCount} 道';
+    final masteryText =
+        point.questionCount == 0 ? '暂无错题' : '错题 ${point.questionCount} 道';
     final scoreText = point.isPending
         ? '待补分类'
         : !point.hasEvidence
@@ -767,7 +821,9 @@ class _PointTile extends StatelessWidget {
           : colorScheme.surface,
       child: InkWell(
         key: ValueKey<String>(
-          point.isPending ? 'notebook-point-pending' : 'notebook-point-${point.id}',
+          point.isPending
+              ? 'notebook-point-pending'
+              : 'notebook-point-${point.id}',
         ),
         onTap: onTap,
         child: Container(
@@ -776,9 +832,7 @@ class _PointTile extends StatelessWidget {
             border: Border(
               left: BorderSide(
                 width: 4,
-                color: selected
-                    ? colorScheme.primary
-                    : Colors.transparent,
+                color: selected ? colorScheme.primary : Colors.transparent,
               ),
               bottom: BorderSide(
                 color: colorScheme.outlineVariant.withValues(alpha: 0.6),
@@ -806,7 +860,8 @@ class _PointTile extends StatelessWidget {
                   ),
                   if (point.recurred)
                     Container(
-                      key: ValueKey<String>('notebook-point-recurred-${point.id}'),
+                      key: ValueKey<String>(
+                          'notebook-point-recurred-${point.id}'),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 2,
@@ -831,9 +886,7 @@ class _PointTile extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                point.isPending
-                    ? masteryText
-                    : '$masteryText · $scoreText',
+                point.isPending ? masteryText : '$masteryText · $scoreText',
                 style: TextStyle(
                   fontSize: AppFontSizes.caption,
                   color: colorScheme.onSurfaceVariant,

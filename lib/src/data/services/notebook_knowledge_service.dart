@@ -51,6 +51,8 @@ class NotebookPointSummary {
     required this.unmasteredPrerequisites,
     required this.questionIds,
     this.isPending = false,
+    this.masteredAt,
+    this.reopenedAt,
   });
 
   final String id;
@@ -75,13 +77,20 @@ class NotebookPointSummary {
   final Set<String> questionIds;
   final bool isPending;
 
-  bool get mastered => !isPending &&
-      evidenceCount > 0 &&
-      band == MasteryBand.mastered;
+  /// R4：掌握达成时间（用于本月新掌握统计与展示）。
+  final DateTime? masteredAt;
+
+  /// R1：已掌握点被同主题新错题重开的时间。
+  final DateTime? reopenedAt;
+
+  bool get mastered =>
+      !isPending && evidenceCount > 0 && band == MasteryBand.mastered;
   bool get hasEvidence => evidenceCount > 0;
-  bool get pinned => lastAttemptWrong || demotedFromMastered;
-  /// L5：同主题再次答错（或掌握回落）时左栏自动浮回并标“复发”。
-  bool get recurred => pinned;
+  bool get reopened => reopenedAt != null;
+  bool get pinned => demotedFromMastered || reopened;
+
+  /// L5：只有“原来已掌握、之后又答错”才算复发；从未掌握不标复发。
+  bool get recurred => demotedFromMastered;
 
   bool matches(NotebookPointFilter filter) {
     switch (filter) {
@@ -126,6 +135,7 @@ class QuestionKnowledgePointView {
     required this.domain,
     required this.description,
     required this.masteryCriteria,
+    this.subjectId = '',
   });
 
   final String id;
@@ -141,6 +151,7 @@ class QuestionKnowledgePointView {
   final String domain;
   final String description;
   final List<String> masteryCriteria;
+  final String subjectId;
 
   bool get hasEvidence => evidenceCount > 0;
   bool get mastered =>
@@ -234,8 +245,7 @@ class NotebookKnowledgeIndex {
           out.add(point);
         }
       }
-      if (group.pending.questionCount > 0 &&
-          group.pending.matches(filter)) {
+      if (group.pending.questionCount > 0 && group.pending.matches(filter)) {
         out.add(group.pending);
       }
     }
@@ -274,17 +284,13 @@ class NotebookKnowledgeIndex {
       if (subject != null && subjectGroup.subject != subject) continue;
       final byDomain = <String, List<NotebookPointSummary>>{};
       for (final point in subjectGroup.points) {
-        final domain =
-            point.domain.trim().isEmpty ? '综合' : point.domain.trim();
+        final domain = point.domain.trim().isEmpty ? '综合' : point.domain.trim();
         byDomain.putIfAbsent(domain, () => <NotebookPointSummary>[]).add(point);
       }
       for (final entry in byDomain.entries) {
         final allPoints = entry.value;
-        final filtered = allPoints
-            .where((p) => p.matches(filter))
-            .toList()
-          ..sort((a, b) =>
-              NotebookKnowledgeService.comparePoints(a, b, sort));
+        final filtered = allPoints.where((p) => p.matches(filter)).toList()
+          ..sort((a, b) => NotebookKnowledgeService.comparePoints(a, b, sort));
         if (filtered.isEmpty) continue;
         final questionIds = <String>{};
         DateTime? latestWrongAt;
@@ -296,8 +302,7 @@ class NotebookKnowledgeIndex {
             latestWrongAt = at;
           }
         }
-        final unmastered =
-            allPoints.where((p) => !p.mastered).length;
+        final unmastered = allPoints.where((p) => !p.mastered).length;
         groups.add(
           NotebookDomainGroup(
             domain: entry.key,
@@ -357,9 +362,8 @@ class NotebookKnowledgeService {
     DateTime? now,
   }) async {
     final reference = now ?? DateTime.now();
-    final active = questions
-        .where((q) => q.deletedAt == null)
-        .toList(growable: false);
+    final active =
+        questions.where((q) => q.deletedAt == null).toList(growable: false);
     if (active.isEmpty) {
       return const NotebookKnowledgeIndex(
         groups: <NotebookSubjectGroup>[],
@@ -411,17 +415,17 @@ class NotebookKnowledgeService {
         continue;
       }
       for (final pointId in pointIds) {
-        pointQuestionIds
-            .putIfAbsent(pointId, () => <String>{})
-            .add(q.id);
+        pointQuestionIds.putIfAbsent(pointId, () => <String>{}).add(q.id);
       }
     }
+    final pendingCauses = await _pendingCausesBySubject(pendingBySubject);
     final pointIds = pointQuestionIds.keys.toSet();
     if (pointIds.isEmpty) {
       return _buildIndex(
         active: active,
         points: const <NotebookPointSummary>[],
         pendingBySubject: pendingBySubject,
+        pendingCauses: pendingCauses,
         reference: reference,
       );
     }
@@ -443,7 +447,8 @@ class NotebookKnowledgeService {
         .toList();
     if (missingPrereqIds.isNotEmpty) {
       final rows = await (db.select(db.knowledgePoints)
-            ..where((t) => t.id.isIn(missingPrereqIds) & t.isActive.equals(true)))
+            ..where(
+                (t) => t.id.isIn(missingPrereqIds) & t.isActive.equals(true)))
           .get();
       for (final row in rows) {
         if (row.type == 'fallback' || row.source == 'fallback') continue;
@@ -460,8 +465,7 @@ class NotebookKnowledgeService {
           ..where((t) => t.knowledgePointId.isIn(pointIds)))
         .get();
     final nextReviewByPoint = <String, DateTime?>{
-      for (final row in scheduleRows)
-        row.knowledgePointId: row.nextReviewAt,
+      for (final row in scheduleRows) row.knowledgePointId: row.nextReviewAt,
     };
 
     final points = <NotebookPointSummary>[];
@@ -484,6 +488,15 @@ class NotebookKnowledgeService {
       var lastWrongAt = linkedQuestions.first.createdAt;
       for (final q in linkedQuestions) {
         if (q.createdAt.isAfter(lastWrongAt)) lastWrongAt = q.createdAt;
+      }
+      if (snapshot.lastAttemptWrong &&
+          snapshot.lastAttemptAt != null &&
+          snapshot.lastAttemptAt!.isAfter(lastWrongAt)) {
+        lastWrongAt = snapshot.lastAttemptAt!;
+      }
+      if (snapshot.reopenedAt != null &&
+          snapshot.reopenedAt!.isAfter(lastWrongAt)) {
+        lastWrongAt = snapshot.reopenedAt!;
       }
       final prerequisites = <NotebookPrerequisite>[];
       for (final row in prereqRows) {
@@ -527,6 +540,8 @@ class NotebookKnowledgeService {
           due: due != null && !due.isAfter(reference),
           unmasteredPrerequisites: prerequisites,
           questionIds: pointQids,
+          masteredAt: snapshot.masteredAt,
+          reopenedAt: snapshot.reopenedAt,
         ),
       );
     }
@@ -534,6 +549,7 @@ class NotebookKnowledgeService {
       active: active,
       points: points,
       pendingBySubject: pendingBySubject,
+      pendingCauses: pendingCauses,
       reference: reference,
     );
   }
@@ -544,9 +560,8 @@ class NotebookKnowledgeService {
     List<QuestionRecord> questions, {
     required String warning,
   }) {
-    final active = questions
-        .where((q) => q.deletedAt == null)
-        .toList(growable: false);
+    final active =
+        questions.where((q) => q.deletedAt == null).toList(growable: false);
     final pendingBySubject = <Subject, Set<String>>{};
     final pointsByKey = <String, Map<String, Object?>>{};
     for (final q in active) {
@@ -627,8 +642,9 @@ class NotebookKnowledgeService {
         reason: '该题尚未设置科目，无法读取所属知识点',
       );
     }
+    // 关联按 id 读取，不做科目过滤：跨科手动锁定的关联也必须可见。
     final pointRows = await (db.select(db.knowledgePoints)
-          ..where((t) => t.subjectId.equals(subjectId) & t.isActive.equals(true)))
+          ..where((t) => t.isActive.equals(true)))
         .get();
     final pointById = <String, KnowledgePointRow>{
       for (final row in pointRows) row.id: row,
@@ -712,6 +728,7 @@ class NotebookKnowledgeService {
           domain: row.domain,
           description: row.description,
           masteryCriteria: _decodeStringList(row.masteryCriteriaJson),
+          subjectId: row.subjectId,
         ),
       );
     }
@@ -750,6 +767,7 @@ class NotebookKnowledgeService {
     required Iterable<NotebookPointSummary> points,
     required Map<Subject, Set<String>> pendingBySubject,
     required DateTime reference,
+    Map<Subject, String> pendingCauses = const <Subject, String>{},
     String? warning,
   }) {
     final pointList = points.toList(growable: false);
@@ -786,9 +804,8 @@ class NotebookKnowledgeService {
         for (final id in pendingQids)
           if (qById[id] != null) qById[id]!,
       ];
-      var lastWrongAt = pendingQuestions.isEmpty
-          ? null
-          : pendingQuestions.first.createdAt;
+      var lastWrongAt =
+          pendingQuestions.isEmpty ? null : pendingQuestions.first.createdAt;
       for (final q in pendingQuestions) {
         if (lastWrongAt == null || q.createdAt.isAfter(lastWrongAt)) {
           lastWrongAt = q.createdAt;
@@ -807,7 +824,7 @@ class NotebookKnowledgeService {
         lastAttemptAt: null,
         evidenceCount: 0,
         masteryScore: null,
-        cause: '还没有关联知识点，请先补充分类',
+        cause: pendingCauses[subject] ?? '待补充知识点分类',
         band: MasteryBand.weak,
         consecutiveCorrect: 0,
         lastAttemptWrong: false,
@@ -836,6 +853,50 @@ class NotebookKnowledgeService {
       subjects: <Subject>[for (final g in groups) g.subject],
       warning: warning,
     );
+  }
+
+  /// R3：待整理原因读取已持久化的 pending_classification 记录，不再写死文案。
+  Future<Map<Subject, String>> _pendingCausesBySubject(
+    Map<Subject, Set<String>> pendingBySubject,
+  ) async {
+    if (pendingBySubject.isEmpty) return const <Subject, String>{};
+    final allPendingIds = <String>{
+      for (final ids in pendingBySubject.values) ...ids,
+    };
+    final rows = await db.select(db.settingsEntries).get();
+    final textsByQuestion = <String, String>{};
+    for (final row in rows) {
+      if (!row.key.startsWith('pending_classification_')) continue;
+      final questionId = row.key.substring('pending_classification_'.length);
+      if (!allPendingIds.contains(questionId)) continue;
+      final value = row.value.trim();
+      if (value.isEmpty) continue;
+      final texts = <String>[];
+      try {
+        final raw = jsonDecode(value);
+        if (raw is Map<String, dynamic>) {
+          for (final reason in (raw['reasons'] as List<dynamic>? ?? const [])) {
+            final text = reason.toString().trim();
+            if (text.isNotEmpty && !texts.contains(text)) texts.add(text);
+          }
+          final error = (raw['error'] ?? '').toString().trim();
+          if (error.isNotEmpty && !texts.contains(error)) texts.add(error);
+        }
+      } catch (_) {
+        texts.add(value);
+      }
+      if (texts.isNotEmpty) textsByQuestion[questionId] = texts.join('；');
+    }
+    final out = <Subject, String>{};
+    for (final entry in pendingBySubject.entries) {
+      final causes = <String>[];
+      for (final id in entry.value) {
+        final text = textsByQuestion[id];
+        if (text != null && !causes.contains(text)) causes.add(text);
+      }
+      out[entry.key] = causes.isEmpty ? '待补充知识点分类' : causes.join('；');
+    }
+    return out;
   }
 
   Future<Map<String, MasterySnapshot>> _computeMastery(
@@ -871,19 +932,70 @@ class NotebookKnowledgeService {
                       : attempt.score),
               createdAt: attempt.createdAt,
               hintUsed: attempt.hintUsed,
-              weight: link.weight *
-                  (attempt.context == 'self_assess' ? 0.3 : 1.0),
+              weight:
+                  link.weight * (attempt.context == 'self_assess' ? 0.3 : 1.0),
               errorType: attempt.errorType,
               automated: attempt.context != 'self_assess',
             ),
           );
     }
     final out = <String, MasterySnapshot>{};
+    final storedRows = await (db.select(db.knowledgeMastery)
+          ..where((t) => t.knowledgePointId.isIn(ids)))
+        .get();
+    final storedById = <String, KnowledgeMasteryRow>{
+      for (final row in storedRows) row.knowledgePointId: row,
+    };
     for (final id in ids) {
-      out[id] = KnowledgeMasteryModel.compute(
+      var snapshot = KnowledgeMasteryModel.compute(
         evidences[id] ?? const <MasteryAttemptEvidence>[],
         now: reference,
       );
+      final stored = storedById[id];
+      var reopenedAt = stored?.reopenedAt;
+      if (reopenedAt != null &&
+          (evidences[id] ?? const <MasteryAttemptEvidence>[])
+              .any((e) => !e.createdAt.isBefore(reopenedAt!))) {
+        reopenedAt = null;
+      }
+      if (reopenedAt != null) {
+        final score = snapshot.score < 0.59 ? snapshot.score : 0.59;
+        var cause = snapshot.cause;
+        if (!cause.contains('同主题新错题待重练')) {
+          cause = '$cause；同主题新错题待重练';
+        }
+        snapshot = MasterySnapshot(
+          score: score,
+          evidenceCount: snapshot.evidenceCount,
+          cause: cause,
+          band: KnowledgeMasteryModel.bandForScore(
+            score,
+            evidenceCount: snapshot.evidenceCount,
+          ),
+          consecutiveCorrect: snapshot.consecutiveCorrect,
+          lastAttemptAt: snapshot.lastAttemptAt,
+          lastAttemptWrong: snapshot.lastAttemptWrong,
+          demotedFromMastered: snapshot.demotedFromMastered,
+          masteredAt: null,
+          reopenedAt: reopenedAt,
+        );
+      } else {
+        snapshot = MasterySnapshot(
+          score: snapshot.score,
+          evidenceCount: snapshot.evidenceCount,
+          cause: snapshot.cause,
+          band: snapshot.band,
+          consecutiveCorrect: snapshot.consecutiveCorrect,
+          lastAttemptAt: snapshot.lastAttemptAt,
+          lastAttemptWrong: snapshot.lastAttemptWrong,
+          demotedFromMastered: snapshot.demotedFromMastered,
+          masteredAt: snapshot.band == MasteryBand.mastered
+              ? (stored?.masteredAt ?? snapshot.lastAttemptAt)
+              : null,
+          reopenedAt: null,
+        );
+      }
+      out[id] = snapshot;
     }
     return out;
   }

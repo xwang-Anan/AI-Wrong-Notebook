@@ -10,8 +10,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 /// 用旧版本 schema 的 SQLite 文件（PRAGMA user_version 标记版本）打开当前代码，
 /// 验证迁移后的结构、默认值与历史数据保留。
 Future<Set<String>> _columns(AppDatabase db, String table) async {
-  final rows =
-      await db.customSelect("PRAGMA table_info('$table')").get();
+  final rows = await db.customSelect("PRAGMA table_info('$table')").get();
   return rows.map((r) => r.read<String>('name')).toSet();
 }
 
@@ -82,7 +81,7 @@ void main() {
           'normalized_length, deleted_at, source FROM question_records ORDER BY id',
         )
         .get();
-    expect(db.schemaVersion, 18);
+    expect(db.schemaVersion, 19);
 
     final byId = {for (final r in rows) r.read<String>('id'): r};
     expect(byId['q1']!.read<String>('subject_id'), 'math');
@@ -102,20 +101,17 @@ void main() {
     }
 
     // 标签：逗号口径拆行并去重。
-    final tagNames = (await db
-            .customSelect('SELECT name FROM tags ORDER BY name')
-            .get())
-        .map((r) => r.read<String>('name'))
-        .toList();
+    final tagNames =
+        (await db.customSelect('SELECT name FROM tags ORDER BY name').get())
+            .map((r) => r.read<String>('name'))
+            .toList();
     expect(tagNames, ['代数', '函数']);
-    final q1Tags = await db
-        .customSelect(
-          'SELECT t.name FROM question_tags qt '
-          'JOIN tags t ON t.id = qt.tag_id WHERE qt.question_id = ? '
-          'ORDER BY t.name',
-          variables: const [Variable<String>('q1')],
-        )
-        .get();
+    final q1Tags = await db.customSelect(
+      'SELECT t.name FROM question_tags qt '
+      'JOIN tags t ON t.id = qt.tag_id WHERE qt.question_id = ? '
+      'ORDER BY t.name',
+      variables: const [Variable<String>('q1')],
+    ).get();
     expect(q1Tags.map((r) => r.read<String>('name')), ['代数', '函数']);
 
     // 旧题科目映射写入 subjects（自定义 is_seed=0）。
@@ -213,7 +209,8 @@ void main() {
           subject TEXT NOT NULL DEFAULT ''
         )
       ''');
-      raw.execute("INSERT INTO question_records (id, subject) VALUES ('q1', '数学')");
+      raw.execute(
+          "INSERT INTO question_records (id, subject) VALUES ('q1', '数学')");
       raw.execute('PRAGMA user_version = 10');
     });
 
@@ -249,8 +246,8 @@ void main() {
           'current_index',
           'last_activity_at',
         }));
-    expect(await _columns(db, 'question_records'),
-        contains('display_image_path'));
+    expect(
+        await _columns(db, 'question_records'), contains('display_image_path'));
 
     // v10 已有数据与 v10 列不应被后续迁移破坏。
     final papers = await db.select(db.papers).get();
@@ -259,7 +256,7 @@ void main() {
     final items = await db.select(db.paperItems).get();
     expect(items.single.id, 'pi1');
     expect(items.single.sortOrder, 2);
-    expect(db.schemaVersion, 18);
+    expect(db.schemaVersion, 19);
   });
 
   test('v9 → v12：组卷、作答、展示图列累进补齐，已有数据保留', () async {
@@ -316,7 +313,8 @@ void main() {
           subject TEXT NOT NULL DEFAULT ''
         )
       ''');
-      raw.execute("INSERT INTO question_records (id, subject) VALUES ('q1', '数学')");
+      raw.execute(
+          "INSERT INTO question_records (id, subject) VALUES ('q1', '数学')");
       raw.execute('PRAGMA user_version = 9');
     });
 
@@ -342,7 +340,8 @@ void main() {
     expect(items.single.knowledgePointId, isNull);
     expect(items.single.unitId, isNull);
 
-    expect(await _columns(db, 'papers'),
+    expect(
+        await _columns(db, 'papers'),
         containsAll(<String>{
           'subject_id',
           'blueprint_json',
@@ -367,8 +366,8 @@ void main() {
           'current_index',
           'last_activity_at',
         }));
-    expect(await _columns(db, 'question_records'),
-        contains('display_image_path'));
+    expect(
+        await _columns(db, 'question_records'), contains('display_image_path'));
     final attempt = await db
         .customSelect('SELECT id, points, score_rate FROM attempts')
         .getSingle();
@@ -388,7 +387,7 @@ void main() {
         .getSingle();
     expect(question.data['id'], 'q1');
     expect(question.data['display_image_path'], isNull);
-    expect(db.schemaVersion, 18);
+    expect(db.schemaVersion, 19);
   });
 
   test('v12 → v13：import_tasks 按 client_request_id 去重并建立唯一索引', () async {
@@ -417,10 +416,9 @@ void main() {
             'SELECT id, client_request_id FROM import_tasks ORDER BY id')
         .get();
     expect(rows.map((r) => r.read<String>('id')).toList(), ['t1', 't3']);
-    expect(db.schemaVersion, 18);
-    final indexes = await db
-        .customSelect("PRAGMA index_list('import_tasks')")
-        .get();
+    expect(db.schemaVersion, 19);
+    final indexes =
+        await db.customSelect("PRAGMA index_list('import_tasks')").get();
     final uniqueIndexes = indexes
         .where((row) => row.read<int>('unique') == 1)
         .map((row) => row.read<String>('name'))
@@ -456,7 +454,7 @@ void main() {
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
-    expect(db.schemaVersion, 18);
+    expect(db.schemaVersion, 19);
     expect(
       names,
       containsAll(<String>[
@@ -497,7 +495,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 18);
+    expect(db.schemaVersion, 19);
     final columns = await db
         .customSelect("PRAGMA table_info('knowledge_prerequisites')")
         .get();
@@ -541,7 +539,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 18);
+    expect(db.schemaVersion, 19);
     expect(
       await _columns(db, 'question_knowledge_points'),
       contains('mistake_related'),
@@ -612,5 +610,48 @@ void main() {
       await _columns(db, 'question_knowledge_points'),
       contains('mistake_related'),
     );
+  });
+
+  test('v18 → v19：掌握度补 mastered_at/reopened_at 并按旧数据回填掌握时间', () async {
+    final file = File(p.join(tempDir.path, 'legacy_v18.db'));
+    final executor = NativeDatabase(file, setup: (raw) {
+      raw.execute('''
+        CREATE TABLE knowledge_mastery (
+          knowledge_point_id TEXT NOT NULL PRIMARY KEY,
+          score REAL NOT NULL DEFAULT 0,
+          evidence_count INTEGER NOT NULL DEFAULT 0,
+          cause TEXT NOT NULL DEFAULT '',
+          source TEXT NOT NULL DEFAULT 'auto',
+          evaluated_at INTEGER NOT NULL
+        )
+      ''');
+      raw.execute('''
+        INSERT INTO knowledge_mastery
+          (knowledge_point_id, score, evidence_count, cause, source, evaluated_at)
+        VALUES
+          ('kp-mastered', 0.9, 2, '', 'auto', 1700000000),
+          ('kp-weak', 0.5, 1, '', 'auto', 1700000000)
+      ''');
+      raw.execute('PRAGMA user_version = 18');
+    });
+
+    final db = AppDatabase.forTesting(executor);
+    addTearDown(db.close);
+
+    expect(db.schemaVersion, 19);
+    final columns = await _columns(db, 'knowledge_mastery');
+    expect(columns, contains('mastered_at'));
+    expect(columns, contains('reopened_at'));
+    final rows = await db
+        .customSelect(
+          'SELECT knowledge_point_id, score, evidence_count, mastered_at '
+          'FROM knowledge_mastery ORDER BY knowledge_point_id',
+        )
+        .get();
+    expect(rows, hasLength(2));
+    expect(rows[0].read<String>('knowledge_point_id'), 'kp-mastered');
+    expect(rows[0].read<double>('score'), 0.9);
+    expect(rows[0].data['mastered_at'], isNotNull);
+    expect(rows[1].data['mastered_at'], isNull);
   });
 }

@@ -58,8 +58,7 @@ class CurriculumUnits extends Table {
   TextColumn get semester => text()();
   TextColumn get volume => text().withDefault(const Constant(''))();
   TextColumn get name => text()();
-  TextColumn get textbookVersion =>
-      text().withDefault(const Constant('通用'))();
+  TextColumn get textbookVersion => text().withDefault(const Constant('通用'))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   BoolColumn get isSeed => boolean().withDefault(const Constant(true))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
@@ -92,8 +91,7 @@ class KnowledgePoints extends Table {
   TextColumn get lesson => text().withDefault(const Constant(''))();
   TextColumn get framesJson => text().withDefault(const Constant('[]'))();
   TextColumn get source => text().withDefault(const Constant('seed'))();
-  TextColumn get taxonomyVersion =>
-      text().withDefault(const Constant(''))();
+  TextColumn get taxonomyVersion => text().withDefault(const Constant(''))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   BoolColumn get isSeed => boolean().withDefault(const Constant(true))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
@@ -124,8 +122,7 @@ class KnowledgePrerequisites extends Table {
   TextColumn get prerequisiteId => text()();
   TextColumn get strength => text().withDefault(const Constant('hard'))();
   TextColumn get reason => text().withDefault(const Constant(''))();
-  TextColumn get taxonomyVersion =>
-      text().withDefault(const Constant(''))();
+  TextColumn get taxonomyVersion => text().withDefault(const Constant(''))();
   IntColumn get depth => integer().withDefault(const Constant(1))();
 
   /// 先修边来源：seed（随种子包维护）或 custom（用户/AI 自动建点建立）。
@@ -156,8 +153,7 @@ class SeedQuestions extends Table {
   BoolColumn get fixedFromSource =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get unordered => boolean().withDefault(const Constant(false))();
-  TextColumn get taxonomyVersion =>
-      text().withDefault(const Constant(''))();
+  TextColumn get taxonomyVersion => text().withDefault(const Constant(''))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
 
   @override
@@ -170,11 +166,9 @@ class TaxonomyAliases extends Table {
   TextColumn get oldId => text()();
   TextColumn get newId => text()();
   TextColumn get aliasType => text().withDefault(const Constant('legacy'))();
-  TextColumn get textbookVersion =>
-      text().withDefault(const Constant(''))();
+  TextColumn get textbookVersion => text().withDefault(const Constant(''))();
   TextColumn get mappingJson => text().nullable()();
-  TextColumn get taxonomyVersion =>
-      text().withDefault(const Constant(''))();
+  TextColumn get taxonomyVersion => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {oldId, aliasType, textbookVersion};
@@ -214,8 +208,10 @@ class QuestionKnowledgePoints extends Table {
   RealColumn get confidence => real().withDefault(const Constant(1))();
   TextColumn get source => text().withDefault(const Constant('analysis'))();
   BoolColumn get locked => boolean().withDefault(const Constant(false))();
+
   /// 该知识点是否与本题错因相关（J8）；false 时不计入错因知识点与薄弱点。
-  BoolColumn get mistakeRelated => boolean().withDefault(const Constant(true))();
+  BoolColumn get mistakeRelated =>
+      boolean().withDefault(const Constant(true))();
   IntColumn get analysisVersion => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -382,6 +378,7 @@ class Attempts extends Table {
   TextColumn get userAnswer => text().nullable()();
   TextColumn get result => text().withDefault(const Constant('pending'))();
   RealColumn get score => real().nullable()();
+
   /// 6.4：题目分值（points）与得分率（0..1）分开保存，部分得分语义明确。
   RealColumn get points => real().nullable()();
   RealColumn get scoreRate => real().nullable()();
@@ -417,6 +414,12 @@ class KnowledgeMastery extends Table {
   TextColumn get cause => text().withDefault(const Constant(''))();
   TextColumn get source => text().withDefault(const Constant('auto'))();
   DateTimeColumn get evaluatedAt => dateTime()();
+
+  /// R4：本题知识点最近一次达成“已掌握”的时间（编辑题目不刷新）。
+  DateTimeColumn get masteredAt => dateTime().nullable()();
+
+  /// R1：已掌握点被“新拍同主题错题”重开的时间；出现更晚的作答证据后清除。
+  DateTimeColumn get reopenedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {knowledgePointId};
@@ -492,6 +495,7 @@ class PaperAttempts extends Table {
   IntColumn get totalCount => integer().withDefault(const Constant(0))();
   IntColumn get durationSeconds => integer().nullable()();
   TextColumn get status => text().withDefault(const Constant('in_progress'))();
+
   /// 6.2：作答草稿（逐题答案 JSON）、当前题号与最后活动时间，支持退出/崩溃恢复。
   TextColumn get answersJson => text().withDefault(const Constant('{}'))();
   IntColumn get currentIndex => integer().withDefault(const Constant(0))();
@@ -525,8 +529,7 @@ class KnowledgePointNormalizations extends Table {
   TextColumn get aliasesJson => text().withDefault(const Constant('[]'))();
   TextColumn get granularity => text().withDefault(const Constant('topic'))();
   TextColumn get source => text().withDefault(const Constant('seed'))();
-  TextColumn get updateStatus =>
-      text().withDefault(const Constant('auto'))();
+  TextColumn get updateStatus => text().withDefault(const Constant('auto'))();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
@@ -541,8 +544,7 @@ class TaxonomyMergeLogs extends Table {
   TextColumn get sourcePointId => text()();
   TextColumn get targetPointId => text()();
   TextColumn get reason => text().withDefault(const Constant(''))();
-  TextColumn get operatorType =>
-      text().withDefault(const Constant('manual'))();
+  TextColumn get operatorType => text().withDefault(const Constant('manual'))();
   IntColumn get migratedLinkCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
 

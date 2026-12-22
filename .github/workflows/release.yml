@@ -45,6 +45,12 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Analyze (warnings block release)
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
       - name: Build release APK
         run: flutter build apk --release
 

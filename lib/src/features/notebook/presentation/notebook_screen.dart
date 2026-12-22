@@ -322,6 +322,14 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String>(searchQueryProvider, (previous, next) {
+      if (_searchController.text != next) {
+        _searchController.value = TextEditingValue(
+          text: next,
+          selection: TextSelection.collapsed(offset: next.length),
+        );
+      }
+    });
     final colorScheme = Theme.of(context).colorScheme;
     final narrow = MediaQuery.sizeOf(context).width < 840;
     final questionsAsync = ref.watch(notebookVisibleQuestionsProvider);

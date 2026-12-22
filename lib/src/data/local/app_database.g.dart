@@ -16000,9 +16000,29 @@ class $KnowledgeMasteryTable extends KnowledgeMastery
   late final GeneratedColumn<DateTime> evaluatedAt = GeneratedColumn<DateTime>(
       'evaluated_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _masteredAtMeta =
+      const VerificationMeta('masteredAt');
   @override
-  List<GeneratedColumn> get $columns =>
-      [knowledgePointId, score, evidenceCount, cause, source, evaluatedAt];
+  late final GeneratedColumn<DateTime> masteredAt = GeneratedColumn<DateTime>(
+      'mastered_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _reopenedAtMeta =
+      const VerificationMeta('reopenedAt');
+  @override
+  late final GeneratedColumn<DateTime> reopenedAt = GeneratedColumn<DateTime>(
+      'reopened_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        knowledgePointId,
+        score,
+        evidenceCount,
+        cause,
+        source,
+        evaluatedAt,
+        masteredAt,
+        reopenedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -16048,6 +16068,18 @@ class $KnowledgeMasteryTable extends KnowledgeMastery
     } else if (isInserting) {
       context.missing(_evaluatedAtMeta);
     }
+    if (data.containsKey('mastered_at')) {
+      context.handle(
+          _masteredAtMeta,
+          masteredAt.isAcceptableOrUnknown(
+              data['mastered_at']!, _masteredAtMeta));
+    }
+    if (data.containsKey('reopened_at')) {
+      context.handle(
+          _reopenedAtMeta,
+          reopenedAt.isAcceptableOrUnknown(
+              data['reopened_at']!, _reopenedAtMeta));
+    }
     return context;
   }
 
@@ -16069,6 +16101,10 @@ class $KnowledgeMasteryTable extends KnowledgeMastery
           .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
       evaluatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}evaluated_at'])!,
+      masteredAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}mastered_at']),
+      reopenedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}reopened_at']),
     );
   }
 
@@ -16086,13 +16122,21 @@ class KnowledgeMasteryRow extends DataClass
   final String cause;
   final String source;
   final DateTime evaluatedAt;
+
+  /// R4：本题知识点最近一次达成“已掌握”的时间（编辑题目不刷新）。
+  final DateTime? masteredAt;
+
+  /// R1：已掌握点被“新拍同主题错题”重开的时间；出现更晚的作答证据后清除。
+  final DateTime? reopenedAt;
   const KnowledgeMasteryRow(
       {required this.knowledgePointId,
       required this.score,
       required this.evidenceCount,
       required this.cause,
       required this.source,
-      required this.evaluatedAt});
+      required this.evaluatedAt,
+      this.masteredAt,
+      this.reopenedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -16102,6 +16146,12 @@ class KnowledgeMasteryRow extends DataClass
     map['cause'] = Variable<String>(cause);
     map['source'] = Variable<String>(source);
     map['evaluated_at'] = Variable<DateTime>(evaluatedAt);
+    if (!nullToAbsent || masteredAt != null) {
+      map['mastered_at'] = Variable<DateTime>(masteredAt);
+    }
+    if (!nullToAbsent || reopenedAt != null) {
+      map['reopened_at'] = Variable<DateTime>(reopenedAt);
+    }
     return map;
   }
 
@@ -16113,6 +16163,12 @@ class KnowledgeMasteryRow extends DataClass
       cause: Value(cause),
       source: Value(source),
       evaluatedAt: Value(evaluatedAt),
+      masteredAt: masteredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(masteredAt),
+      reopenedAt: reopenedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reopenedAt),
     );
   }
 
@@ -16126,6 +16182,8 @@ class KnowledgeMasteryRow extends DataClass
       cause: serializer.fromJson<String>(json['cause']),
       source: serializer.fromJson<String>(json['source']),
       evaluatedAt: serializer.fromJson<DateTime>(json['evaluatedAt']),
+      masteredAt: serializer.fromJson<DateTime?>(json['masteredAt']),
+      reopenedAt: serializer.fromJson<DateTime?>(json['reopenedAt']),
     );
   }
   @override
@@ -16138,6 +16196,8 @@ class KnowledgeMasteryRow extends DataClass
       'cause': serializer.toJson<String>(cause),
       'source': serializer.toJson<String>(source),
       'evaluatedAt': serializer.toJson<DateTime>(evaluatedAt),
+      'masteredAt': serializer.toJson<DateTime?>(masteredAt),
+      'reopenedAt': serializer.toJson<DateTime?>(reopenedAt),
     };
   }
 
@@ -16147,7 +16207,9 @@ class KnowledgeMasteryRow extends DataClass
           int? evidenceCount,
           String? cause,
           String? source,
-          DateTime? evaluatedAt}) =>
+          DateTime? evaluatedAt,
+          Value<DateTime?> masteredAt = const Value.absent(),
+          Value<DateTime?> reopenedAt = const Value.absent()}) =>
       KnowledgeMasteryRow(
         knowledgePointId: knowledgePointId ?? this.knowledgePointId,
         score: score ?? this.score,
@@ -16155,6 +16217,8 @@ class KnowledgeMasteryRow extends DataClass
         cause: cause ?? this.cause,
         source: source ?? this.source,
         evaluatedAt: evaluatedAt ?? this.evaluatedAt,
+        masteredAt: masteredAt.present ? masteredAt.value : this.masteredAt,
+        reopenedAt: reopenedAt.present ? reopenedAt.value : this.reopenedAt,
       );
   KnowledgeMasteryRow copyWithCompanion(KnowledgeMasteryCompanion data) {
     return KnowledgeMasteryRow(
@@ -16169,6 +16233,10 @@ class KnowledgeMasteryRow extends DataClass
       source: data.source.present ? data.source.value : this.source,
       evaluatedAt:
           data.evaluatedAt.present ? data.evaluatedAt.value : this.evaluatedAt,
+      masteredAt:
+          data.masteredAt.present ? data.masteredAt.value : this.masteredAt,
+      reopenedAt:
+          data.reopenedAt.present ? data.reopenedAt.value : this.reopenedAt,
     );
   }
 
@@ -16180,14 +16248,16 @@ class KnowledgeMasteryRow extends DataClass
           ..write('evidenceCount: $evidenceCount, ')
           ..write('cause: $cause, ')
           ..write('source: $source, ')
-          ..write('evaluatedAt: $evaluatedAt')
+          ..write('evaluatedAt: $evaluatedAt, ')
+          ..write('masteredAt: $masteredAt, ')
+          ..write('reopenedAt: $reopenedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      knowledgePointId, score, evidenceCount, cause, source, evaluatedAt);
+  int get hashCode => Object.hash(knowledgePointId, score, evidenceCount, cause,
+      source, evaluatedAt, masteredAt, reopenedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -16197,7 +16267,9 @@ class KnowledgeMasteryRow extends DataClass
           other.evidenceCount == this.evidenceCount &&
           other.cause == this.cause &&
           other.source == this.source &&
-          other.evaluatedAt == this.evaluatedAt);
+          other.evaluatedAt == this.evaluatedAt &&
+          other.masteredAt == this.masteredAt &&
+          other.reopenedAt == this.reopenedAt);
 }
 
 class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
@@ -16207,6 +16279,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
   final Value<String> cause;
   final Value<String> source;
   final Value<DateTime> evaluatedAt;
+  final Value<DateTime?> masteredAt;
+  final Value<DateTime?> reopenedAt;
   final Value<int> rowid;
   const KnowledgeMasteryCompanion({
     this.knowledgePointId = const Value.absent(),
@@ -16215,6 +16289,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
     this.cause = const Value.absent(),
     this.source = const Value.absent(),
     this.evaluatedAt = const Value.absent(),
+    this.masteredAt = const Value.absent(),
+    this.reopenedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   KnowledgeMasteryCompanion.insert({
@@ -16224,6 +16300,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
     this.cause = const Value.absent(),
     this.source = const Value.absent(),
     required DateTime evaluatedAt,
+    this.masteredAt = const Value.absent(),
+    this.reopenedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : knowledgePointId = Value(knowledgePointId),
         evaluatedAt = Value(evaluatedAt);
@@ -16234,6 +16312,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
     Expression<String>? cause,
     Expression<String>? source,
     Expression<DateTime>? evaluatedAt,
+    Expression<DateTime>? masteredAt,
+    Expression<DateTime>? reopenedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -16243,6 +16323,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
       if (cause != null) 'cause': cause,
       if (source != null) 'source': source,
       if (evaluatedAt != null) 'evaluated_at': evaluatedAt,
+      if (masteredAt != null) 'mastered_at': masteredAt,
+      if (reopenedAt != null) 'reopened_at': reopenedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -16254,6 +16336,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
       Value<String>? cause,
       Value<String>? source,
       Value<DateTime>? evaluatedAt,
+      Value<DateTime?>? masteredAt,
+      Value<DateTime?>? reopenedAt,
       Value<int>? rowid}) {
     return KnowledgeMasteryCompanion(
       knowledgePointId: knowledgePointId ?? this.knowledgePointId,
@@ -16262,6 +16346,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
       cause: cause ?? this.cause,
       source: source ?? this.source,
       evaluatedAt: evaluatedAt ?? this.evaluatedAt,
+      masteredAt: masteredAt ?? this.masteredAt,
+      reopenedAt: reopenedAt ?? this.reopenedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -16287,6 +16373,12 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
     if (evaluatedAt.present) {
       map['evaluated_at'] = Variable<DateTime>(evaluatedAt.value);
     }
+    if (masteredAt.present) {
+      map['mastered_at'] = Variable<DateTime>(masteredAt.value);
+    }
+    if (reopenedAt.present) {
+      map['reopened_at'] = Variable<DateTime>(reopenedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -16302,6 +16394,8 @@ class KnowledgeMasteryCompanion extends UpdateCompanion<KnowledgeMasteryRow> {
           ..write('cause: $cause, ')
           ..write('source: $source, ')
           ..write('evaluatedAt: $evaluatedAt, ')
+          ..write('masteredAt: $masteredAt, ')
+          ..write('reopenedAt: $reopenedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -28509,6 +28603,8 @@ typedef $$KnowledgeMasteryTableCreateCompanionBuilder
   Value<String> cause,
   Value<String> source,
   required DateTime evaluatedAt,
+  Value<DateTime?> masteredAt,
+  Value<DateTime?> reopenedAt,
   Value<int> rowid,
 });
 typedef $$KnowledgeMasteryTableUpdateCompanionBuilder
@@ -28519,6 +28615,8 @@ typedef $$KnowledgeMasteryTableUpdateCompanionBuilder
   Value<String> cause,
   Value<String> source,
   Value<DateTime> evaluatedAt,
+  Value<DateTime?> masteredAt,
+  Value<DateTime?> reopenedAt,
   Value<int> rowid,
 });
 
@@ -28549,6 +28647,12 @@ class $$KnowledgeMasteryTableFilterComposer
 
   ColumnFilters<DateTime> get evaluatedAt => $composableBuilder(
       column: $table.evaluatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get masteredAt => $composableBuilder(
+      column: $table.masteredAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get reopenedAt => $composableBuilder(
+      column: $table.reopenedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$KnowledgeMasteryTableOrderingComposer
@@ -28579,6 +28683,12 @@ class $$KnowledgeMasteryTableOrderingComposer
 
   ColumnOrderings<DateTime> get evaluatedAt => $composableBuilder(
       column: $table.evaluatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get masteredAt => $composableBuilder(
+      column: $table.masteredAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get reopenedAt => $composableBuilder(
+      column: $table.reopenedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$KnowledgeMasteryTableAnnotationComposer
@@ -28607,6 +28717,12 @@ class $$KnowledgeMasteryTableAnnotationComposer
 
   GeneratedColumn<DateTime> get evaluatedAt => $composableBuilder(
       column: $table.evaluatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get masteredAt => $composableBuilder(
+      column: $table.masteredAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get reopenedAt => $composableBuilder(
+      column: $table.reopenedAt, builder: (column) => column);
 }
 
 class $$KnowledgeMasteryTableTableManager extends RootTableManager<
@@ -28642,6 +28758,8 @@ class $$KnowledgeMasteryTableTableManager extends RootTableManager<
             Value<String> cause = const Value.absent(),
             Value<String> source = const Value.absent(),
             Value<DateTime> evaluatedAt = const Value.absent(),
+            Value<DateTime?> masteredAt = const Value.absent(),
+            Value<DateTime?> reopenedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               KnowledgeMasteryCompanion(
@@ -28651,6 +28769,8 @@ class $$KnowledgeMasteryTableTableManager extends RootTableManager<
             cause: cause,
             source: source,
             evaluatedAt: evaluatedAt,
+            masteredAt: masteredAt,
+            reopenedAt: reopenedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -28660,6 +28780,8 @@ class $$KnowledgeMasteryTableTableManager extends RootTableManager<
             Value<String> cause = const Value.absent(),
             Value<String> source = const Value.absent(),
             required DateTime evaluatedAt,
+            Value<DateTime?> masteredAt = const Value.absent(),
+            Value<DateTime?> reopenedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               KnowledgeMasteryCompanion.insert(
@@ -28669,6 +28791,8 @@ class $$KnowledgeMasteryTableTableManager extends RootTableManager<
             cause: cause,
             source: source,
             evaluatedAt: evaluatedAt,
+            masteredAt: masteredAt,
+            reopenedAt: reopenedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

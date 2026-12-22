@@ -368,6 +368,7 @@ void main() {
       subject: Subject.math,
       recognizedText: r'已知 \(x^2+1=5\)，求 \(x\) 的值。',
     ).copyWith(
+      aiTags: const <String>['平方方程'],
       analysisResult: const AnalysisResult(
         finalAnswer: r'\(x=\pm2\)',
         steps: <String>[r'两边同时减去 1，得 \(x^2=4\)。', r'所以 \(x=\pm2\)。'],
@@ -401,7 +402,13 @@ void main() {
     expect(find.text('开始练习'), findsNothing);
     expect(find.text('这道练习不应出现在首轮解析结果页'), findsNothing);
 
-    for (final section in <String>['解题步骤', '错因分析', '学习建议', '知识点']) {
+    for (final section in <String>[
+      '题型/方法',
+      '错因分析',
+      '学习建议',
+      '所属知识点',
+      '解题步骤',
+    ]) {
       await tester.scrollUntilVisible(
         find.text(section),
         300,

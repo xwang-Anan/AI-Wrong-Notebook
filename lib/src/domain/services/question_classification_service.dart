@@ -9,6 +9,7 @@ import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.d
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_point_governance_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
@@ -715,6 +716,9 @@ class QuestionClassificationService {
       final existing = await (db.select(db.questionKnowledgePoints)
             ..where((t) => t.questionId.equals(questionId)))
           .get();
+      final existingIds = <String>{
+        for (final row in existing) row.knowledgePointId,
+      };
       final hasLocked = existing.any((e) => e.locked);
       await (db.delete(db.questionKnowledgePoints)
             ..where((t) =>
@@ -752,6 +756,15 @@ class QuestionClassificationService {
             now: now,
           );
         }
+        final newLinkIds = <String>{
+          primary,
+          ...effectiveValidation.acceptedSecondaryIds,
+        }.difference(existingIds);
+        await MasteryService(db).reopenForNewLinks(
+          questionId: questionId,
+          newlyLinkedPointIds: newLinkIds,
+          now: now,
+        );
         // 清除旧待整理记录。
         await _setSetting('pending_classification_$questionId', '');
       } else {

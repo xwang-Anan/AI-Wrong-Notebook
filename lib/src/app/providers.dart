@@ -52,7 +52,6 @@ import 'package:smart_wrong_notebook/src/data/services/scan_task_lifecycle_servi
 import 'package:smart_wrong_notebook/src/data/services/ai_learning_task_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
-import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
@@ -889,26 +888,10 @@ final Provider<ReviewQueueService> reviewQueueServiceProvider =
 final FutureProvider<ReviewQueue> reviewQueueProvider =
     FutureProvider<ReviewQueue>((ref) async {
   final active = await ref.watch(activeQuestionListProvider.future);
-  try {
-    return await ref.read(reviewQueueServiceProvider).build(
-          activeQuestions: active,
-        );
-  } catch (_) {
-    // 数据库不可用（如纯内存仓库测试）时退化为未掌握题队列，不隐藏入口。
-    final items = <ReviewQueueItem>[
-      for (final q in active)
-        if (q.contentStatus == ContentStatus.ready &&
-            q.deletedAt == null &&
-            q.masteryLevel != MasteryLevel.mastered)
-          ReviewQueueItem(
-            question: q,
-            due: true,
-            weakness: 1.0,
-            dueAt: null,
-          ),
-    ];
-    return ReviewQueue(items: items);
-  }
+  // 失败必须显式抛出给消费方提示，不能静默降级出错误的复习队列。
+  return ref.read(reviewQueueServiceProvider).build(
+        activeQuestions: active,
+      );
 });
 
 /// N2：可行动统计（薄弱/复发/到期/本月新掌握/错因分布）。
@@ -924,14 +907,11 @@ final FutureProvider<ActionableStats> actionableStatsProvider =
     FutureProvider<ActionableStats>((ref) async {
   final active = await ref.watch(activeQuestionListProvider.future);
   final archived = await ref.watch(archivedQuestionListProvider.future);
-  try {
-    return await ref.read(actionableStatsServiceProvider).build(
-          activeQuestions: active,
-          archivedQuestions: archived,
-        );
-  } catch (_) {
-    return const ActionableStats.empty();
-  }
+  // 失败必须显式抛出给消费方提示，不能返回空统计伪装成“0 薄弱”。
+  return ref.read(actionableStatsServiceProvider).build(
+        activeQuestions: active,
+        archivedQuestions: archived,
+      );
 });
 
 /// 科目分析服务（6.4 错因与薄弱排行 / 6.5 章节热力图 / 6.8 学期过滤）。
@@ -953,7 +933,13 @@ final Provider<PaperRepository> paperRepositoryProvider =
 /// 7.8：组卷候选集构建（原题 / 变式题 / 种子题 / 诊断题）。
 final Provider<PaperCandidateService> paperCandidateServiceProvider =
     Provider<PaperCandidateService>((ref) {
-  return PaperCandidateService(ref.watch(appDatabaseProvider));
+  final profile = ref.watch(studentProfileProvider);
+  return PaperCandidateService(
+    ref.watch(appDatabaseProvider),
+    currentTerm: () => profile.isConfigured
+        ? SchoolCalendar.resolve(DateTime.now(), profile.enrollmentYear)
+        : null,
+  );
 });
 
 /// 7.10：变式题位 AI 生成（举一反三管线）。

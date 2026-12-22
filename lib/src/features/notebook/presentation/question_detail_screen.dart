@@ -1473,20 +1473,43 @@ class _KnowledgePointEditorSheetState
         }
         return;
       }
-      final points = await ref
-          .read(taxonomyRepositoryProvider)
-          .listPoints(subjectId: subjectId);
+      final visiblePoints = (await ref
+              .read(taxonomyRepositoryProvider)
+              .listVisiblePoints(subjectId: subjectId))
+          .where((p) => p.type != 'fallback' && p.source != 'fallback')
+          .toList();
       final links = await ref
           .read(knowledgeLinkEditorProvider)
           .linksOf(widget.question.id);
+      final linkedIds = <String>{
+        for (final link in links) link.knowledgePointId,
+      }..removeAll({for (final p in visiblePoints) p.id});
+      final extraPoints = <KnowledgePointRow>[];
+      if (linkedIds.isNotEmpty) {
+        final db = ref.read(appDatabaseProvider);
+        final rows = await (db.select(db.knowledgePoints)
+              ..where((t) => t.id.isIn(linkedIds)))
+            .get();
+        for (final row in rows) {
+          if (row.type == 'fallback' || row.source == 'fallback') continue;
+          extraPoints.add(row);
+        }
+      }
+      final points = <KnowledgePointRow>[...visiblePoints, ...extraPoints];
+      final visibleIds = <String>{for (final p in points) p.id};
       if (!mounted) return;
       setState(() {
         _points = points;
-        _selected = links.map((e) => e.knowledgePointId).toList();
+        _selected = links
+            .where((e) => visibleIds.contains(e.knowledgePointId))
+            .map((e) => e.knowledgePointId)
+            .toList();
         _mistakeRelated
           ..clear()
-          ..addEntries(links.map(
-              (link) => MapEntry(link.knowledgePointId, link.mistakeRelated)));
+          ..addEntries(links
+              .where((e) => visibleIds.contains(e.knowledgePointId))
+              .map((link) =>
+                  MapEntry(link.knowledgePointId, link.mistakeRelated)));
         _loading = false;
       });
     } catch (e) {
@@ -1959,7 +1982,12 @@ class _QuestionKnowledgeSection extends ConsumerWidget {
                     border: Border.all(color: colorScheme.outline),
                   ),
                   child: Text(
-                    '来源：${point.sourceLabel}',
+                    point.subjectId.isNotEmpty &&
+                            question.subjectId != null &&
+                            question.subjectId!.isNotEmpty &&
+                            point.subjectId != question.subjectId
+                        ? '来源：${point.sourceLabel} · 跨科'
+                        : '来源：${point.sourceLabel}',
                     style: TextStyle(
                       fontSize: AppFontSizes.caption,
                       color: colorScheme.onSurface,

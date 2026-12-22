@@ -1,9 +1,9 @@
+import 'package:drift/drift.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     hide QuestionRecord;
 import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/notebook_knowledge_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/review_queue_service.dart';
-import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
@@ -34,6 +34,8 @@ class ActionableStats {
       legacyUnclassified: 0,
     ),
     this.unverifiedExerciseCount = 0,
+    this.weakPointCount,
+    this.recurredCount,
   });
 
   const ActionableStats.empty()
@@ -49,7 +51,9 @@ class ActionableStats {
           originalRetry: 0,
           legacyUnclassified: 0,
         ),
-        unverifiedExerciseCount = 0;
+        unverifiedExerciseCount = 0,
+        weakPointCount = null,
+        recurredCount = null;
 
   final List<WeakPointStat> weakTop;
   final List<NotebookPointSummary> recurred;
@@ -60,6 +64,12 @@ class ActionableStats {
   final ExerciseGenerationLevelStats generationLevelStats;
   final int unverifiedExerciseCount;
 
+  /// R4：真实总数；weakTop/recurred 只截取前 5 条用于展示。
+  final int? weakPointCount;
+  final int? recurredCount;
+  int get weakPointTotal => weakPointCount ?? weakTop.length;
+  int get recurredTotal => recurredCount ?? recurred.length;
+
   bool get isEmpty =>
       weakTop.isEmpty &&
       recurred.isEmpty &&
@@ -68,7 +78,9 @@ class ActionableStats {
       mistakeCategoryCounts.isEmpty &&
       inferredMistakeCategoryCounts.isEmpty &&
       generationLevelStats.total == 0 &&
-      unverifiedExerciseCount == 0;
+      unverifiedExerciseCount == 0 &&
+      weakPointTotal == 0 &&
+      recurredTotal == 0;
 }
 
 /// N2：口径集中在此，首页只展示可点击处理的数字。
@@ -144,12 +156,16 @@ class ActionableStatsService {
     ).build(activeQuestions: activeQuestions, now: at);
 
     final monthStart = DateTime(at.year, at.month);
-    final monthlyNewlyMastered = activeQuestions.where((q) {
-      final updated = q.updatedAt;
-      return q.masteryLevel == MasteryLevel.mastered &&
-          !updated.isBefore(monthStart) &&
-          !updated.isAfter(at);
-    }).length;
+    // R4：本月新掌握按知识点掌握达成时间统计，编辑题目不会刷新 masteredAt。
+    final monthlyNewlyMasteredRows = await (db.select(db.knowledgeMastery)
+          ..where(
+            (t) =>
+                t.masteredAt.isNotNull() &
+                t.masteredAt.isBiggerOrEqualValue(monthStart) &
+                t.masteredAt.isSmallerOrEqualValue(at),
+          ))
+        .get();
+    final monthlyNewlyMastered = monthlyNewlyMasteredRows.length;
 
     final mistakeCategoryCounts = <String, int>{};
     final inferredMistakeCategoryCounts = <String, int>{};
@@ -194,6 +210,8 @@ class ActionableStatsService {
       inferredMistakeCategoryCounts: inferredMistakeCategoryCounts,
       generationLevelStats: ExerciseGenerationLevelStats.fromLevels(levels),
       unverifiedExerciseCount: unverifiedExercises,
+      weakPointCount: weak.length,
+      recurredCount: recurred.length,
     );
   }
 }

@@ -10,8 +10,13 @@ class SchoolArchiveService {
 
   /// 旧数据没有学段快照时不能推断，按“当前学段”保留，避免误归档。
   bool isArchived(QuestionRecord question, SchoolTerm? term) {
+    return isStageArchived(question.stage, term);
+  }
+
+  /// 以学段快照判断是否归档；供数据库行等非领域模型调用。
+  bool isStageArchived(String? rawStage, SchoolTerm? term) {
     if (term == null) return false;
-    final raw = (question.stage ?? '').trim();
+    final raw = (rawStage ?? '').trim();
     if (raw.isEmpty) return false;
     SchoolStage? stage;
     for (final candidate in SchoolStage.values) {
@@ -21,7 +26,8 @@ class SchoolArchiveService {
       }
     }
     if (stage == null) return false;
-    return stage != term.stage;
+    // 只有已经走过的过去学段才归档；未来学段不隐藏，避免转学/降级时误归档。
+    return stage.index < term.stage.index;
   }
 
   List<QuestionRecord> active(

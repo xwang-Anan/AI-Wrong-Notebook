@@ -241,7 +241,18 @@ class _ReviewQueueSection extends StatelessWidget {
         ),
       ),
       loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (e, _) => Container(
+        key: const Key('review-queue-error'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          '复习队列加载失败：$e',
+          style: TextStyle(color: colorScheme.onErrorContainer),
+        ),
+      ),
     );
   }
 }
@@ -487,7 +498,7 @@ class _MasteryChip extends StatelessWidget {
   }
 }
 
-class _ReviewCard extends StatelessWidget {
+class _ReviewCard extends ConsumerWidget {
   const _ReviewCard({
     required this.question,
     required this.onOpen,
@@ -499,9 +510,18 @@ class _ReviewCard extends StatelessWidget {
   final String? batchLabel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final attribution = ref
+        .watch(questionKnowledgeAttributionProvider(question.id))
+        .valueOrNull;
+    final knowledgeNames = attribution?.hasLinkedPoints == true
+        ? [
+            for (final point in attribution!.points)
+              if (!point.isFallback) point.name,
+          ].take(2).toList()
+        : const <String>['待整理'];
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -564,15 +584,18 @@ class _ReviewCard extends StatelessWidget {
                               color: question.subject.color),
                         ),
                         _MasteryChip(level: question.masteryLevel),
-                        ...question.aiTags.take(3).map((tag) {
-                          const tagColor = Color(0xFFD97706);
+                        ...knowledgeNames.map((tag) {
+                          final tagColor = colorScheme.onSurface;
                           return Container(
+                            key: ValueKey<String>(
+                              'review-knowledge-${question.id}-$tag',
+                            ),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: isDark
                                   ? tagColor.withValues(alpha: 0.14)
-                                  : const Color(0xFFFFF7ED),
+                                  : colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
                                 color: isDark
@@ -586,9 +609,7 @@ class _ReviewCard extends StatelessWidget {
                               mode: MathContentViewMode.compact,
                               style: TextStyle(
                                   fontSize: AppFontSizes.caption,
-                                  color: isDark
-                                      ? colorScheme.onSurface
-                                      : tagColor),
+                                  color: colorScheme.onSurface),
                             ),
                           );
                         }),

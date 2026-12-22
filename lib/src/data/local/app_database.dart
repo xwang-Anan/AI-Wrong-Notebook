@@ -100,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -239,6 +239,31 @@ class AppDatabase extends _$AppDatabase {
               questionRecords.teacherMarks,
             );
           }
+          if (from < 19) {
+            await _addColumnIfMissing(
+              migrator,
+              knowledgeMastery,
+              knowledgeMastery.masteredAt,
+            );
+            await _addColumnIfMissing(
+              migrator,
+              knowledgeMastery,
+              knowledgeMastery.reopenedAt,
+            );
+            final masteryTable = await migrator.database
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'table' "
+                  "AND name = 'knowledge_mastery'",
+                )
+                .get();
+            if (masteryTable.isNotEmpty) {
+              await migrator.database.customStatement(
+                'UPDATE knowledge_mastery SET mastered_at = evaluated_at '
+                'WHERE mastered_at IS NULL AND reopened_at IS NULL '
+                'AND score >= 0.85 AND evidence_count > 0',
+              );
+            }
+          }
         },
       );
 
@@ -376,8 +401,7 @@ class AppDatabase extends _$AppDatabase {
         .customSelect('PRAGMA table_info(${table.actualTableName})')
         .get();
     if (rows.isEmpty) return;
-    final existing =
-        rows.map((row) => row.read<String>('name')).toSet();
+    final existing = rows.map((row) => row.read<String>('name')).toSet();
     if (!existing.contains(column.name)) {
       await m.addColumn(table, column);
     }
@@ -424,6 +448,27 @@ class AppDatabase extends _$AppDatabase {
     ]) {
       await _ensureRuntimeColumn('question_records', column, 'TEXT');
     }
+    await _ensureRuntimeColumn(
+      'knowledge_mastery',
+      'mastered_at',
+      'INTEGER',
+    );
+    await _ensureRuntimeColumn(
+      'knowledge_mastery',
+      'reopened_at',
+      'INTEGER',
+    );
+    final masteryTable = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name = 'knowledge_mastery'",
+    ).get();
+    if (masteryTable.isNotEmpty) {
+      await customStatement(
+        'UPDATE knowledge_mastery SET mastered_at = evaluated_at '
+        'WHERE mastered_at IS NULL AND reopened_at IS NULL '
+        'AND score >= 0.85 AND evidence_count > 0',
+      );
+    }
   }
 
   Future<void> _ensureRuntimeColumn(
@@ -433,8 +478,7 @@ class AppDatabase extends _$AppDatabase {
   ) async {
     final columns = await customSelect('PRAGMA table_info("$tableName")').get();
     if (columns.isEmpty) return;
-    final exists =
-        columns.any((row) => row.read<String>('name') == columnName);
+    final exists = columns.any((row) => row.read<String>('name') == columnName);
     if (exists) return;
     await customStatement(
       'ALTER TABLE "$tableName" ADD COLUMN "$columnName" $definition',

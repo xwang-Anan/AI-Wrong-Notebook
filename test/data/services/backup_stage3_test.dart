@@ -226,7 +226,7 @@ void main() {
     final envelope = _decodeEnvelope(exported.bytes);
     final manifest = envelope['manifest'] as Map<String, dynamic>;
     expect(manifest['formatVersion'], BackupService.formatVersion);
-    expect(manifest['schemaVersion'], 18);
+    expect(manifest['schemaVersion'], 19);
     expect(
       manifest['tableCount'],
       BackupService.userTables.length +
@@ -402,7 +402,9 @@ void main() {
           ),
         ],
       },
-      images: [_imageItem('image_00001.jpg', '/src/new.jpg', [1, 2, 3])],
+      images: [
+        _imageItem('image_00001.jpg', '/src/new.jpg', [1, 2, 3])
+      ],
     );
 
     await expectLater(

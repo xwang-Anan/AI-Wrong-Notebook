@@ -50,6 +50,8 @@ class MasterySnapshot {
     this.lastAttemptAt,
     this.lastAttemptWrong = false,
     this.demotedFromMastered = false,
+    this.masteredAt,
+    this.reopenedAt,
   });
 
   final double score;
@@ -66,6 +68,14 @@ class MasterySnapshot {
 
   /// H3：原本已达“已掌握”，因最近一次自动作答答错而回落。
   final bool demotedFromMastered;
+
+  /// R4：掌握达成时间（仅已掌握时存在）。
+  final DateTime? masteredAt;
+
+  /// R1：已掌握点被同主题新错题重开、且尚未有更新作答证据。
+  final DateTime? reopenedAt;
+
+  bool get reopened => reopenedAt != null;
 
   bool get hasEvidence => evidenceCount > 0;
 }
@@ -140,8 +150,7 @@ class KnowledgeMasteryModel {
         break;
       }
     }
-    final lastAttemptWrong =
-        lastAutomated != null && !lastAutomated.isCorrect;
+    final lastAttemptWrong = lastAutomated != null && !lastAutomated.isCorrect;
     var wasMastered = false;
     if (lastAttemptWrong) {
       // H3：判定“原本已掌握”要排除最近这次自动答错本身，比较它之前的证据。
@@ -185,9 +194,8 @@ class KnowledgeMasteryModel {
       '近 ${recent.length} 次正确 $recentCorrect 次',
     ];
     if (errorCounts.isNotEmpty) {
-      final topError = errorCounts.entries
-          .reduce((a, b) => a.value >= b.value ? a : b)
-          .key;
+      final topError =
+          errorCounts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
       parts.add('主要错因：$topError');
     }
     if (list.any((e) => e.hintUsed)) {

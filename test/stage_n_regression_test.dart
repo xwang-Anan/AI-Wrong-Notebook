@@ -82,12 +82,17 @@ QuestionKnowledgePointsCompanion _link(
       updatedAt: _now,
     );
 
-KnowledgeMasteryCompanion _mastery(String pointId, double score) =>
+KnowledgeMasteryCompanion _mastery(
+  String pointId,
+  double score, {
+  DateTime? masteredAt,
+}) =>
     KnowledgeMasteryCompanion.insert(
       knowledgePointId: pointId,
       score: Value(score),
       evidenceCount: const Value(2),
       evaluatedAt: _now,
+      masteredAt: Value(masteredAt),
     );
 
 KnowledgePointSchedulesCompanion _schedule(String pointId, DateTime next) =>
@@ -165,6 +170,7 @@ void main() {
         b.insertAll(db.knowledgePoints, [
           _point('p-active', name: '薄弱当前点'),
           _point('p-archived', name: '旧学段薄弱点'),
+          _point('p-new-mastered', name: '本月新掌握点'),
         ]);
         b.insertAll(db.questionRecords, [
           _question('q-active'),
@@ -183,6 +189,11 @@ void main() {
         b.insertAll(db.knowledgeMastery, [
           _mastery('p-active', 0.2),
           _mastery('p-archived', 0.1),
+          _mastery(
+            'p-new-mastered',
+            1.0,
+            masteredAt: _now.subtract(const Duration(days: 1)),
+          ),
         ]);
         b.insertAll(db.knowledgePointSchedules, [
           _schedule('p-active', _now.subtract(const Duration(days: 1))),
@@ -263,6 +274,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester
           .ensureVisible(find.byKey(const Key('home-stat-month-mastered')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('home-stat-month-mastered')));
       await tester.pumpAndSettle();
       expect(find.text('错题本目标页'), findsOneWidget);

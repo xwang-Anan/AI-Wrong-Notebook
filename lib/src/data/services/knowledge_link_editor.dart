@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/services/mastery_service.dart';
 
 /// 5.4：手动编辑题目的知识点与错因类型。
 ///
@@ -30,6 +31,12 @@ class KnowledgeLinkEditor {
         if (id.isNotEmpty && id != primaryId) id,
     };
     await db.transaction(() async {
+      final previousIds = <String>{
+        for (final row in await (db.select(db.questionKnowledgePoints)
+              ..where((t) => t.questionId.equals(questionId)))
+            .get())
+          row.knowledgePointId,
+      };
       await (db.delete(db.questionKnowledgePoints)
             ..where((t) => t.questionId.equals(questionId)))
           .go();
@@ -56,6 +63,15 @@ class KnowledgeLinkEditor {
       for (final id in secondary) {
         await insertLink(id, 'secondary');
       }
+      final newIds = <String>{
+        if (primaryId.isNotEmpty) primaryId,
+        ...secondary,
+      }.difference(previousIds);
+      await MasteryService(db, clock: _clock).reopenForNewLinks(
+        questionId: questionId,
+        newlyLinkedPointIds: newIds,
+        now: now,
+      );
       if (errorType != null) {
         await (db.update(db.questionRecords)
               ..where((t) => t.id.equals(questionId)))

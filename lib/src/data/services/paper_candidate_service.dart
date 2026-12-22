@@ -7,6 +7,8 @@ import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_snapshot.dart';
+import 'package:smart_wrong_notebook/src/domain/services/school_archive_service.dart';
+import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 
 /// G4：未关联知识点 / 兜底点错题使用的显式占位范围。
 class PaperPendingScope {
@@ -24,11 +26,15 @@ class PaperPendingScope {
 /// 每道候选都携带一份可离线保存的题目快照，并附带最近作答 / 组卷使用 /
 /// 掌握度 / 复习计划等统计，供 [PaperItemSelector] 计算选题优先级。
 class PaperCandidateService {
-  PaperCandidateService(this.db);
+  PaperCandidateService(this.db, {this.currentTerm});
 
   final AppDatabase db;
 
+  /// 当前学生学段；与错题本/首页共用同一归档口径。
+  final SchoolTerm? Function()? currentTerm;
+
   Future<List<PaperCandidate>> loadCandidates(PaperBlueprint blueprint) async {
+    final term = currentTerm?.call();
     final scopePoints = await _loadScopePoints(blueprint);
     final pointIds = scopePoints.map((p) => p.id).toSet();
     final pointName = {for (final p in scopePoints) p.id: p.name};
@@ -97,7 +103,12 @@ class PaperCandidateService {
             .get();
     // N4：考前按本学期/近30天圈范围（时间边界统一在此计算）。
     final scopedDirectQuestions = directQuestions
-        .where((q) => _inPaperScope(q.createdAt, blueprint.scopeMode))
+        .where((q) => _inPaperScope(
+              q.createdAt,
+              blueprint.scopeMode,
+              question: q,
+              term: term,
+            ))
         .toList();
     // 7.15：材料题的多个小问共享 material_id，组卷时整组进入候选集；
     // 只要材料中至少一个小问关联到蓝图知识点，就把同材料的其它小问一并载入。
@@ -114,7 +125,10 @@ class PaperCandidateService {
                 t.materialId.isIn(initialMaterialIds) & t.deletedAt.isNull()))
           .get();
       for (final q in siblings) {
-        if (!_inPaperScope(q.createdAt, blueprint.scopeMode)) continue;
+        if (!_inPaperScope(q.createdAt, blueprint.scopeMode,
+            question: q, term: term)) {
+          continue;
+        }
         questionById.putIfAbsent(q.id, () => q);
       }
     }
@@ -252,7 +266,8 @@ class PaperCandidateService {
           : _guessQuestionType(prompt, exercise.answer);
       final origin = questionById[exercise.questionId];
       final originCreatedAt = origin?.createdAt ?? exercise.createdAt;
-      if (!_inPaperScope(originCreatedAt, blueprint.scopeMode)) {
+      if (!_inPaperScope(originCreatedAt, blueprint.scopeMode,
+          question: origin, term: term)) {
         continue;
       }
       final originMaterialId = (origin?.materialId ?? '').trim();
@@ -306,7 +321,17 @@ class PaperCandidateService {
     return out;
   }
 
-  bool _inPaperScope(DateTime createdAt, String scopeMode) {
+  bool _inPaperScope(
+    DateTime createdAt,
+    String scopeMode, {
+    QuestionRecord? question,
+    SchoolTerm? term,
+  }) {
+    if (question != null &&
+        const SchoolArchiveService()
+            .isStageArchived(question.stage, term ?? currentTerm?.call())) {
+      return false;
+    }
     if (scopeMode != 'thisSemester' && scopeMode != 'last30Days') {
       return true;
     }
@@ -364,6 +389,7 @@ class PaperCandidateService {
 
   Future<List<KnowledgePointRow>> _loadScopePoints(
       PaperBlueprint blueprint) async {
+    final term = currentTerm?.call();
     final scopeIds = blueprint.knowledgePointIds.toSet();
     final hiddenIds = await _hiddenPointIds();
     final query = db.select(db.knowledgePoints);
@@ -397,7 +423,12 @@ class PaperCandidateService {
               t.subjectId.equals(blueprint.subjectId) & t.deletedAt.isNull()))
         .get();
     final questions = allQuestions
-        .where((q) => _inPaperScope(q.createdAt, blueprint.scopeMode))
+        .where((q) => _inPaperScope(
+              q.createdAt,
+              blueprint.scopeMode,
+              question: q,
+              term: term,
+            ))
         .toList();
     if (questions.isEmpty && blueprint.scopeMode != 'thisSemester') {
       return const <KnowledgePointRow>[];
@@ -409,10 +440,16 @@ class PaperCandidateService {
               ..where((t) => t.questionId.isIn(qids)))
             .get();
     final linkedPointIds = links.map((l) => l.knowledgePointId).toSet();
+    final carriedWeakPointIds = <String>{};
     if (blueprint.scopeMode == 'thisSemester') {
       // N4：旧学段未掌握薄弱知识点随“本学期”范围携带。
       final archivedQids = allQuestions
-          .where((q) => !_inPaperScope(q.createdAt, blueprint.scopeMode))
+          .where((q) => !_inPaperScope(
+                q.createdAt,
+                blueprint.scopeMode,
+                question: q,
+                term: term,
+              ))
           .map((q) => q.id)
           .toList();
       if (archivedQids.isNotEmpty) {
@@ -422,11 +459,18 @@ class PaperCandidateService {
         final candidates = archivedLinks.map((l) => l.knowledgePointId).toSet();
         if (candidates.isNotEmpty) {
           final archivedMastery = await (db.select(db.knowledgeMastery)
-                ..where((t) =>
-                    t.knowledgePointId.isIn(candidates) &
-                    t.score.isSmallerThanValue(0.6)))
+                ..where((t) => t.knowledgePointId.isIn(candidates)))
               .get();
-          linkedPointIds.addAll(archivedMastery.map((m) => m.knowledgePointId));
+          final scoreByPoint = {
+            for (final row in archivedMastery) row.knowledgePointId: row.score,
+          };
+          // 无 mastery 行的旧薄弱点也要携带，不能因为未作答/未计算就丢弃。
+          linkedPointIds.addAll(candidates.where((id) {
+            final score = scoreByPoint[id];
+            final carried = score == null || score < 0.6;
+            if (carried) carriedWeakPointIds.add(id);
+            return carried;
+          }));
         }
       }
     }
@@ -454,18 +498,25 @@ class PaperCandidateService {
     // G6：未掌握只由真实掌握度判定；无作答记录不参与判断，更不能按 0 默认。
     return normalPoints.where((p) {
       final score = scores[p.id];
-      return score != null && score < 0.6;
+      return (score != null && score < 0.6) ||
+          carriedWeakPointIds.contains(p.id);
     }).toList();
   }
 
   Future<Set<String>> _loadPendingQuestionIds(PaperBlueprint blueprint) async {
+    final term = currentTerm?.call();
     final hiddenIds = await _hiddenPointIds();
     final allQuestions = await (db.select(db.questionRecords)
           ..where((t) =>
               t.subjectId.equals(blueprint.subjectId) & t.deletedAt.isNull()))
         .get();
     final questions = allQuestions
-        .where((q) => _inPaperScope(q.createdAt, blueprint.scopeMode))
+        .where((q) => _inPaperScope(
+              q.createdAt,
+              blueprint.scopeMode,
+              question: q,
+              term: term,
+            ))
         .toList();
     if (questions.isEmpty) return const <String>{};
     final qids = questions.map((q) => q.id).toList();

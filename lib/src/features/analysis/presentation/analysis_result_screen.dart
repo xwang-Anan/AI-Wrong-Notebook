@@ -173,7 +173,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                 // AI 短标签（橙色）
                 if (displayAiTags.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 10),
-                  Text('AI标签',
+                  Text('题型/方法',
                       style: TextStyle(
                           fontSize: AppFontSizes.caption,
                           color:
@@ -504,7 +504,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
             // Knowledge points
             if (displayKnowledgePoints.isNotEmpty) ...<Widget>[
               const SizedBox(height: 16),
-              Text('知识点',
+              Text('所属知识点',
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall

@@ -86,6 +86,7 @@ void main() {
     await returnHome();
     await tester
         .ensureVisible(find.byKey(const Key('home-stat-month-mastered')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-stat-month-mastered')));
     await tester.pumpAndSettle();
     expect(find.text('错题本目标页'), findsOneWidget);
