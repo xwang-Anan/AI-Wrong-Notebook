@@ -8,12 +8,13 @@ import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 
-/// T16：试卷/练习中的变式题答错自动进入错题本，答对/改判对同步撤回。
+/// 变式题答错自动进入错题本，并保存可重复作答的选项。
 ///
 /// - 同一变式（按 exerciseId，缺省时按题干指纹）只建一条记录，再错累加错次；
 /// - 错因无手写过程证据，固定 inferred/low，不伪造 student_work；
 /// - 原题答错不复制题目，只在原题记录上累加错次并刷新下次复习时间；
-/// - 家长改判为对时撤销（多次错则递减），再改判为错时恢复/新建。
+/// - 普通答对不改写已有错题（U10）；只有明确改判才按单次错次递增/递减；
+/// - 错次归零只软删除记录并保留题干、选项与重做练习，不整删历史。
 class VariantWrongQuestionService {
   VariantWrongQuestionService(this._db, {DateTime Function()? clock})
       : _clock = clock ?? DateTime.now;
@@ -49,6 +50,7 @@ class VariantWrongQuestionService {
     required String difficulty,
     required bool? isCorrect,
     String userAnswer = '',
+    bool regrade = false,
   }) async {
     if (isCorrect == null) return;
     final now = _clock();
@@ -56,7 +58,7 @@ class VariantWrongQuestionService {
     if (exerciseId.trim().isEmpty && normalized.isEmpty) return;
     final id = _idFor(exerciseId, prompt);
     if (isCorrect) {
-      await withdrawVariant(id);
+      if (regrade) await _revokeOne(id);
       return;
     }
     await (_db.transaction(() async {
@@ -156,21 +158,120 @@ class VariantWrongQuestionService {
               );
         }
       }
+      await _upsertRedoExercise(
+        id: id,
+        exerciseId: exerciseId.trim(),
+        prompt: prompt,
+        options: options,
+        answer: answer,
+        explanation: explanation,
+        knowledgePointId: primaryKp,
+        originalQuestionId: originalQuestionId,
+        questionType: questionType,
+        difficulty: difficulty,
+        now: now,
+      );
     }));
   }
 
-  /// 答对/改判对：撤销自动建题（T16：家长改判后同步撤销该错题记录）。
-  Future<void> withdrawVariant(String id) async {
+  Future<void> _upsertRedoExercise({
+    required String id,
+    required String exerciseId,
+    required String prompt,
+    required List<Object?> options,
+    required String answer,
+    required String explanation,
+    required String? knowledgePointId,
+    required String? originalQuestionId,
+    required String questionType,
+    required String difficulty,
+    required DateTime now,
+  }) async {
+    final exerciseKey = '${id}_redo';
+    final optionsJson = options.isEmpty ? null : jsonEncode(options);
+    final existing = await (_db.select(_db.generatedExercises)
+          ..where((t) => t.id.equals(exerciseKey)))
+        .getSingleOrNull();
+    final sourceExerciseId = exerciseId.isEmpty ? null : exerciseId;
+    final seedQuestionId = (originalQuestionId ?? '').trim().isEmpty
+        ? null
+        : originalQuestionId!.trim();
+    if (existing == null) {
+      await _db.into(_db.generatedExercises).insert(
+            GeneratedExercisesCompanion.insert(
+              id: exerciseKey,
+              questionId: id,
+              generationMode: const Value('practice'),
+              orderIndex: const Value(0),
+              difficulty: difficulty.trim().isEmpty ? 'standard' : difficulty,
+              question: prompt,
+              answer: answer,
+              explanation:
+                  Value(explanation.trim().isEmpty ? null : explanation.trim()),
+              optionsJson: Value(optionsJson),
+              roundIndex: const Value(1),
+              roundTotal: const Value(1),
+              roundGroupId: Value('$id-redo'),
+              sourceExerciseId: Value(sourceExerciseId),
+              knowledgePointId: Value(knowledgePointId),
+              source: const Value(sourcePaperVariant),
+              seedQuestionId: Value(seedQuestionId),
+              questionType: Value(questionType),
+              createdAt: now,
+            ),
+          );
+      return;
+    }
+    await (_db.update(_db.generatedExercises)
+          ..where((t) => t.id.equals(exerciseKey)))
+        .write(
+      GeneratedExercisesCompanion(
+        difficulty: Value(difficulty.trim().isEmpty ? 'standard' : difficulty),
+        question: Value(prompt),
+        answer: Value(answer),
+        explanation:
+            Value(explanation.trim().isEmpty ? null : explanation.trim()),
+        optionsJson: Value(optionsJson),
+        userAnswer: const Value(null),
+        isCorrect: const Value(null),
+        sourceExerciseId: Value(sourceExerciseId),
+        knowledgePointId: Value(knowledgePointId),
+        source: const Value(sourcePaperVariant),
+        seedQuestionId: Value(seedQuestionId),
+        questionType: Value(questionType),
+      ),
+    );
+  }
+
+  /// 改判为对：只撤销这一次错次；归零时软删除保留历史，不整删错题与错次。
+  Future<void> _revokeOne(String id) async {
     await _db.transaction(() async {
       final existing = await (_db.select(_db.questionRecords)
             ..where((t) => t.id.equals(id)))
           .getSingleOrNull();
       if (existing == null || existing.source != sourcePaperVariant) return;
+      final remaining = existing.reviewCount - 1;
+      if (remaining > 0) {
+        await (_db.update(_db.questionRecords)..where((t) => t.id.equals(id)))
+            .write(
+          QuestionRecordsCompanion(
+            reviewCount: Value(remaining),
+            updatedAt: Value(_clock()),
+          ),
+        );
+        return;
+      }
       await (_db.delete(_db.questionKnowledgePoints)
             ..where((t) => t.questionId.equals(id)))
           .go();
-      await (_db.delete(_db.questionRecords)..where((t) => t.id.equals(id)))
-          .go();
+      await (_db.update(_db.questionRecords)..where((t) => t.id.equals(id)))
+          .write(
+        QuestionRecordsCompanion(
+          reviewCount: const Value(0),
+          deletedAt: Value(_clock()),
+          updatedAt: Value(_clock()),
+        ),
+      );
     });
   }
 
@@ -185,10 +286,11 @@ class VariantWrongQuestionService {
     String? knowledgePointId,
     String questionType = 'choice',
     String difficulty = 'standard',
+    bool regrade = false,
   }) async {
     if (exerciseId.trim().isEmpty) return;
     if (isCorrect) {
-      await withdrawVariant(_idFor(exerciseId, prompt));
+      if (regrade) await _revokeOne(_idFor(exerciseId, prompt));
       return;
     }
     final source = await (_db.select(_db.questionRecords)
@@ -206,6 +308,7 @@ class VariantWrongQuestionService {
       questionType: questionType,
       difficulty: difficulty,
       isCorrect: false,
+      regrade: regrade,
     );
   }
 

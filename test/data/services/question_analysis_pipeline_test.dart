@@ -175,7 +175,7 @@ void main() {
       recognizedText: '1. 第一题\n2. 第二题',
     ).copyWith(
       printedQuestionText: '1. 第一题\n2. 第二题',
-      studentHandwriting: '第二题 5+3=8',
+      studentHandwriting: '2. 5+3=8',
       teacherMarks: '红笔批改',
       splitResult: const QuestionSplitResult(
         sourceText: '1. 第一题\n2. 第二题',
@@ -202,14 +202,17 @@ void main() {
     expect(result.candidateAnalyses, hasLength(2));
     for (final candidate in result.candidateAnalyses) {
       expect(candidate.printedQuestionText, '1. 第一题\n2. 第二题');
-      expect(candidate.studentHandwriting, '第二题 5+3=8');
+      // U5：整页手写按子题编号切片，只有明确标记为第 2 题的手写归第二题。
+      expect(
+        candidate.studentHandwriting,
+        candidate.order == 2 ? '5+3=8' : '',
+      );
       expect(candidate.teacherMarks, '红笔批改');
     }
     final first = result.candidateAnalyses.first.analysisResult!;
-    expect(
-        first.mistakeReasonDetail!.evidence, MistakeReasonEvidence.answerOnly);
-    expect(
-        first.mistakeReasonDetail!.confidence, MistakeReasonConfidence.medium);
+    // U5：第一题没有对应编号的手写切片，无法确认手写证据，按 inferred 记录。
+    expect(first.mistakeReasonDetail!.evidence, MistakeReasonEvidence.inferred);
+    expect(first.mistakeReasonDetail!.confidence, MistakeReasonConfidence.low);
     expect(first.localCheckWarnings.join('；'), contains('手写'));
   });
 }

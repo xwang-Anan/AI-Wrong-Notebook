@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
 import '../../../app/theme/design_tokens.dart';
 
@@ -25,6 +26,9 @@ class _QuestionSaveConfirmationScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CaptureOrientationSession.reapply();
+    });
     _textController = TextEditingController();
   }
 
@@ -208,8 +212,8 @@ class _QuestionSaveConfirmationScreenState
                 const SizedBox(height: 10),
                 Text(
                   _errorMessage!,
-                  style:
-                      const TextStyle(fontSize: AppFontSizes.caption, color: Color(0xFFB91C1C)),
+                  style: const TextStyle(
+                      fontSize: AppFontSizes.caption, color: Color(0xFFB91C1C)),
                 ),
               ],
               const SizedBox(height: 24),
@@ -315,7 +319,8 @@ class _QuestionSaveConfirmationScreenState
         builder: (_) => Scaffold(
           backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
           appBar: AppBar(
-            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+            backgroundColor:
+                eink ? const Color(0xFFF7F7F7) : Colors.transparent,
             foregroundColor: eink ? const Color(0xFF111111) : Colors.white,
             title: const Text('原图'),
           ),
@@ -367,7 +372,8 @@ class _FormulaPreviewCard extends StatelessWidget {
                   style: TextStyle(
                       fontSize: AppFontSizes.caption,
                       color: Theme.of(context).colorScheme.onSurfaceVariant))
-              : MathContentView(trimmed, style: const TextStyle(fontSize: AppFontSizes.caption)),
+              : MathContentView(trimmed,
+                  style: const TextStyle(fontSize: AppFontSizes.caption)),
         ],
       ),
     );

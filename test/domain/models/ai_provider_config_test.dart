@@ -26,4 +26,19 @@ void main() {
 
     expect(config.effectiveBaseUrl, 'https://example.com/v1');
   });
+
+  test('migrates legacy Kimi coding endpoint while keeping key and model', () {
+    const legacy = AiProviderConfig(
+      id: 'kimi-coding',
+      displayName: 'Kimi 订阅会员',
+      baseUrl: 'https://api.moonshot.com/coding/v1',
+      model: 'kimi-k2',
+      apiKey: 'sk-kimi',
+    );
+
+    expect(legacy.effectiveBaseUrl, 'https://api.kimi.com/coding/v1');
+    expect(legacy.isKimiCoding, isTrue);
+    expect(legacy.apiKey, 'sk-kimi');
+    expect(legacy.model, 'kimi-k2');
+  });
 }

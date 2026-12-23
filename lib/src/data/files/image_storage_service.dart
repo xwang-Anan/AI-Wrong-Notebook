@@ -37,8 +37,45 @@ Future<bool> bakeExifOrientationIfNeeded(File file) async {
   final oriented = isJpg ? decoded : img.bakeOrientation(decoded);
   final encoded =
       isPng ? img.encodePng(oriented) : img.encodeJpg(oriented, quality: 92);
-  await file.writeAsBytes(encoded, flush: true);
+  await _replaceFileAtomically(file, encoded);
   return true;
+}
+
+/// U6：先写同目录临时文件，再 rename 覆盖原图；任何一步失败都保留原图。
+Future<void> _replaceFileAtomically(File target, Uint8List bytes) async {
+  final stamp = DateTime.now().microsecondsSinceEpoch;
+  final temp = File('${target.path}.orientation-$stamp.tmp');
+  final backup = File('${target.path}.orientation-$stamp.bak');
+  await temp.writeAsBytes(bytes, flush: true);
+  await target.copy(backup.path);
+  try {
+    try {
+      await temp.rename(target.path);
+    } on FileSystemException {
+      // Windows 等不允许 rename 直接覆盖已有文件；此时已有备份，先移除再 rename。
+      await target.delete();
+      await temp.rename(target.path);
+    }
+    if (await backup.exists()) {
+      await backup.delete();
+    }
+  } catch (_) {
+    if (!await target.exists() && await backup.exists()) {
+      await backup.rename(target.path);
+    }
+    rethrow;
+  } finally {
+    if (await temp.exists()) {
+      try {
+        await temp.delete();
+      } catch (_) {}
+    }
+    if (await target.exists() && await backup.exists()) {
+      try {
+        await backup.delete();
+      } catch (_) {}
+    }
+  }
 }
 
 String _displayExtension(String path) {

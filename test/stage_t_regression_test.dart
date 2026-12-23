@@ -22,6 +22,14 @@ void main() {
       ),
       contains('运算形态漂移'),
     );
+    expect(
+      ExerciseHardValidator.calculationFormViolation(
+        sourceQuestion: '计算 12÷3×2',
+        generatedQuestion: '小明分苹果，每人分几个？',
+        type: ExerciseQuestionType.unknown,
+      ),
+      allOf(contains('运算形态漂移'), contains('计算形态')),
+    );
   });
 
   test('T4 分数÷分数不误锚整数÷分数', () {
@@ -58,6 +66,18 @@ void main() {
         '请画出三角形ABC的高。',
       ),
       isTrue,
+    );
+    final proof = ExerciseQuestionTypeClassifier.classify(
+      questionText: '求证：三角形ABC与三角形DEF全等。',
+      subject: Subject.math,
+    );
+    expect(proof.type, ExerciseQuestionType.geometryProof);
+    expect(
+      ExerciseHardValidator.isChoiceExempt(
+        proof.type,
+        '求证：三角形ABC与三角形DEF全等。',
+      ),
+      isFalse,
     );
   });
 

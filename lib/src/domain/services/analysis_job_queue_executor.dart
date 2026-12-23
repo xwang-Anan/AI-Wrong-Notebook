@@ -169,8 +169,11 @@ class AnalysisJobQueueExecutor {
       final dependency = await _repository.getById(dependencyId);
       final result = dependency?.resultJson;
       if (dependency?.status != AnalysisJobStatus.completed || result == null) {
+        final reason = dependency?.errorMessage?.trim();
         throw AnalysisJobExecutionException(
-          '前置 AI 任务 $dependencyId 没有可用结果。',
+          reason != null && reason.isNotEmpty
+              ? '前置 AI 任务失败：$reason'
+              : '前置 AI 任务没有可用结果（状态：${dependency?.status.name ?? '不存在'}）。',
           retryable: false,
         );
       }

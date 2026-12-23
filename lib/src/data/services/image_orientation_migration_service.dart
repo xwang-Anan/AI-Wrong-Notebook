@@ -82,6 +82,23 @@ class ImageOrientationMigrationService {
   static const String settingsKey = 'image_orientation_migration_v1';
 
   final AppDatabase _db;
+  static bool _startupMigrationScheduled = false;
+
+  /// U6：后台执行存量迁移，不阻塞首启。返回的 Future 供测试/调用方观察结果。
+  Future<ImageOrientationMigrationReport> startBackgroundMigration({
+    int batchSize = 20,
+  }) {
+    return migrateAll(batchSize: batchSize);
+  }
+
+  /// U6：首启只调度一次后台迁移，失败写入持久化状态并在启动流程提示。
+  Future<ImageOrientationMigrationReport>? scheduleStartupMigration({
+    int batchSize = 20,
+  }) {
+    if (_startupMigrationScheduled) return null;
+    _startupMigrationScheduled = true;
+    return migrateAll(batchSize: batchSize);
+  }
 
   Future<ImageOrientationMigrationReport> migratePending({
     int batchSize = 20,

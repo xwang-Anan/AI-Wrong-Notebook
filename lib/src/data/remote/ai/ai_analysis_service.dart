@@ -22,6 +22,7 @@ import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
+import 'package:smart_wrong_notebook/src/domain/services/split_handwriting_slicer.dart';
 import 'package:smart_wrong_notebook/src/domain/models/student_profile.dart';
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'package:smart_wrong_notebook/src/domain/services/analysis_prompt_guard.dart';
@@ -664,7 +665,7 @@ class AiAnalysisService {
       );
     } on DioException catch (e) {
       debugPrint(
-          '[AiAnalysisService] extract DioException: type=${e.type}, message=${e.message}, status=${e.response?.statusCode}, body=${e.response?.data}');
+          '[AiAnalysisService] extract DioException: type=${e.type}, message=${e.message}, status=${e.response?.statusCode}, body=${_safeBodyMeta(e.response?.data)}');
       throw AiAnalysisException(_dioErrorMessage(e));
     } catch (e) {
       debugPrint('[AiAnalysisService] extract Exception: $e');
@@ -685,6 +686,10 @@ class AiAnalysisService {
   }) async {
     final candidates = splitResult.candidates;
     final total = candidates.length;
+    final handwritingSlices = SplitHandwritingSlicer.slice(
+      handwriting: studentHandwriting,
+      candidates: candidates,
+    );
     var failed = 0;
     final payloads = <CandidateAnalysisPayload>[];
 
@@ -692,30 +697,33 @@ class AiAnalysisService {
         '[AiAnalysisService] analyzeSplitCandidates: $total candidates, concurrency 3');
 
     // 6.7：多题拆分解析有限并发（最多 3 个），单题失败隔离，结果按原始顺序返回。
-    final tasks = candidates
-        .map((candidate) => () async {
-              try {
-                return await _analyzeSplitCandidateWithRetry(
-                  questionId: questionId,
-                  subjectName: subjectName,
-                  candidate: candidate,
-                  imagePath: imagePath,
-                  printedQuestionText: printedQuestionText,
-                  studentHandwriting: studentHandwriting,
-                  teacherMarks: teacherMarks,
-                );
-              } catch (e) {
-                debugPrint(
-                    '[AiAnalysisService] candidate ${candidate.order} failed after retry: $e');
-                return CandidateAnalysisPayload.failed(
-                  candidateId: candidate.id,
-                  order: candidate.order,
-                  questionText: candidate.text,
-                  errorMessage: e.toString(),
-                );
-              }
-            })
-        .toList(growable: false);
+    final tasks = <Future<CandidateAnalysisPayload> Function()>[];
+    for (var index = 0; index < candidates.length; index++) {
+      final candidate = candidates[index];
+      final candidateHandwriting = handwritingSlices[index];
+      tasks.add(() async {
+        try {
+          return await _analyzeSplitCandidateWithRetry(
+            questionId: questionId,
+            subjectName: subjectName,
+            candidate: candidate,
+            imagePath: imagePath,
+            printedQuestionText: printedQuestionText,
+            studentHandwriting: candidateHandwriting,
+            teacherMarks: teacherMarks,
+          );
+        } catch (e) {
+          debugPrint(
+              '[AiAnalysisService] candidate ${candidate.order} failed after retry: $e');
+          return CandidateAnalysisPayload.failed(
+            candidateId: candidate.id,
+            order: candidate.order,
+            questionText: candidate.text,
+            errorMessage: e.toString(),
+          );
+        }
+      });
+    }
     final rawPayloads = await runLimitedConcurrency<CandidateAnalysisPayload>(
       tasks,
       maxConcurrency: 3,
@@ -896,7 +904,7 @@ class AiAnalysisService {
         );
       } on DioException catch (e) {
         debugPrint(
-            '[AiAnalysisService] DioException: type=${e.type}, message=${e.message}, status=${e.response?.statusCode}, body=${e.response?.data}');
+            '[AiAnalysisService] DioException: type=${e.type}, message=${e.message}, status=${e.response?.statusCode}, body=${_safeBodyMeta(e.response?.data)}');
         throw AiAnalysisException(_dioErrorMessage(e));
       } catch (e) {
         debugPrint('[AiAnalysisService] Exception: $e');
@@ -954,7 +962,7 @@ class AiAnalysisService {
       throw AiAnalysisException('AI 生成举一反三失败：${e.message}');
     } on DioException catch (e) {
       debugPrint(
-          '[AiAnalysisService] exercise generation DioException: type=${e.type}, status=${e.response?.statusCode}, body=${e.response?.data}');
+          '[AiAnalysisService] exercise generation DioException: type=${e.type}, status=${e.response?.statusCode}, body=${_safeBodyMeta(e.response?.data)}');
       throw AiAnalysisException(_dioErrorMessage(e));
     } catch (e) {
       debugPrint('[AiAnalysisService] exercise generation Exception: $e');
@@ -1041,7 +1049,7 @@ class AiAnalysisService {
       throw AiAnalysisException('AI 生成材料题举一反三失败：${e.message}');
     } on DioException catch (e) {
       debugPrint(
-          '[AiAnalysisService] material exercise generation DioException: type=${e.type}, status=${e.response?.statusCode}, body=${e.response?.data}');
+          '[AiAnalysisService] material exercise generation DioException: type=${e.type}, status=${e.response?.statusCode}, body=${_safeBodyMeta(e.response?.data)}');
       throw AiAnalysisException(_dioErrorMessage(e));
     } catch (e) {
       debugPrint(
@@ -1775,6 +1783,19 @@ class AiAnalysisService {
           } else {
             final repairedByIdx = <int, GeneratedExercise>{};
             for (final idx in failedIndices) {
+              // U7：代码门修复已消耗每题唯一的一次修复机会，语义未过不得二次修复。
+              final alreadyRepaired = exercises[idx].verification?['status'] ==
+                  'repaired_code_gate';
+              if (alreadyRepaired) {
+                repairFailures.add(<String, dynamic>{
+                  'question': exercises[idx].question,
+                  'origin': 'semantic_gate',
+                  'reason': '代码门修复后语义验证仍未通过（每题最多修复一次）',
+                  'failedCriteria':
+                      failedResults[idx]?['failedCriteria'] ?? const <Object>[],
+                });
+                continue;
+              }
               final repaired = await _repairFailedExercise(
                 config: config,
                 question: question,
@@ -2020,7 +2041,7 @@ class AiAnalysisService {
       return _normalizeExtractedQuestionText(answer);
     } on DioException catch (e) {
       debugPrint(
-          '[AiAnalysisService] follow-up DioException: type=${e.type}, status=${e.response?.statusCode}, body=${e.response?.data}');
+          '[AiAnalysisService] follow-up DioException: type=${e.type}, status=${e.response?.statusCode}, body=${_safeBodyMeta(e.response?.data)}');
       throw AiAnalysisException(_dioErrorMessage(e));
     } catch (e) {
       debugPrint('[AiAnalysisService] follow-up Exception: $e');
@@ -2065,7 +2086,7 @@ class AiAnalysisService {
       return _parseResponseJson(content);
     } on DioException catch (e) {
       debugPrint(
-          '[AiAnalysisService] follow-up revision DioException: type=${e.type}, status=${e.response?.statusCode}, body=${e.response?.data}');
+          '[AiAnalysisService] follow-up revision DioException: type=${e.type}, status=${e.response?.statusCode}, body=${_safeBodyMeta(e.response?.data)}');
       throw AiAnalysisException(_dioErrorMessage(e));
     } catch (e) {
       debugPrint('[AiAnalysisService] follow-up revision Exception: $e');
@@ -3240,6 +3261,15 @@ class AiAnalysisService {
     return buffer.toString();
   }
 
+  /// 日志只记录响应体类型/长度，不记录可能含学生作答的原始 body。
+  String _safeBodyMeta(dynamic body) {
+    if (body == null) return 'none';
+    if (body is String) return 'String(${body.length})';
+    if (body is Map) return 'Map(${body.length})';
+    if (body is List) return 'List(${body.length})';
+    return body.runtimeType.toString();
+  }
+
   QuestionSplitResult _defaultSplitQuestionCandidates(String text,
       {Subject? subject}) {
     final normalized = _normalizeExtractedQuestionText(
@@ -3631,9 +3661,14 @@ class AiAnalysisService {
 
   /// 当前服务商是否为 DeepSeek 官方 API。
   bool isDeepSeekProvider(AiProviderConfig config) {
-    final baseUrl = config.baseUrl.toLowerCase();
-    return config.id.toLowerCase() == 'deepseek' ||
-        baseUrl.contains('deepseek');
+    final baseUrl = config.baseUrl.trim().toLowerCase();
+    // Kimi 地址优先判为非 DeepSeek，避免误发 DeepSeek 专属参数；
+    // 其余兼容地址/本地测试地址保留 id 判定。
+    if (baseUrl.contains('kimi') || baseUrl.contains('moonshot')) {
+      return false;
+    }
+    if (baseUrl.contains('deepseek')) return true;
+    return config.id.toLowerCase() == 'deepseek';
   }
 
   /// 当前服务商是否为 Kimi 订阅会员（Kimi Code）端点。

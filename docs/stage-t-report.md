@@ -24,8 +24,8 @@
 | T8 判题互认 | `seed_answer_judge.dart`、`paper_attempt_service.dart`、`exercise_practice_screen.dart` | 字母/内容互认、填空判题 uncertain 进待确认不塌缩判错；`paper_attempt_service_test.dart` T8 三项 | 真实语义判题样本 |
 | T9 拆分证据/Q4 残留 | `question_analysis_pipeline.dart`、`mistake_reason_validator.dart`、`ai_analysis_service.dart` | 子题手写不再继承整页；阅读圈选上限进代码门；弱引用降级；概念类复发提示与五词落库沿用 Q4/R；各科判定例进入提示词；`stage_t_regression_test.dart` T9 | 真实拆分/阅读样本 |
 | T10 日志与错误区分 | `lib/src/data/remote/ai/ai_json_client.dart` | 删除原始响应全文日志，只记字段名/长度/错误类；字段缺失与非数组错误区分并有测试 | - |
-| T11 R 残留补验 | `home_screen.dart`、`review_screen.dart` 等 | 组序浮回、解析页改名同源、pending 口径、收件箱首页入口由 stage_r 回归测试覆盖（`test/stage_r_regression_test.dart`） | 真机界面观感 |
-| T12 S 收尾 | `docs/stage-s-acceptance.md` | S1 已知失败矩阵、S2 BOOX 补充清单、O2 挂起声明已建立 | S2 全部结果待 saito |
+| T11 R 残留补验 | `home_screen.dart`、`notebook_knowledge_service.dart` 等 | 待整理持久化原因、跨科归属、左栏筛选同步、待整理分组垫底、首页收件箱入口由 `stage_r_regression_test.dart` 覆盖；解析页/详情页标题同源为代码核查项，未单独自动化断言 | 真机界面观感 |
+| T12 S 收尾 | `docs/stage-s-acceptance.md` | S1 已知失败矩阵、样本级汇总（9 类、真实样本 0）、S2 BOOX 补充清单、O2 挂起声明已建立 | S2 全部结果待 saito |
 | T13 Kimi 订阅预设 | `ai_provider_preset.dart`、`ai_provider_config.dart` | id `kimi-coding`、显示名「Kimi 订阅会员」、baseUrl `https://api.moonshot.com/coding/v1`、不预置模型、fromConfig 识别；`deepseek_provider_test.dart` T13 | 会员 Key 实拉模型待 saito |
 | T14 Kimi 参数适配 | `ai_json_client.dart`、`ai_provider_config.dart` | Kimi 不传固定采样/思考参数、保留 max_tokens；400 点名参数去参重试一次并按 provider+model 记忆；`ai_client_reliability_test.dart`、`deepseek_provider_test.dart` | Kimi 真实端点 |
 | T15 试卷有效管理 | `paper_repository.dart`、`paper_list_screen.dart`、`paper_preview_screen.dart`、`paper_blueprint_screen.dart` | 删卷二次确认与掌握度不回滚提示、列表状态分段/搜索/科目筛选/卡片科目名、预览换题删题排序改分、同蓝图重复提示、归档区与按同蓝图再组；`paper_attempt_service_test.dart` 等 | BOOX 界面与真实数据 |

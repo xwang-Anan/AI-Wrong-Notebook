@@ -8,6 +8,7 @@ import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
+import 'package:smart_wrong_notebook/src/domain/services/split_handwriting_slicer.dart';
 import 'package:smart_wrong_notebook/src/domain/repositories/analysis_job_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/services/analysis_job_queue_executor.dart';
 import 'package:smart_wrong_notebook/src/domain/services/exercise_round_service.dart';
@@ -175,6 +176,17 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
         retryable: false,
       );
     }
+    final allCandidates =
+        source.splitResult?.candidates ?? const <QuestionSplitCandidate>[];
+    final handwritingSlices = SplitHandwritingSlicer.slice(
+      handwriting: source.studentHandwriting,
+      candidates: allCandidates,
+    );
+    final candidateIndex = allCandidates.indexWhere(
+      (item) => item.id == candidate.id,
+    );
+    final candidateHandwriting =
+        candidateIndex >= 0 ? handwritingSlices[candidateIndex] : '';
 
     try {
       final result = await _service.retrySplitCandidate(
@@ -183,7 +195,7 @@ class AppAnalysisJobRunner implements AnalysisJobRunner {
         candidate: candidate,
         imagePath: source.imagePath,
         printedQuestionText: source.printedQuestionText,
-        studentHandwriting: source.studentHandwriting,
+        studentHandwriting: candidateHandwriting,
         teacherMarks: source.teacherMarks,
       );
       final updated = _mergeCandidateResult(source, result);

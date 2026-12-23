@@ -438,6 +438,76 @@ class PaperAttemptService {
     return (await byId(attemptId))!;
   }
 
+  /// U10：对已判定的试卷题目改判。
+  ///
+  /// 与自评不同，这里会覆盖已有判定并同步：
+  /// - 卷面作答明细、总分、关联 attempts 与掌握度；
+  /// - 错题本次错次：改错递增；改对只撤销本次错次，普通已有错题不删除，
+  ///   变式错题归零时软删除保留历史。
+  Future<PaperAttemptRow> regradeItem({
+    required String attemptId,
+    required String paperItemId,
+    required bool correct,
+  }) async {
+    final now = _clock();
+    await db.transaction(() async {
+      final attempt = await byId(attemptId);
+      if (attempt == null) throw StateError('试卷作答不存在');
+      final row = await (db.select(db.paperAttemptItems)
+            ..where((t) =>
+                t.paperAttemptId.equals(attemptId) &
+                t.paperItemId.equals(paperItemId)))
+          .getSingleOrNull();
+      if (row == null) throw StateError('该题尚未作答，无法改判');
+      if (row.isCorrect == null) throw StateError('题目尚未判定，请先自评');
+      if (row.isCorrect == correct) return;
+      final item = await _papers.itemById(paperItemId);
+      final points = item?.points ?? 5.0;
+      final score = correct ? points : 0.0;
+      final rate = correct ? 1.0 : 0.0;
+      final kpId = item?.knowledgePointId;
+      final paper = await _papers.byId(attempt.paperId);
+      await (db.update(db.paperAttemptItems)..where((t) => t.id.equals(row.id)))
+          .write(PaperAttemptItemsCompanion(
+        isCorrect: Value(correct),
+        score: Value(score),
+      ));
+      final attemptRef = row.attemptId;
+      if (attemptRef != null) {
+        await (db.update(db.attempts)..where((t) => t.id.equals(attemptRef)))
+            .write(AttemptsCompanion(
+          // 人工改判属于 self_assess，不推进复习计划。
+          context: const Value('self_assess'),
+          result: const Value('graded'),
+          isCorrect: Value(correct),
+          score: Value(score),
+          points: Value(points),
+          scoreRate: Value(rate),
+        ));
+        if (kpId != null && kpId.isNotEmpty) {
+          await _mastery.recomputePoint(kpId, now: now);
+        }
+      }
+      if (item != null) {
+        await _syncWrongEntry(
+          item: item,
+          snapshot: PaperSnapshot.decode(item.questionSnapshotJson),
+          isCorrect: correct,
+          subjectId: paper?.subjectId ?? '',
+          regrade: true,
+          previousIsCorrect: row.isCorrect,
+          userAnswer: row.userAnswer ?? '',
+        );
+      }
+      await _refreshAttemptTotals(
+        attemptId,
+        submittedAt: attempt.submittedAt,
+        durationSeconds: attempt.durationSeconds,
+      );
+    });
+    return (await byId(attemptId))!;
+  }
+
   Future<void> _refreshAttemptTotals(
     String attemptId, {
     DateTime? submittedAt,
@@ -468,11 +538,32 @@ class PaperAttemptService {
     required Map<String, dynamic> snapshot,
     required bool? isCorrect,
     required String subjectId,
+    bool regrade = false,
+    bool? previousIsCorrect,
+    String userAnswer = '',
   }) async {
     if (isCorrect == null) return;
     if (item.source != 'variant') {
       // 原题答错不重复建题，只更新原题错次、下次复习时间与掌握度（掌握度已由 recordAttempt 回写）。
-      if (isCorrect) return;
+      if (isCorrect) {
+        if (!regrade || previousIsCorrect != false) return;
+        // 从错改对：只撤销本次错次，不删除已有错题记录。
+        final questionId = (item.questionId ?? '').trim();
+        if (questionId.isEmpty) return;
+        final existing = await (db.select(db.questionRecords)
+              ..where((t) => t.id.equals(questionId)))
+            .getSingleOrNull();
+        if (existing == null) return;
+        final remaining =
+            existing.reviewCount > 0 ? existing.reviewCount - 1 : 0;
+        await (db.update(db.questionRecords)
+              ..where((t) => t.id.equals(questionId)))
+            .write(QuestionRecordsCompanion(
+          reviewCount: Value(remaining),
+          updatedAt: Value(_clock()),
+        ));
+        return;
+      }
       final questionId = (item.questionId ?? '').trim();
       if (questionId.isEmpty) return;
       final existing = await (db.select(db.questionRecords)
@@ -506,6 +597,8 @@ class PaperAttemptService {
       questionType: PaperSnapshot.questionType(snapshot),
       difficulty: snapshot['difficulty']?.toString() ?? 'standard',
       isCorrect: isCorrect,
+      regrade: regrade,
+      userAnswer: userAnswer,
     );
   }
 }

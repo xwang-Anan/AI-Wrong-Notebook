@@ -24,6 +24,7 @@ class PaperGenerationResult {
   final PaperRow paper;
   final PaperSelection selection;
   final List<PaperCandidate> candidates;
+
   /// G5：补题/生成过程中的可见失败（不静默丢弃）。
   final List<String> errors;
 
@@ -56,11 +57,14 @@ class PaperVariantFiller {
     void Function(int completed, int total)? onProgress,
   }) async {
     final ratio = blueprint.sourceRatios['variant'] ?? 0;
-    final ratioTarget =
-        force ? blueprint.totalQuestions : (blueprint.totalQuestions * ratio).ceil();
-    final existingVariants = existing.where((c) => c.source == 'variant').length;
+    final ratioTarget = force
+        ? blueprint.totalQuestions
+        : (blueprint.totalQuestions * ratio).ceil();
+    final existingVariants =
+        existing.where((c) => c.source == 'variant').length;
     final shortage = shortfall ??
-        (blueprint.totalQuestions - existing.length).clamp(0, blueprint.totalQuestions);
+        (blueprint.totalQuestions - existing.length)
+            .clamp(0, blueprint.totalQuestions);
     // G5：比例目标与候选缺口取较大值，候选不足时自动补足变式题。
     final target = ratioTarget > existingVariants + shortage
         ? ratioTarget
@@ -214,30 +218,44 @@ class PaperGenerationService {
     required PaperBlueprint blueprint,
     PaperVariantFiller? variantFiller,
     Random? random,
+    Set<String> excludedIdentities = const <String>{},
     void Function(String stage, int completed, int total, String? detail)?
         onProgress,
   }) async {
     final errors = <String>[];
     onProgress?.call('loading', 0, blueprint.totalQuestions, '加载候选题目');
     var pool = await _candidates.loadCandidates(blueprint);
+    if (excludedIdentities.isNotEmpty) {
+      pool = pool
+          .where(
+              (candidate) => !excludedIdentities.contains(candidate.identity))
+          .toList();
+    }
     if (variantFiller != null) {
       onProgress?.call('filling', 0, blueprint.totalQuestions, '自动补齐缺口题目');
       final added = await variantFiller.fill(
         blueprint,
         pool,
         failures: errors,
-        onProgress: (done, total) => onProgress
-            ?.call('filling', done, total, '正在自动补题 $done/$total'),
+        onProgress: (done, total) =>
+            onProgress?.call('filling', done, total, '正在自动补题 $done/$total'),
       );
       if (added.isNotEmpty) pool = <PaperCandidate>[...pool, ...added];
+      if (excludedIdentities.isNotEmpty) {
+        pool = pool
+            .where(
+                (candidate) => !excludedIdentities.contains(candidate.identity))
+            .toList();
+      }
       if (errors.isNotEmpty) {
         onProgress?.call('filling', 0, blueprint.totalQuestions, errors.first);
       }
     }
     onProgress?.call('selecting', 0, blueprint.totalQuestions, '按掌握度与覆盖选题');
-    final selection =
-        PaperItemSelector.select(blueprint, pool, now: _clock(), random: random);
-    onProgress?.call('saving', selection.items.length, blueprint.totalQuestions, '保存试卷');
+    final selection = PaperItemSelector.select(blueprint, pool,
+        now: _clock(), random: random);
+    onProgress?.call(
+        'saving', selection.items.length, blueprint.totalQuestions, '保存试卷');
     final paper = await _repository.createPaper(
       blueprint: blueprint,
       items: selection.items,
@@ -279,8 +297,8 @@ class PaperGenerationService {
       if (added.isNotEmpty) pool = <PaperCandidate>[...pool, ...added];
     }
     onProgress?.call('selecting', 0, total, 'A 卷按掌握度与覆盖选题');
-    final selectionA =
-        PaperItemSelector.select(blueprint, pool, now: _clock(), random: random);
+    final selectionA = PaperItemSelector.select(blueprint, pool,
+        now: _clock(), random: random);
     final usedIdentity = <String>{
       for (final item in selectionA.items) item.candidate.identity,
     };
@@ -315,9 +333,8 @@ class PaperGenerationService {
       }
     }
     onProgress?.call('selecting', 0, total, 'B 卷按掌握度与覆盖选题');
-    final selectionB =
-        PaperItemSelector.select(blueprint, effectivePoolB,
-            now: _clock(), random: random);
+    final selectionB = PaperItemSelector.select(blueprint, effectivePoolB,
+        now: _clock(), random: random);
     final blueprintA = _withTitle(blueprint, '${blueprint.title}（A 卷）');
     final blueprintB = _withTitle(blueprint, '${blueprint.title}（B 卷）');
     onProgress?.call('saving', 0, total, '保存 A/B 卷');

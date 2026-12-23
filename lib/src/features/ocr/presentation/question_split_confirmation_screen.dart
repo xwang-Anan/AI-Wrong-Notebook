@@ -10,6 +10,7 @@ import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/data/services/import_task_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_session.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
 import '../../../app/theme/design_tokens.dart';
 
@@ -28,6 +29,14 @@ class _QuestionSplitConfirmationScreenState
   int _activeIndex = 0;
   String? _errorMessage;
   bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CaptureOrientationSession.reapply();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +106,8 @@ class _QuestionSplitConfirmationScreenState
                           children: <Widget>[
                             const Text('逐题确认后保存',
                                 style: TextStyle(
-                                    fontSize: AppFontSizes.caption, fontWeight: FontWeight.w600)),
+                                    fontSize: AppFontSizes.caption,
+                                    fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text(
                               '保持当前分析结果页体验，保存前按题整理，方便后续检索、复习和继续练习。',
@@ -197,8 +207,9 @@ class _QuestionSplitConfirmationScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   const Text('题目列表',
-                      style:
-                          TextStyle(fontSize: AppFontSizes.caption, fontWeight: FontWeight.w600)),
+                      style: TextStyle(
+                          fontSize: AppFontSizes.caption,
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   Text('仅展示解析成功的题目。取消不需要保存的题目，点击卡片切换当前编辑项。',
                       style: TextStyle(
@@ -363,7 +374,8 @@ class _QuestionSplitConfirmationScreenState
                       children: <Widget>[
                         const Text('当前题目内容',
                             style: TextStyle(
-                                fontSize: AppFontSizes.caption, fontWeight: FontWeight.w600)),
+                                fontSize: AppFontSizes.caption,
+                                fontWeight: FontWeight.w600)),
                         const Spacer(),
                         Text('第 ${activeDraft.originalOrder} 题',
                             style: TextStyle(
@@ -476,8 +488,9 @@ class _QuestionSplitConfirmationScreenState
                           ? '将保存已勾选的 $selectedCount 道题；${session.failedCandidateCount} 道未解析成功的题不会写入错题本。'
                           : '将保存已勾选的 $selectedCount 道题；未勾选题目不会写入错题本。',
               textAlign: TextAlign.center,
-              style:
-                  TextStyle(fontSize: AppFontSizes.caption, color: colorScheme.onSurfaceVariant),
+              style: TextStyle(
+                  fontSize: AppFontSizes.caption,
+                  color: colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -732,7 +745,8 @@ class _QuestionSplitConfirmationScreenState
         builder: (_) => Scaffold(
           backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
           appBar: AppBar(
-            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+            backgroundColor:
+                eink ? const Color(0xFFF7F7F7) : Colors.transparent,
             foregroundColor: eink ? const Color(0xFF111111) : Colors.white,
             title: const Text('原图'),
           ),
@@ -818,7 +832,9 @@ class _SummaryChip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-            fontSize: AppFontSizes.caption, color: textColor, fontWeight: FontWeight.w500),
+            fontSize: AppFontSizes.caption,
+            color: textColor,
+            fontWeight: FontWeight.w500),
       ),
     );
   }

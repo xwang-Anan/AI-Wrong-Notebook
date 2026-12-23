@@ -31,7 +31,7 @@ const _messages = [
 const _kimi = AiProviderConfig(
   id: 'kimi-coding',
   displayName: 'Kimi 订阅会员',
-  baseUrl: 'https://api.moonshot.com/coding/v1',
+  baseUrl: 'https://api.kimi.com/coding/v1',
   model: 'kimi-k2',
   apiKey: 'sk-kimi',
 );
@@ -87,6 +87,25 @@ void main() {
       expect(payload.containsKey('presence_penalty'), isFalse);
       expect(payload.containsKey('frequency_penalty'), isFalse);
       expect(payload.containsKey('thinking'), isFalse);
+    });
+
+    test('U8 id 与 URL 冲突时按 URL 判定：DeepSeek id + Kimi 地址不发 sampling/thinking',
+        () {
+      final server = MockAiServer((_) => MockAiServer.completion('{}'));
+      final conflict = _deepseek.copyWith(baseUrl: _kimi.baseUrl);
+      final payload =
+          _client(server).buildPayload(conflict, messages: _messages);
+      expect(payload.containsKey('temperature'), isFalse);
+      expect(payload.containsKey('thinking'), isFalse);
+    });
+
+    test('U8 id 与 URL 冲突时按 URL 判定：Kimi id + DeepSeek 地址发 thinking', () {
+      final server = MockAiServer((_) => MockAiServer.completion('{}'));
+      final conflict = _kimi.copyWith(baseUrl: _deepseek.baseUrl);
+      final payload =
+          _client(server).buildPayload(conflict, messages: _messages);
+      expect(payload['thinking'], {'type': 'disabled'});
+      expect(payload.containsKey('temperature'), isTrue);
     });
   });
 
@@ -179,8 +198,46 @@ void main() {
       expect(models, <String>['kimi-k2', 'kimi-vl']);
       expect(
         server.requests.single.uri.toString(),
-        'https://api.moonshot.com/coding/v1/models',
+        'https://api.kimi.com/coding/v1/models',
       );
+    });
+
+    test('历史限制记录里的 thinking/max_tokens 不再删除关键参数', () async {
+      final repository = InMemorySettingsRepository();
+      final storageKey = 'ai_model_param_restrictions::'
+          '${_deepseek.id}|${_deepseek.effectiveBaseUrl}|${_deepseek.model}';
+      await repository.setString(
+        storageKey,
+        jsonEncode(<String>['thinking', 'max_tokens', 'temperature']),
+      );
+
+      final restrictions =
+          await AiJsonClient.parameterRestrictionsFor(repository, _deepseek);
+      expect(restrictions, <String>{'temperature'});
+
+      await AiJsonClient.clearParameterRestrictions(repository, _deepseek);
+      expect(await repository.getString(storageKey), '[]');
+      expect(
+        await AiJsonClient.parameterRestrictionsFor(repository, _deepseek),
+        isEmpty,
+      );
+    });
+
+    test('400 点名 thinking/max_tokens 时不自动去参也不记忆限制', () async {
+      var calls = 0;
+      late Map<String, dynamic> sent;
+      final server = MockAiServer((options) {
+        calls++;
+        sent = options.data as Map<String, dynamic>;
+        return MockAiServer.error(400, 'thinking and max_tokens are invalid');
+      });
+      await expectLater(
+        _client(server).chatJson(_deepseek, messages: _messages),
+        throwsA(isA<AiJsonException>()),
+      );
+      expect(calls, 1);
+      expect(sent['thinking'], {'type': 'disabled'});
+      expect(sent['max_tokens'], isNotNull);
     });
 
     test('降级请求只发送一次，不与自动重试叠乘', () async {

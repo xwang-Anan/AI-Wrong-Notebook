@@ -207,6 +207,30 @@ void main() {
     }
   });
 
+  test('T10 题目列表对象缺少题目内容时给出明确失败原因', () async {
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'generatedExercises': <String, dynamic>{'foo': 1}
+      }),
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': <dynamic>[_validExercise()],
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(
+        _question('28÷7/10'),
+      );
+      expect(exercises, hasLength(1));
+      expect(server.requests, hasLength(2));
+      final second = _messagesOf(_bodyAsJson(server.requests[1]));
+      expect(second, contains('题目列表字段是对象但缺少题目内容'));
+    } finally {
+      await server.close();
+    }
+  });
+
   test('P7 降级批次也走语义验证、单题修复并标记未验证不阻塞', () async {
     final appQuestion = _question('小明买了4支铅笔，每支5元，一共要付多少元？');
     Map<String, dynamic> appExercise() => <String, dynamic>{

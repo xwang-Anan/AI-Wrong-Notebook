@@ -449,8 +449,13 @@ class MasteryService {
           errorType: attempt.errorType,
           automated: attempt.context != 'self_assess',
           lowConfidence: attempt.exerciseId != null &&
-              generationLevels[attempt.exerciseId] ==
-                  ExerciseGenerationLevel.degraded.name,
+              (generationLevels[attempt.exerciseId] ==
+                      ExerciseGenerationLevel.degraded.name ||
+                  // U7：试卷降级题对应的练习行可能已被删除/回查不到；
+                  // 主考点权重 0.5 是降级题标记，仍必须按低置信证据封顶。
+                  (attempt.context == 'paper' &&
+                      generationLevels[attempt.exerciseId] == null &&
+                      (link.weight - 0.5).abs() < 0.001)),
         ),
       );
     }

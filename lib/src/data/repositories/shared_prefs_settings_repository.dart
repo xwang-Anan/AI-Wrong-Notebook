@@ -10,7 +10,8 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       : _secretStore = secretStore ?? FlutterSecureSecretStore();
 
   @visibleForTesting
-  factory SharedPrefsSettingsRepository.forTesting({SecretStore? secretStore}) =>
+  factory SharedPrefsSettingsRepository.forTesting(
+          {SecretStore? secretStore}) =>
       SharedPrefsSettingsRepository._(secretStore: secretStore);
 
   static final SharedPrefsSettingsRepository _instance =
@@ -57,7 +58,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
     final apiKey = await _secretStore.read(aiApiKeySecretKey) ?? '';
     final thinking = map['thinkingEnabled'];
     final effort = map['reasoningEffort'];
-    return AiProviderConfig(
+    final config = AiProviderConfig(
       id: map['id'] as String? ?? 'default',
       displayName: map['displayName'] as String? ?? '默认',
       baseUrl: map['baseUrl'] as String? ?? '',
@@ -66,6 +67,12 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       thinkingEnabled: thinking is bool ? thinking : null,
       reasoningEffort: effort is String && effort.isNotEmpty ? effort : null,
     );
+    if (config.effectiveBaseUrl != config.baseUrl) {
+      final migrated = config.copyWith(baseUrl: config.effectiveBaseUrl);
+      await saveAiProviderConfig(migrated);
+      return migrated;
+    }
+    return config;
   }
 
   @override

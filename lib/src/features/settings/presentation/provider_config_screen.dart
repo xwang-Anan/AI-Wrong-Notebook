@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 import 'package:smart_wrong_notebook/src/features/settings/presentation/ai_provider_preset.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -26,6 +27,7 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
   bool _savingAndTesting = false;
   bool _showApiKey = false;
   _ConnectionStatus? _connectionStatus;
+  String? _pendingSwitchNotice;
 
   /// DeepSeek 思考模式开关与推理强度（仅对支持思考模式的服务商生效）。
   bool _thinkingEnabled = false;
@@ -158,19 +160,21 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
     final nextId = selected?.id ?? 'custom';
     if (previousId == nextId) return;
 
+    final nextModel = selected != null && selected.defaultModel.isNotEmpty
+        ? selected.defaultModel
+        : '';
     setState(() {
       _selectedPreset = selected;
       _urlController.text = selected?.baseUrl ?? '';
       _apiKeyController.clear();
-      if (selected != null && selected.defaultModel.isNotEmpty) {
-        _modelController.text = selected.defaultModel;
-      } else {
-        _modelController.clear();
-      }
+      _modelController.text = nextModel;
       _availableModels = const <String>[];
       _connectionStatus = null;
       _thinkingEnabled = false;
       _reasoningEffort = 'low';
+      _pendingSwitchNotice = '已切换到 ${selected?.displayName ?? '自定义服务'}，'
+          '该选择尚未保存并测试，当前仍使用上次保存的配置；'
+          '切换已清空原 API Key 并覆盖模型为 ${nextModel.isEmpty ? '空' : nextModel}。';
     });
   }
 
@@ -286,6 +290,7 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
       if (!mounted) return;
       setState(() {
         _connectionStatus = const _ConnectionStatus.success('连接正常，配置已保存');
+        _pendingSwitchNotice = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -311,6 +316,24 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
     );
   }
 
+  Future<void> _clearRestrictions() async {
+    try {
+      await AiJsonClient.clearParameterRestrictions(
+        ref.read(settingsRepositoryProvider),
+        _buildConfig(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已清除该模型记住的参数限制记录')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('清除参数限制记录失败：$error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     _loadConfig();
@@ -334,316 +357,358 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-            _ConfigurationSurface(
-              child: InkWell(
-                key: const Key('provider-selector'),
-                onTap: _chooseProvider,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: <Widget>[
-                      const _LeadingIcon(
-                        icon: CupertinoIcons.cloud,
-                        color: Color(0xFF2563EB),
-                        background: Color(0xFFEFF6FF),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(
-                              children: <Widget>[
-                                Flexible(
-                                  child: Text('服务商',
-                                      style: theme.textTheme.titleSmall),
-                                ),
-                                if (_selectedPreset?.isRecommended ??
-                                    false) ...<Widget>[
-                                  const SizedBox(width: 8),
-                                  const _RecommendedLabel(),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              _selectedPreset == null
-                                  ? '自定义服务'
-                                  : _providerDisplayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        CupertinoIcons.chevron_right,
-                        size: 20,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _selectedPreset == null
-                  ? '自定义服务需要支持 OpenAI 兼容的图片输入。'
-                  : _selectedPreset!.keyHint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (_selectedPreset != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _openRegistration,
-                  icon: const Icon(CupertinoIcons.arrow_up_right_square,
-                      size: 16),
-                  label: Text('前往 $_providerDisplayName 获取 API Key'),
-                ),
-              ),
-            const SizedBox(height: 16),
-            Text('连接信息', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            TextFormField(
-              key: const Key('provider-base-url-field'),
-              controller: _urlController,
-              readOnly: _selectedPreset != null,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                labelText: 'Base URL',
-                hintText: 'https://example.com/v1',
-                helperText: _selectedPreset == null
-                    ? '填写服务商提供的 OpenAI 兼容 API 地址'
-                    : '已根据 $_providerDisplayName 自动填入',
-                prefixIcon: const Icon(CupertinoIcons.link),
-                suffixIcon: _selectedPreset == null
-                    ? null
-                    : const Icon(CupertinoIcons.lock),
-              ),
-              onChanged: _selectedPreset == null
-                  ? (_) => setState(() => _connectionStatus = null)
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('provider-api-key-field'),
-              controller: _apiKeyController,
-              obscureText: !_showApiKey,
-              autocorrect: false,
-              enableSuggestions: false,
-              onChanged: _onApiKeyChanged,
-              decoration: InputDecoration(
-                labelText: 'API Key',
-                hintText: '粘贴刚刚复制的 API Key',
-                prefixIcon: const Icon(CupertinoIcons.lock),
-                suffixIcon: IconButton(
-                  tooltip: _showApiKey ? '隐藏 API Key' : '显示 API Key',
-                  icon: Icon(
-                    _showApiKey ? CupertinoIcons.eye_slash : CupertinoIcons.eye,
-                  ),
-                  onPressed: () => setState(() => _showApiKey = !_showApiKey),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: <Widget>[
-                Icon(
-                  CupertinoIcons.lock_shield,
-                  size: 15,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Key 仅用于直连所选服务商，不会发送到错题本服务。',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (_supportsThinking) ...<Widget>[
-              Text('生成参数', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
               _ConfigurationSurface(
-                child: Column(
-                  children: <Widget>[
-                    SwitchListTile(
-                      key: const Key('thinking-mode-switch'),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16),
-                      secondary: const _LeadingIcon(
-                        icon: CupertinoIcons.lightbulb,
-                        color: Color(0xFFB45309),
-                        background: Color(0xFFFFFBEB),
-                      ),
-                      title: const Text('思考模式'),
-                      subtitle: const Text(
-                        '先推理再作答，数学、物理题的正确率更高；代价是每次请求更慢、消耗更多 token。'
-                        '批量识别题目图片时建议关闭。',
-                      ),
-                      value: _thinkingEnabled,
-                      onChanged: (value) => setState(() {
-                        _thinkingEnabled = value;
-                        _connectionStatus = null;
-                      }),
-                    ),
-                    if (_thinkingEnabled) ...<Widget>[
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: colorScheme.outlineVariant,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text('推理强度', style: theme.textTheme.titleSmall),
-                            const SizedBox(height: 8),
-                            SegmentedButton<String>(
-                              key: const Key('reasoning-effort-selector'),
-                              segments: const <ButtonSegment<String>>[
-                                ButtonSegment<String>(
-                                    value: 'low', label: Text('快速')),
-                                ButtonSegment<String>(
-                                    value: 'high', label: Text('标准')),
-                                ButtonSegment<String>(
-                                    value: 'max', label: Text('更稳')),
-                              ],
-                              selected: <String>{_reasoningEffort},
-                              onSelectionChanged: (selection) {
-                                if (selection.isEmpty) return;
-                                setState(
-                                    () => _reasoningEffort = selection.first);
-                              },
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '强度越高越准确、也越慢；日常解析建议保持「标准」。',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            _ConfigurationSurface(
-              child: Column(
-                children: <Widget>[
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                    leading: const _LeadingIcon(
-                      icon: CupertinoIcons.sparkles,
-                      color: Color(0xFF7C3AED),
-                      background: Color(0xFFF5F3FF),
-                    ),
-                    title: const Text('模型'),
-                    subtitle: Text(
-                      selectedModel.isNotEmpty
-                          ? selectedModel
-                          : (_selectedPreset?.exampleModels.isNotEmpty ?? false)
-                              ? '粘贴 Key 后获取可用模型，例如 '
-                                  '${_selectedPreset!.exampleModels.first}'
-                              : '粘贴 Key 后获取可用模型',
-                    ),
-                    trailing: _availableModels.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: '选择模型',
-                            icon: const Icon(CupertinoIcons.chevron_right),
-                            onPressed: _openModelPicker,
-                          ),
-                    onTap: _availableModels.isEmpty ? null : _openModelPicker,
-                  ),
-                  Divider(
-                      height: 1,
-                      indent: 16,
-                      endIndent: 16,
-                      color: colorScheme.outlineVariant),
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
+                child: InkWell(
+                  key: const Key('provider-selector'),
+                  onTap: _chooseProvider,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                       children: <Widget>[
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            key: const Key('fetch-models-button'),
-                            onPressed: _fetchingModels ? null : _fetchModels,
-                            icon: _fetchingModels
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
-                                  )
-                                : const Icon(CupertinoIcons.arrow_clockwise,
-                                    size: 18),
-                            label:
-                                Text(_fetchingModels ? '正在获取模型...' : '获取可用模型'),
+                        const _LeadingIcon(
+                          icon: CupertinoIcons.cloud,
+                          color: Color(0xFF2563EB),
+                          background: Color(0xFFEFF6FF),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                children: <Widget>[
+                                  Flexible(
+                                    child: Text('服务商',
+                                        style: theme.textTheme.titleSmall),
+                                  ),
+                                  if (_selectedPreset?.isRecommended ??
+                                      false) ...<Widget>[
+                                    const SizedBox(width: 8),
+                                    const _RecommendedLabel(),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                _selectedPreset == null
+                                    ? '自定义服务'
+                                    : _providerDisplayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        TextButton.icon(
-                          key: const Key('manual-model-id-button'),
-                          onPressed: _openManualModelEntry,
-                          icon: const Icon(CupertinoIcons.add, size: 17),
-                          label: const Text('手动填写模型 ID'),
+                        Icon(
+                          CupertinoIcons.chevron_right,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ],
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _selectedPreset == null
+                    ? '自定义服务需要支持 OpenAI 兼容的图片输入。'
+                    : _selectedPreset!.keyHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (_selectedPreset != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _openRegistration,
+                    icon: const Icon(CupertinoIcons.arrow_up_right_square,
+                        size: 16),
+                    label: Text('前往 $_providerDisplayName 获取 API Key'),
+                  ),
+                ),
+              if (_pendingSwitchNotice != null) ...<Widget>[
+                const SizedBox(height: 8),
+                Container(
+                  key: const Key('provider-unsaved-switch-warning'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFDBA74)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Icon(
+                        CupertinoIcons.exclamationmark_triangle,
+                        size: 18,
+                        color: Color(0xFFEA580C),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _pendingSwitchNotice!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF9A3412),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Text('连接信息', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const Key('provider-base-url-field'),
+                controller: _urlController,
+                readOnly: _selectedPreset != null,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: 'Base URL',
+                  hintText: 'https://example.com/v1',
+                  helperText: _selectedPreset == null
+                      ? '填写服务商提供的 OpenAI 兼容 API 地址'
+                      : '已根据 $_providerDisplayName 自动填入',
+                  prefixIcon: const Icon(CupertinoIcons.link),
+                  suffixIcon: _selectedPreset == null
+                      ? null
+                      : const Icon(CupertinoIcons.lock),
+                ),
+                onChanged: _selectedPreset == null
+                    ? (_) => setState(() => _connectionStatus = null)
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('provider-api-key-field'),
+                controller: _apiKeyController,
+                obscureText: !_showApiKey,
+                autocorrect: false,
+                enableSuggestions: false,
+                onChanged: _onApiKeyChanged,
+                decoration: InputDecoration(
+                  labelText: 'API Key',
+                  hintText: '粘贴刚刚复制的 API Key',
+                  prefixIcon: const Icon(CupertinoIcons.lock),
+                  suffixIcon: IconButton(
+                    tooltip: _showApiKey ? '隐藏 API Key' : '显示 API Key',
+                    icon: Icon(
+                      _showApiKey
+                          ? CupertinoIcons.eye_slash
+                          : CupertinoIcons.eye,
+                    ),
+                    onPressed: () => setState(() => _showApiKey = !_showApiKey),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: <Widget>[
+                  Icon(
+                    CupertinoIcons.lock_shield,
+                    size: 15,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Key 仅用于直连所选服务商，不会发送到错题本服务。',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            if (_connectionStatus != null) ...<Widget>[
-              const SizedBox(height: 12),
-              _StatusMessage(status: _connectionStatus!),
-            ],
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: const Key('save-and-test-button'),
-                onPressed: _savingAndTesting ? null : _saveAndTest,
-                icon: _savingAndTesting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(CupertinoIcons.checkmark_shield),
-                label: Text(_savingAndTesting ? '正在测试...' : '保存并测试'),
+              const SizedBox(height: 16),
+              if (_supportsThinking) ...<Widget>[
+                Text('生成参数', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _ConfigurationSurface(
+                  child: Column(
+                    children: <Widget>[
+                      SwitchListTile(
+                        key: const Key('thinking-mode-switch'),
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        secondary: const _LeadingIcon(
+                          icon: CupertinoIcons.lightbulb,
+                          color: Color(0xFFB45309),
+                          background: Color(0xFFFFFBEB),
+                        ),
+                        title: const Text('思考模式'),
+                        subtitle: const Text(
+                          '先推理再作答，数学、物理题的正确率更高；代价是每次请求更慢、消耗更多 token。'
+                          '批量识别题目图片时建议关闭。',
+                        ),
+                        value: _thinkingEnabled,
+                        onChanged: (value) => setState(() {
+                          _thinkingEnabled = value;
+                          _connectionStatus = null;
+                        }),
+                      ),
+                      if (_thinkingEnabled) ...<Widget>[
+                        Divider(
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                          color: colorScheme.outlineVariant,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text('推理强度', style: theme.textTheme.titleSmall),
+                              const SizedBox(height: 8),
+                              SegmentedButton<String>(
+                                key: const Key('reasoning-effort-selector'),
+                                segments: const <ButtonSegment<String>>[
+                                  ButtonSegment<String>(
+                                      value: 'low', label: Text('快速')),
+                                  ButtonSegment<String>(
+                                      value: 'high', label: Text('标准')),
+                                  ButtonSegment<String>(
+                                      value: 'max', label: Text('更稳')),
+                                ],
+                                selected: <String>{_reasoningEffort},
+                                onSelectionChanged: (selection) {
+                                  if (selection.isEmpty) return;
+                                  setState(
+                                      () => _reasoningEffort = selection.first);
+                                },
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '强度越高越准确、也越慢；日常解析建议保持「标准」。',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              _ConfigurationSurface(
+                child: Column(
+                  children: <Widget>[
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 16),
+                      leading: const _LeadingIcon(
+                        icon: CupertinoIcons.sparkles,
+                        color: Color(0xFF7C3AED),
+                        background: Color(0xFFF5F3FF),
+                      ),
+                      title: const Text('模型'),
+                      subtitle: Text(
+                        selectedModel.isNotEmpty
+                            ? selectedModel
+                            : (_selectedPreset?.exampleModels.isNotEmpty ??
+                                    false)
+                                ? '粘贴 Key 后获取可用模型，例如 '
+                                    '${_selectedPreset!.exampleModels.first}'
+                                : '粘贴 Key 后获取可用模型',
+                      ),
+                      trailing: _availableModels.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: '选择模型',
+                              icon: const Icon(CupertinoIcons.chevron_right),
+                              onPressed: _openModelPicker,
+                            ),
+                      onTap: _availableModels.isEmpty ? null : _openModelPicker,
+                    ),
+                    Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: colorScheme.outlineVariant),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: <Widget>[
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const Key('fetch-models-button'),
+                              onPressed: _fetchingModels ? null : _fetchModels,
+                              icon: _fetchingModels
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : const Icon(CupertinoIcons.arrow_clockwise,
+                                      size: 18),
+                              label: Text(
+                                  _fetchingModels ? '正在获取模型...' : '获取可用模型'),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton.icon(
+                            key: const Key('manual-model-id-button'),
+                            onPressed: _openManualModelEntry,
+                            icon: const Icon(CupertinoIcons.add, size: 17),
+                            label: const Text('手动填写模型 ID'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '测试会发送一张极小的测试图片，确认当前模型支持图片识题。',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+              if (_connectionStatus != null) ...<Widget>[
+                const SizedBox(height: 12),
+                _StatusMessage(status: _connectionStatus!),
+              ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('save-and-test-button'),
+                  onPressed: _savingAndTesting ? null : _saveAndTest,
+                  icon: _savingAndTesting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(CupertinoIcons.checkmark_shield),
+                  label: Text(_savingAndTesting ? '正在测试...' : '保存并测试'),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                '测试会发送一张极小的测试图片，确认当前模型支持图片识题。',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const Key('clear-model-parameter-restrictions'),
+                onPressed: _clearRestrictions,
+                icon: const Icon(CupertinoIcons.delete, size: 16),
+                label: const Text('清除当前模型的参数限制记录'),
+              ),
             ],
           ),
         ),

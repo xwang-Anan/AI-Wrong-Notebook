@@ -38,6 +38,14 @@ void main() {
         AnswerVerdict.correct,
       );
       expect(
+        AnswerEquivalence.judge(expected: '45;77/3', user: '45；77/3'),
+        AnswerVerdict.correct,
+      );
+      expect(
+        AnswerEquivalence.judge(expected: '45;77/3', user: '45；77/4'),
+        AnswerVerdict.wrong,
+      );
+      expect(
         AnswerEquivalence.judge(expected: '2,3', user: '3,2'),
         AnswerVerdict.wrong,
       );

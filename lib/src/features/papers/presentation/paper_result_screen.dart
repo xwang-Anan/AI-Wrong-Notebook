@@ -89,6 +89,27 @@ class _PaperResultScreenState extends ConsumerState<PaperResultScreen> {
     }
   }
 
+  Future<void> _regrade(String paperItemId, bool correct) async {
+    if (_assessing) return;
+    setState(() => _assessing = true);
+    try {
+      await ref.read(paperAttemptServiceProvider).regradeItem(
+            attemptId: widget.attemptId,
+            paperItemId: paperItemId,
+            correct: correct,
+          );
+      if (mounted) _reload();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('改判失败：$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _assessing = false);
+    }
+  }
+
   /// 7.15：材料题按材料聚合展示原文，小问紧随其后。
   List<Widget> _itemWidgets(_ResultData data) {
     final widgets = <Widget>[];
@@ -113,6 +134,7 @@ class _PaperResultScreenState extends ConsumerState<PaperResultScreen> {
         result: data.attemptItems[item.id],
         assessing: _assessing,
         onSelfAssess: _selfAssess,
+        onRegrade: _regrade,
       ));
     }
     return widgets;
@@ -133,9 +155,8 @@ class _PaperResultScreenState extends ConsumerState<PaperResultScreen> {
           }
           final data = snapshot.data!;
           final attempt = data.attempt;
-          final pendingCount = data.attemptItems.values
-              .where((r) => r.isCorrect == null)
-              .length;
+          final pendingCount =
+              data.attemptItems.values.where((r) => r.isCorrect == null).length;
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -234,6 +255,7 @@ class _ResultItemCard extends StatelessWidget {
     required this.result,
     required this.assessing,
     required this.onSelfAssess,
+    required this.onRegrade,
   });
 
   final int index;
@@ -241,6 +263,7 @@ class _ResultItemCard extends StatelessWidget {
   final PaperAttemptItemRow? result;
   final bool assessing;
   final Future<void> Function(String paperItemId, bool correct) onSelfAssess;
+  final Future<void> Function(String paperItemId, bool correct) onRegrade;
 
   @override
   Widget build(BuildContext context) {
@@ -359,19 +382,30 @@ class _ResultItemCard extends StatelessWidget {
               children: <Widget>[
                 FilledButton(
                   key: Key('self-assess-correct-${item.id}'),
-                  onPressed: assessing
-                      ? null
-                      : () => onSelfAssess(item.id, true),
+                  onPressed:
+                      assessing ? null : () => onSelfAssess(item.id, true),
                   child: const Text('我答对了'),
                 ),
                 OutlinedButton(
                   key: Key('self-assess-wrong-${item.id}'),
-                  onPressed: assessing
-                      ? null
-                      : () => onSelfAssess(item.id, false),
+                  onPressed:
+                      assessing ? null : () => onSelfAssess(item.id, false),
                   child: const Text('我答错了'),
                 ),
               ],
+            ),
+          ],
+          if (result != null && isCorrect != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: Key(
+                    'regrade-${isCorrect ? 'wrong' : 'correct'}-${item.id}'),
+                onPressed:
+                    assessing ? null : () => onRegrade(item.id, !isCorrect),
+                child: Text(isCorrect ? '改判为错' : '改判为对'),
+              ),
             ),
           ],
         ],

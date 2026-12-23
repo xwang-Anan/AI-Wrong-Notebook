@@ -63,12 +63,12 @@ void main() {
     expect(original.answer, 'A');
     expect(original.masteryScore, closeTo(0.3, 1e-9));
     expect(original.snapshot['options'], isA<List<dynamic>>());
-    expect((original.snapshot['options'] as List).length, greaterThanOrEqualTo(2));
+    expect(
+        (original.snapshot['options'] as List).length, greaterThanOrEqualTo(2));
 
     final variant = bySource['variant']!.single;
     expect(variant.exerciseId, 'ex1');
     expect(variant.questionType, 'choice');
-
   });
 
   test('按蓝图生成试卷并持久化每题快照', () async {
@@ -83,7 +83,8 @@ void main() {
       durationMin: 40,
       difficultyRatios: {'basic': 0.5, 'standard': 0.5},
     );
-    final result = await generator.generate(blueprint: blueprint, random: Random(7));
+    final result =
+        await generator.generate(blueprint: blueprint, random: Random(7));
     expect(result.selection.isComplete, isTrue);
     expect(result.items, hasLength(2));
     expect(result.paper.title, '第二单元复习卷');
@@ -137,8 +138,7 @@ void main() {
     String identityOf(PaperItemRow row) {
       if (row.questionId != null) return 'q:${row.questionId}';
       if (row.seedQuestionId != null) return 's:${row.seedQuestionId}';
-      final snap =
-          jsonDecode(row.questionSnapshotJson) as Map<String, dynamic>;
+      final snap = jsonDecode(row.questionSnapshotJson) as Map<String, dynamic>;
       if (snap['exerciseId'] != null) return 'e:${snap['exerciseId']}';
       return 'p:${snap['prompt']}';
     }
@@ -146,6 +146,32 @@ void main() {
     final idsA = itemsA.map(identityOf).toSet();
     final idsB = itemsB.map(identityOf).toSet();
     expect(idsA.intersection(idsB), isEmpty);
+  });
+
+  test('再组时排除上一份试卷已选题目', () async {
+    const blueprint = PaperBlueprint(
+      title: '再组排除测试',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 1,
+      totalScore: 20,
+      difficultyRatios: {},
+    );
+    final first = await generator.generate(
+      blueprint: blueprint,
+      random: Random(5),
+    );
+    final firstIdentity = first.items.single.candidate.identity;
+    final second = await generator.generate(
+      blueprint: blueprint,
+      random: Random(5),
+      excludedIdentities: <String>{firstIdentity},
+    );
+    expect(second.items, hasLength(1));
+    expect(second.items.single.candidate.identity, isNot(firstIdentity));
+    expect(second.selection.isComplete, isTrue);
   });
 
   test('变式题不足时由 AI 填充器补充变式题', () async {
@@ -251,7 +277,8 @@ void main() {
     final promptsB = pair[1].items.map((i) => i.candidate.prompt).toSet();
     expect(promptsA.intersection(promptsB), isEmpty);
     // 原题保底为 0 且已有候选不足时，仍必须由 AI 补足到总题数。
-    expect(pair[0].items.where((i) => i.candidate.source == 'variant'), isNotEmpty);
+    expect(pair[0].items.where((i) => i.candidate.source == 'variant'),
+        isNotEmpty);
   });
 
   test('G5 补题失败写入 errors 可见而不是静默丢弃', () async {
@@ -390,8 +417,8 @@ Future<void> _seedData(AppDatabase db, DateTime now) async {
           topicId: 'kp1',
           prompt: '种子选择题，1+1=?',
           answer: const Value('A'),
-          choicesJson: const Value(
-              '[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
+          choicesJson:
+              const Value('[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
           difficulty: const Value('basic'),
           type: const Value('choice'),
         ),
@@ -412,8 +439,8 @@ Future<void> _seedData(AppDatabase db, DateTime now) async {
           topicId: 'kp2',
           prompt: '二次函数图像是？',
           answer: const Value('A'),
-          choicesJson: const Value(
-              '[{"key":"A","text":"抛物线"},{"key":"B","text":"直线"}]'),
+          choicesJson:
+              const Value('[{"key":"A","text":"抛物线"},{"key":"B","text":"直线"}]'),
           difficulty: const Value('basic'),
           type: const Value('choice'),
         ),

@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 import 'package:smart_wrong_notebook/src/features/papers/presentation/paper_attempt_screen.dart';
+import 'package:smart_wrong_notebook/src/features/papers/presentation/paper_list_screen.dart';
 import 'package:smart_wrong_notebook/src/features/papers/presentation/paper_preview_screen.dart';
 
 void main() {
@@ -42,8 +43,8 @@ void main() {
             topicId: 'kp1',
             prompt: '1+1=?',
             answer: const Value('A'),
-            choicesJson: const Value(
-                '[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
+            choicesJson:
+                const Value('[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
             type: const Value('choice'),
             difficulty: const Value('standard'),
           ),
@@ -150,5 +151,172 @@ void main() {
     expect(find.text('答对'), findsOneWidget);
     expect(find.text('你的答案：A'), findsOneWidget);
     expect(find.text('参考答案：A'), findsOneWidget);
+  });
+
+  testWidgets('结果页已判题可改判并刷新对错与总分', (WidgetTester tester) async {
+    final item = (await PaperRepository(db).itemsOf(paper.id)).single;
+    await tester.pumpWidget(subject(PaperAttemptScreen(paperId: paper.id)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A. 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('paper-submit-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('交卷').last);
+    await tester.pumpAndSettle();
+    expect(find.text('答对'), findsOneWidget);
+
+    await tester.tap(find.byKey(Key('regrade-wrong-${item.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('答错'), findsOneWidget);
+    expect(find.text('改判为对'), findsOneWidget);
+
+    await tester.tap(find.byKey(Key('regrade-correct-${item.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('答对'), findsOneWidget);
+  });
+
+  testWidgets('试卷列表按草稿/待做/已完成归档分段', (WidgetTester tester) async {
+    final now = DateTime(2026, 2, 20, 11);
+    final repository = PaperRepository(db, clock: () => now);
+    const emptyBlueprint = PaperBlueprint(
+      title: '草稿卷',
+      subjectId: 'math',
+      knowledgePointIds: <String>['kp1'],
+      totalQuestions: 1,
+      totalScore: 10,
+    );
+    await repository.createPaper(
+      blueprint: emptyBlueprint,
+      items: const <PaperSelectedItem>[],
+      status: 'draft',
+    );
+    final completed = await repository.createPaper(
+      blueprint: const PaperBlueprint(
+        title: '已完成卷',
+        subjectId: 'math',
+        knowledgePointIds: <String>['kp1'],
+        totalQuestions: 1,
+        totalScore: 10,
+      ),
+      items: const <PaperSelectedItem>[],
+    );
+    await db.into(db.paperAttempts).insert(
+          PaperAttemptsCompanion.insert(
+            id: 'attempt-completed',
+            paperId: completed.id,
+            startedAt: now,
+            submittedAt: Value(now),
+            status: const Value('submitted'),
+            totalScore: const Value(10),
+            correctCount: const Value(1),
+            totalCount: const Value(1),
+          ),
+        );
+
+    await tester.pumpWidget(subject(const PaperListScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('paper-drafts-header')), findsOneWidget);
+    expect(find.byKey(const Key('paper-pending-header')), findsOneWidget);
+    expect(find.byKey(const Key('paper-archived-section')), findsOneWidget);
+    expect(find.text('草稿'), findsOneWidget);
+    expect(find.text('待做'), findsOneWidget);
+    expect(find.text('已完成归档（1）'), findsOneWidget);
+  });
+
+  testWidgets('删除试卷不删除或回滚已写入掌握度', (WidgetTester tester) async {
+    final now = DateTime(2026, 2, 20, 11);
+    await db.into(db.knowledgeMastery).insert(
+          KnowledgeMasteryCompanion.insert(
+            knowledgePointId: 'kp1',
+            score: const Value(0.75),
+            evaluatedAt: now,
+          ),
+        );
+    await tester.pumpWidget(subject(const PaperListScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey<String>('paper-delete-${paper.id}')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('掌握度不会回滚'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('paper-delete-confirm')));
+    await tester.pumpAndSettle();
+
+    final repository = PaperRepository(db);
+    expect(await repository.byId(paper.id), isNull);
+    final mastery = await db.select(db.knowledgeMastery).getSingleOrNull();
+    expect(mastery?.score, 0.75);
+  });
+
+  testWidgets('已完成试卷锁定卷面编辑入口', (WidgetTester tester) async {
+    final now = DateTime(2026, 2, 20, 11);
+    final item = (await PaperRepository(db).itemsOf(paper.id)).single;
+    await db.into(db.paperAttempts).insert(
+          PaperAttemptsCompanion.insert(
+            id: 'attempt-locked',
+            paperId: paper.id,
+            startedAt: now,
+            submittedAt: Value(now),
+            status: const Value('submitted'),
+            totalScore: const Value(10),
+            correctCount: const Value(1),
+            totalCount: const Value(1),
+          ),
+        );
+    await tester.pumpWidget(subject(PaperPreviewScreen(paperId: paper.id)));
+    await tester.pumpAndSettle();
+
+    expect(
+        find.byKey(const Key('paper-completed-locked-notice')), findsOneWidget);
+    expect(find.byKey(ValueKey<String>('paper-replace-item-${item.id}')),
+        findsNothing);
+    expect(find.byKey(ValueKey<String>('paper-remove-item-${item.id}')),
+        findsNothing);
+    expect(
+        find.byKey(ValueKey<String>('paper-points-${item.id}')), findsNothing);
+  });
+
+  testWidgets('未完成试卷可换题并显示新题目', (WidgetTester tester) async {
+    final now = DateTime(2026, 2, 20, 10);
+    await db.into(db.questionRecords).insert(
+          QuestionRecordsCompanion.insert(
+            id: 'q2',
+            subject: 'math',
+            originalText: '可换题',
+            correctedText: '可换题：2+2=?',
+            masteryLevel: 'newQuestion',
+            contentStatus: 'ready',
+            createdAt: now,
+            updatedAt: now,
+            questionType: const Value('choice'),
+            difficulty: const Value('basic'),
+            subjectId: const Value('math'),
+          ),
+        );
+    await db.into(db.questionKnowledgePoints).insert(
+          QuestionKnowledgePointsCompanion.insert(
+            questionId: 'q2',
+            knowledgePointId: 'kp1',
+            role: const Value('primary'),
+            confidence: const Value(1.0),
+            source: const Value('manual'),
+            locked: const Value(true),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final item = (await PaperRepository(db).itemsOf(paper.id)).single;
+    await tester.pumpWidget(subject(PaperPreviewScreen(paperId: paper.id)));
+    await tester.pumpAndSettle();
+
+    await tester
+        .tap(find.byKey(ValueKey<String>('paper-replace-item-${item.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('选择替换题目'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('paper-replace-option-0-0')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('可换题'), findsWidgets);
+    expect(find.text('换题失败：null'), findsNothing);
   });
 }

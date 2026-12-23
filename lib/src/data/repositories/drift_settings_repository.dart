@@ -43,6 +43,11 @@ class DriftSettingsRepository implements SettingsRepository {
     );
     // 6.6：本地/内网无密钥模型允许空 Key；云端服务商缺少 Key 仍视为未配置。
     if (apiKey == null && !config.allowsEmptyKey) return null;
+    if (config.effectiveBaseUrl != config.baseUrl) {
+      final migrated = config.copyWith(baseUrl: config.effectiveBaseUrl);
+      await saveAiProviderConfig(migrated);
+      return migrated;
+    }
     return config;
   }
 

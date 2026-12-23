@@ -93,6 +93,59 @@ void main() {
     expect(apiKeyField.controller!.text, isEmpty);
   });
 
+  testWidgets('preset switch shows unsaved warning and overwrites model',
+      (tester) async {
+    final settings = _RecordingSettingsRepository(const AiProviderConfig(
+      id: 'vbcode',
+      displayName: 'VBcode.io',
+      baseUrl: 'https://www.vbcode.io/v1',
+      model: 'gpt-5.5',
+      apiKey: 'vbcode-key',
+    ));
+    final service = _ProviderConfigTestService();
+
+    await tester.pumpWidget(buildSubject(settings: settings, service: service));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('provider-selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DeepSeek 深度求索'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('provider-unsaved-switch-warning')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('尚未保存并测试'), findsOneWidget);
+    final baseUrlField = tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const Key('provider-base-url-field')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(baseUrlField.controller!.text, 'https://api.deepseek.com/v1');
+    expect(find.text('deepseek-flash'), findsOneWidget);
+  });
+
+  testWidgets('clears remembered model parameter restrictions', (tester) async {
+    final settings = _RecordingSettingsRepository();
+    final service = _ProviderConfigTestService();
+    const key = 'ai_model_param_restrictions::'
+        'deepseek|https://api.deepseek.com/v1|deepseek-flash';
+    await settings.setString(key, '["temperature"]');
+
+    await tester.pumpWidget(buildSubject(settings: settings, service: service));
+    await tester.pumpAndSettle();
+    final clearButton =
+        find.byKey(const Key('clear-model-parameter-restrictions'));
+    await tester.ensureVisible(clearButton);
+    await tester.pumpAndSettle();
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+
+    expect(await settings.getString(key), '[]');
+    expect(find.textContaining('已清除该模型记住的参数限制记录'), findsOneWidget);
+  });
+
   testWidgets('preset locks Base URL while custom service makes it editable',
       (tester) async {
     final settings = _RecordingSettingsRepository();

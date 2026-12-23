@@ -137,10 +137,12 @@ class CropGeometry {
 class CropSelectionController extends ChangeNotifier {
   CropSelectionController({
     Rect initialSelection = const Rect.fromLTRB(0, 0, 1, 1),
+    Rect? resetSelection,
     this.minSelectionWidth = 80,
     this.minSelectionHeight = 40,
     this.handleTouchSize = 56,
-  }) : _selection = initialSelection;
+  })  : _selection = initialSelection,
+        _resetSelection = resetSelection ?? initialSelection;
 
   /// 屏幕逻辑像素下的最小选框尺寸（约 80dp × 40dp）。
   final double minSelectionWidth;
@@ -150,6 +152,7 @@ class CropSelectionController extends ChangeNotifier {
   final double handleTouchSize;
 
   Rect _selection;
+  final Rect _resetSelection;
   Rect _imageRect = Rect.zero;
   Size _imagePixelSize = Size.zero;
   CropHandle? _activeHandle;
@@ -194,7 +197,7 @@ class CropSelectionController extends ChangeNotifier {
 
   void resetToFull() {
     _activeHandle = null;
-    _setSelection(const Rect.fromLTRB(0, 0, 1, 1));
+    _setSelection(_resetSelection);
   }
 
   /// 命中测试：四角优先，其次四边，最后框内整体移动；框外返回 null。

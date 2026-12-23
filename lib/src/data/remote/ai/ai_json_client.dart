@@ -86,14 +86,15 @@ class AiJsonClient {
     'top_p',
     'presence_penalty',
     'frequency_penalty',
-    'max_tokens',
     'response_format',
-    'thinking',
-    'reasoning_effort',
-    'stream',
     'stream_options',
     'n',
   };
+
+  /// 读取已保存的限制时只保留明确点名的非关键参数，避免历史记录里的
+  /// thinking / max_tokens 继续删除关键字段。
+  static Set<String> _sanitizeRestrictions(Iterable<String> parameters) =>
+      parameters.where(_removableParameters.contains).toSet();
 
   /// 清理诊断状态，测试/重置诊断时调用。
   static void resetDiagnostics() {
@@ -118,7 +119,9 @@ class AiJsonClient {
       if (raw != null && raw.trim().isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is List) {
-          loaded.addAll(decoded.whereType<String>());
+          loaded.addAll(
+            _sanitizeRestrictions(decoded.whereType<String>()),
+          );
         }
       }
     } catch (error) {
@@ -142,7 +145,9 @@ class AiJsonClient {
       if (raw != null && raw.trim().isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is List) {
-          loaded.addAll(decoded.whereType<String>());
+          loaded.addAll(
+            _sanitizeRestrictions(decoded.whereType<String>()),
+          );
         }
       }
     } catch (error) {
@@ -158,7 +163,11 @@ class AiJsonClient {
     Set<String> parameters,
   ) async {
     final key = _restrictionKey(config);
-    final merged = <String>{...?_restrictedParamsByModel[key], ...parameters};
+    final safeParameters = _sanitizeRestrictions(parameters);
+    final merged = <String>{
+      ...?_restrictedParamsByModel[key],
+      ...safeParameters,
+    };
     _restrictedParamsByModel[key] = merged;
     try {
       await repository.setString(
@@ -168,6 +177,15 @@ class AiJsonClient {
     } catch (error) {
       debugPrint('[AiJsonClient] 保存模型参数限制失败：${error.runtimeType}');
     }
+  }
+
+  /// 清除指定服务商 + 模型记住的参数限制记录，使后续请求重新发送完整参数。
+  static Future<void> clearParameterRestrictions(
+    SettingsRepository repository,
+    AiProviderConfig config,
+  ) async {
+    _restrictedParamsByModel.remove(_restrictionKey(config));
+    await repository.setString(_restrictionStorageKey(config), '[]');
   }
 
   static Set<String> parametersToDropForError(
@@ -209,7 +227,14 @@ class AiJsonClient {
     Map<String, dynamic> payload,
   ) {
     if (error.response?.statusCode != 400) return <String>{};
-    final lower = _errorMessage(error).toLowerCase();
+    return _parametersToDropFromMessage(_errorMessage(error), payload);
+  }
+
+  static Set<String> _parametersToDropFromMessage(
+    String message,
+    Map<String, dynamic> payload,
+  ) {
+    final lower = message.toLowerCase();
     if (lower.trim().isEmpty) return <String>{};
     final dropped = <String>{};
     for (final key in _removableParameters) {
@@ -237,6 +262,29 @@ class AiJsonClient {
     return dropped;
   }
 
+  /// 流式响应在 Dio 400 时 response.data 是未读取的 ResponseBody，
+  /// 直接取 _errorMessage 拿不到服务端点名的参数；这里先读响应体。
+  static Future<Set<String>> _streamingParametersToDrop(
+    DioException error,
+    Map<String, dynamic> payload,
+  ) async {
+    if (error.response?.statusCode != 400) return const <String>{};
+    final data = error.response?.data;
+    if (data is ResponseBody) {
+      try {
+        final bytes = await data.stream.fold<List<int>>(
+          <int>[],
+          (acc, chunk) => acc..addAll(chunk),
+        );
+        final body = utf8.decode(bytes, allowMalformed: true);
+        return _parametersToDropFromMessage(body, payload);
+      } catch (_) {
+        // 读响应体失败时退回 Dio 自带的错误文案，不吞掉原始 400。
+      }
+    }
+    return _parametersToDrop(error, payload);
+  }
+
   Dio _client(AiProviderConfig config) {
     final override = _dioOverride;
     if (override != null) {
@@ -259,9 +307,7 @@ class AiJsonClient {
     );
   }
 
-  static bool _isDeepSeek(AiProviderConfig config) =>
-      config.id == 'deepseek' ||
-      config.effectiveBaseUrl.toLowerCase().contains('deepseek');
+  static bool _isDeepSeek(AiProviderConfig config) => config.isDeepSeek;
 
   /// 构造 chat/completions 请求体。
   @visibleForTesting
@@ -434,15 +480,54 @@ class AiJsonClient {
     )..['stream'] = true;
     _applyRestrictions(config, payload, await _restrictionsFor(config));
     try {
-      final response = await AiTiming.measure(
-        'upload',
-        () => dio.post<ResponseBody>(
-          '/chat/completions',
-          data: payload,
-          options: Options(responseType: ResponseType.stream),
-          cancelToken: cancelToken,
-        ),
-      );
+      Response<ResponseBody> response;
+      try {
+        response = await AiTiming.measure(
+          'upload',
+          () => dio.post<ResponseBody>(
+            '/chat/completions',
+            data: payload,
+            options: Options(responseType: ResponseType.stream),
+            cancelToken: cancelToken,
+          ),
+        );
+      } on DioException catch (e) {
+        final removable = await _streamingParametersToDrop(e, payload);
+        if (removable.isEmpty) rethrow;
+        final fallbackPayload = Map<String, dynamic>.from(payload);
+        for (final key in removable) {
+          fallbackPayload.remove(key);
+        }
+        try {
+          response = await AiTiming.measure(
+            'upload',
+            () => dio.post<ResponseBody>(
+              '/chat/completions',
+              data: fallbackPayload,
+              options: Options(responseType: ResponseType.stream),
+              cancelToken: cancelToken,
+            ),
+          );
+          final dropped = removable.toList()..sort();
+          final notice = 'AI 服务不接受参数 ${dropped.join(', ')}，'
+              '流式请求已去掉该参数重试成功（${config.displayName}/${config.model}）';
+          lastJsonModeFallbackNotice = notice;
+          debugPrint('[AiJsonClient] $notice');
+          await _rememberRestrictions(config, removable);
+        } on DioException catch (fallbackError) {
+          final kind = _classify(fallbackError);
+          final dropped = removable.toList()..sort();
+          final message = '400 流式参数降级重试失败（已去掉 ${dropped.join(', ')}）：'
+              '${_describeDio(fallbackError, kind)}';
+          lastJsonModeFallbackNotice = message;
+          debugPrint('[AiJsonClient] $message');
+          throw AiJsonException(
+            kind,
+            message,
+            statusCode: fallbackError.response?.statusCode,
+          );
+        }
+      }
       final stream = response.data?.stream;
       if (stream == null) {
         throw const AiJsonException(AiJsonErrorKind.invalidJson, 'AI 响应缺少内容流');

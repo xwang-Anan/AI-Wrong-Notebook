@@ -71,7 +71,7 @@ class AiProviderPreset {
     AiProviderPreset(
       id: 'kimi-coding',
       displayName: 'Kimi 订阅会员',
-      baseUrl: 'https://api.moonshot.com/coding/v1',
+      baseUrl: 'https://api.kimi.com/coding/v1',
       signUpUrl: 'https://www.kimi.com/coding',
       isRecommended: false,
       defaultModel: '',
@@ -80,7 +80,9 @@ class AiProviderPreset {
           '该 Key 与开放平台 api.moonshot.cn 的 Key 不互通，'
           '且与会员额度共享，会员失效后 Key 不可用。'
           '模型不预置，请点击「获取可用模型」从订阅端点拉取；'
-          '默认模型是否支持图片识题以实际模型为准。',
+          'Kimi 订阅模型以代码/文本场景为主，预设不保证支持图片识题；'
+          '请选择模型后点击「测试连接」，该测试会发送图片探针，'
+          '仅测试通过的模型可用于拍题。',
     ),
   ];
 
@@ -95,7 +97,9 @@ class AiProviderPreset {
               (normalizedBaseUrl == 'https://api.deepseek.com' ||
                   normalizedBaseUrl == 'https://api.deepseek.com/v1')) ||
           (preset.id == 'kimi-coding' &&
-              (normalizedBaseUrl == 'https://api.moonshot.com/coding/v1' ||
+              (normalizedBaseUrl == 'https://api.kimi.com/coding/v1' ||
+                  normalizedBaseUrl == 'https://api.kimi.com/coding' ||
+                  normalizedBaseUrl == 'https://api.moonshot.com/coding/v1' ||
                   normalizedBaseUrl == 'https://api.moonshot.com/coding'))) {
         return preset;
       }

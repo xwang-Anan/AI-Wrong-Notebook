@@ -47,6 +47,7 @@ import 'package:smart_wrong_notebook/src/features/analysis/presentation/exercise
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/question_text_correction_screen.dart';
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/subject_analysis_screen.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/image_crop_screen.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/question_correction_screen.dart';
 import 'package:smart_wrong_notebook/src/features/home/presentation/home_screen.dart';
 import 'package:smart_wrong_notebook/src/features/materials/presentation/material_capture_screen.dart';
@@ -352,17 +353,34 @@ class _AppRootState extends State<AppRoot> {
     } catch (error) {
       startupWarnings.add('AI Key 加密迁移失败（${error.runtimeType}），下次启动会自动重试');
     }
-    // T2：存量原图按 EXIF 方向逐批扶正；已扶正/已完成的路径会跳过，
-    // 失败项写入迁移记录并在下次启动续跑，启动提示不静默隐藏。
-    try {
-      final imageOrientationReport =
-          await ImageOrientationMigrationService(db).migrateAll();
-      if (imageOrientationReport.failed > 0) {
-        startupWarnings.add(
-            '有 ${imageOrientationReport.failed} 张旧图片方向校正失败（已记录，下次启动会继续重试）');
-      }
-    } catch (error) {
-      startupWarnings.add('旧图片方向迁移失败（${error.runtimeType}），下次启动会自动重试');
+    // U6：存量原图方向迁移改后台分批执行，不阻塞首启；失败记录仍持久化并提示。
+    final messengerKey = GlobalKey<ScaffoldMessengerState>();
+    final imageOrientationMigration =
+        ImageOrientationMigrationService(db).scheduleStartupMigration();
+    if (imageOrientationMigration != null) {
+      unawaited(imageOrientationMigration.then((report) {
+        if (report.failed <= 0) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          messengerKey.currentState?.showSnackBar(
+            SnackBar(
+              content: Text(
+                '有 ${report.failed} 张旧图片方向校正失败（已记录，下次启动会继续重试）',
+              ),
+            ),
+          );
+        });
+      }).catchError((Object error) {
+        debugPrint('[AppRoot] 旧图片方向迁移失败：$error');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          messengerKey.currentState?.showSnackBar(
+            SnackBar(
+              content: Text(
+                '旧图片方向迁移失败（${error.runtimeType}），下次启动会自动重试',
+              ),
+            ),
+          );
+        });
+      }));
     }
     final settingsRepo = DriftSettingsRepository(db, secretStore: secretStore);
     final questionRepo = DriftQuestionRepository(
@@ -412,10 +430,15 @@ class _AppRootState extends State<AppRoot> {
     );
 
     final navigatorKey = GlobalKey<NavigatorState>();
-    final messengerKey = GlobalKey<ScaffoldMessengerState>();
     final router = GoRouter(
       navigatorKey: navigatorKey,
       initialLocation: '/',
+      redirect: (context, state) {
+        unawaited(
+          CaptureOrientationSession.onRouteChanged(state.matchedLocation),
+        );
+        return null;
+      },
       routes: [
         GoRoute(
             path: '/onboarding',

@@ -37,14 +37,16 @@ void main() {
     await db.close();
   });
 
-  test('记录作答会写入 attempts、attempt_knowledge_points 与 knowledge_mastery', () async {
+  test('记录作答会写入 attempts、attempt_knowledge_points 与 knowledge_mastery',
+      () async {
     final result = await service.recordAttempt(
       questionId: 'q-1',
       isCorrect: true,
       context: 'review',
       knowledgePoints: const [
         AttemptKnowledgeLink(knowledgePointId: 'kp-fraction'),
-        AttemptKnowledgeLink(knowledgePointId: 'kp-multiply', role: 'secondary', weight: 0.6),
+        AttemptKnowledgeLink(
+            knowledgePointId: 'kp-multiply', role: 'secondary', weight: 0.6),
       ],
     );
     expect(result.attemptId, isNotEmpty);
@@ -60,7 +62,8 @@ void main() {
     expect(links.length, 2);
 
     final masteryRows = await db.select(db.knowledgeMastery).get();
-    expect(masteryRows.map((r) => r.knowledgePointId).toSet(), {'kp-fraction', 'kp-multiply'});
+    expect(masteryRows.map((r) => r.knowledgePointId).toSet(),
+        {'kp-fraction', 'kp-multiply'});
 
     final snapshot = await service.masteryFor('kp-fraction');
     expect(snapshot, isNotNull);
@@ -73,7 +76,9 @@ void main() {
       questionId: 'q-1',
       isCorrect: false,
       errorType: '计算错误',
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
       createdAt: fixedNow.subtract(const Duration(days: 1)),
     );
     await service.recordAttempt(
@@ -81,7 +86,8 @@ void main() {
       isCorrect: true,
       knowledgePoints: const [
         AttemptKnowledgeLink(knowledgePointId: 'kp-fraction'),
-        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction', role: 'secondary'),
+        AttemptKnowledgeLink(
+            knowledgePointId: 'kp-fraction', role: 'secondary'),
       ],
     );
     final links = await db.select(db.attemptKnowledgePoints).get();
@@ -154,6 +160,22 @@ void main() {
     expect(links, hasLength(1));
   });
 
+  test('U7 试卷降级题行被删除后仍按主考点 0.5 权重标识低置信', () async {
+    await service.recordAttempt(
+      questionId: 'q-1',
+      exerciseId: 'ex-deleted',
+      context: 'paper',
+      isCorrect: true,
+      knowledgePoints: const <AttemptKnowledgeLink>[
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction', weight: 0.5),
+      ],
+    );
+    final snapshot = await service.masteryFor('kp-fraction');
+    expect(snapshot, isNotNull);
+    expect(snapshot!.score, lessThanOrEqualTo(0.84));
+    expect(snapshot.cause, contains('仅有降级生成题答对证据'));
+  });
+
   test('P3 家长改判覆盖最近练习题作答并重算掌握度', () async {
     await db.into(db.questionKnowledgePoints).insert(
           QuestionKnowledgePointsCompanion.insert(
@@ -191,7 +213,9 @@ void main() {
       questionId: 'q-1',
       isCorrect: null,
       result: 'pending',
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     final snapshot = await service.masteryFor('kp-fraction');
     expect(snapshot!.evidenceCount, 0);
@@ -203,13 +227,17 @@ void main() {
       questionId: 'q-1',
       isCorrect: false,
       errorType: '计算错误',
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-multiply')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-multiply')
+      ],
       createdAt: fixedNow.subtract(const Duration(days: 2)),
     );
     await service.recordAttempt(
       questionId: 'q-2',
       isCorrect: true,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
       createdAt: fixedNow.subtract(const Duration(days: 2)),
     );
     final ranked = await service.rankedWeakPointsForSubject('math');
@@ -224,7 +252,9 @@ void main() {
     await service.recordAttempt(
       questionId: 'q-1',
       isCorrect: true,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     var schedule = await service.scheduleFor('kp-fraction');
     expect(schedule!.intervalDays, 1);
@@ -236,7 +266,9 @@ void main() {
     await service.recordAttempt(
       questionId: 'q-2',
       isCorrect: true,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     schedule = await service.scheduleFor('kp-fraction');
     expect(schedule!.intervalDays, 1);
@@ -247,7 +279,9 @@ void main() {
     await service.recordAttempt(
       questionId: 'q-3',
       isCorrect: true,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     schedule = await service.scheduleFor('kp-fraction');
     expect(schedule!.intervalDays, 2);
@@ -258,14 +292,17 @@ void main() {
     await service.recordAttempt(
       questionId: 'q-4',
       isCorrect: false,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     schedule = await service.scheduleFor('kp-fraction');
     expect(schedule!.intervalDays, 1);
     expect(schedule.reviewCount, 3);
 
     expect(
-      (await service.dueForReview(now: fixedNow)).where((r) => r.knowledgePointId == 'kp-fraction'),
+      (await service.dueForReview(now: fixedNow))
+          .where((r) => r.knowledgePointId == 'kp-fraction'),
       isEmpty,
     );
     expect(
@@ -279,12 +316,16 @@ void main() {
     await service.recordAttempt(
       context: 'practice',
       isCorrect: false,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     await service.recordAttempt(
       context: 'self_assess',
       isCorrect: true,
-      knowledgePoints: const [AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')],
+      knowledgePoints: const [
+        AttemptKnowledgeLink(knowledgePointId: 'kp-fraction')
+      ],
     );
     final snapshot = await service.masteryFor('kp-fraction');
     // 0.3 / (1.0 + 0.3) = 0.2307...；若自评按满权重则会变成 0.5。

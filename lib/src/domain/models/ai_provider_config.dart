@@ -22,17 +22,27 @@ class AiProviderConfig {
   final String? reasoningEffort;
 
   /// 是否为 DeepSeek 官方服务。
-  bool get isDeepSeek =>
-      id.toLowerCase() == 'deepseek' ||
-      baseUrl.toLowerCase().contains('deepseek');
+  bool get isDeepSeek {
+    final lowerUrl = baseUrl.trim().toLowerCase();
+    // Kimi 地址优先判为非 DeepSeek，避免给 Kimi 发送 thinking 等专属参数；
+    // 其余兼容地址/本地测试地址保留 id 判定，兼容旧配置与测试替身。
+    if (lowerUrl.contains('kimi') || lowerUrl.contains('moonshot')) {
+      return false;
+    }
+    if (lowerUrl.contains('deepseek')) return true;
+    return id.toLowerCase() == 'deepseek';
+  }
 
   /// Kimi 订阅会员（Kimi Code）：固定采样参数、思考参数与开放平台不同。
   bool get isKimiCoding {
     final lowerId = id.toLowerCase();
     final lowerUrl = effectiveBaseUrl.toLowerCase();
-    return lowerId == 'kimi-coding' ||
+    return lowerUrl.contains('api.kimi.com/coding') ||
+        lowerUrl.contains('kimi.com/coding') ||
         lowerUrl.contains('api.moonshot.com/coding') ||
-        lowerUrl.contains('moonshot.com/coding');
+        lowerUrl.contains('moonshot.com/coding') ||
+        (lowerId == 'kimi-coding' &&
+            (lowerUrl.contains('kimi.com') || lowerUrl.isEmpty));
   }
 
   /// Keeps previously saved VBcode configurations on the canonical API host.
@@ -42,6 +52,12 @@ class AiProviderConfig {
     final normalized = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
     if (normalized.toLowerCase() == 'https://vbcode.io/v1') {
       return 'https://www.vbcode.io/v1';
+    }
+    final lower = normalized.toLowerCase();
+    if (lower == 'https://api.moonshot.com/coding/v1' ||
+        lower == 'https://api.moonshot.com/coding' ||
+        lower == 'https://api.kimi.com/coding/') {
+      return 'https://api.kimi.com/coding/v1';
     }
     return normalized;
   }

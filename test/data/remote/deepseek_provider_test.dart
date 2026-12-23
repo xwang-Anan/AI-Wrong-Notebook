@@ -176,11 +176,12 @@ void main() {
   });
 
   group('Kimi 订阅会员', () {
-    test('T13 Kimi Code 预设存在且不预置模型', () {
+    test('T13/U4 Kimi Code 预设使用新订阅地址且不预置模型', () {
       final preset = AiProviderPreset.supported
           .firstWhere((item) => item.id == 'kimi-coding');
       expect(preset.displayName, 'Kimi 订阅会员');
-      expect(preset.baseUrl, 'https://api.moonshot.com/coding/v1');
+      // U4：旧测试锁定 api.moonshot.com/coding/v1，按新契约同步为 api.kimi.com。
+      expect(preset.baseUrl, 'https://api.kimi.com/coding/v1');
       expect(preset.defaultModel, isEmpty);
       expect(preset.keyHint, contains('不互通'));
       expect(preset.keyHint, contains('模型'));

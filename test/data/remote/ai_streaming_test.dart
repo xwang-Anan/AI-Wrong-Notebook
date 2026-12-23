@@ -33,7 +33,8 @@ ResponseBody _sse(List<String> lines) {
   // 故意按 3 字节切块，验证多字节 UTF-8 字符跨 chunk 时不会乱码。
   final chunks = <Uint8List>[];
   for (var i = 0; i < bytes.length; i += 3) {
-    chunks.add(Uint8List.fromList(bytes.sublist(i, i + 3 > bytes.length ? bytes.length : i + 3)));
+    chunks.add(Uint8List.fromList(
+        bytes.sublist(i, i + 3 > bytes.length ? bytes.length : i + 3)));
   }
   return ResponseBody(
     Stream<Uint8List>.fromIterable(chunks),
@@ -106,5 +107,34 @@ void main() {
           .having((e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
     );
     expect(server.requests, hasLength(1));
+  });
+
+  test('U8 流式请求 400 点名 temperature 时去参重试一次成功', () async {
+    var calls = 0;
+    final server = MockAiServer((_) {
+      calls++;
+      if (calls == 1) {
+        return MockAiServer.error(400, 'invalid temperature');
+      }
+      return _sse(<String>[
+        _delta('{"ok":true}'),
+        _finish('stop'),
+        '[DONE]',
+      ]);
+    });
+    final full = await _client(server).chatTextStreaming(
+      _deepseek,
+      messages: _messages,
+    );
+    expect(full, '{"ok":true}');
+    expect(calls, 2);
+    final first = server.requests[0].data as Map<String, dynamic>;
+    final second = server.requests[1].data as Map<String, dynamic>;
+    expect(first.containsKey('temperature'), isTrue);
+    expect(second.containsKey('temperature'), isFalse);
+    expect(
+      AiJsonClient.lastJsonModeFallbackNotice,
+      allOf(contains('temperature'), contains('流式')),
+    );
   });
 }

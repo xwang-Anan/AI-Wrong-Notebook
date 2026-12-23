@@ -312,7 +312,12 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
     }
   }
 
-  Future<void> _regenerate(PaperRow paper) async {
+  bool _isCompleted(_PreviewData data) => data.attempts.any(
+        (attempt) =>
+            attempt.status == 'submitted' && attempt.submittedAt != null,
+      );
+
+  Future<void> _regenerate(PaperRow paper, List<PaperItemRow> items) async {
     final blueprint = _blueprintOf(paper);
     if (blueprint == null) {
       _showMessage('试卷蓝图缺失，无法再组一份');
@@ -341,9 +346,15 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
         questionTypeRatios: blueprint.questionTypeRatios,
       );
       final result = await ref.read(paperGenerationServiceProvider).generate(
-            blueprint: next,
-            variantFiller: ref.read(paperVariantFillerProvider),
-          );
+        blueprint: next,
+        variantFiller: ref.read(paperVariantFillerProvider),
+        excludedIdentities: <String>{
+          for (final item in items)
+            item.questionId ??
+                item.seedQuestionId ??
+                '${item.knowledgePointId ?? ''}|${PaperSnapshot.prompt(PaperSnapshot.decode(item.questionSnapshotJson))}',
+        },
+      );
       if (!mounted) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
@@ -361,6 +372,7 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
   List<Widget> _itemWidgets(_PreviewData data) {
     final widgets = <Widget>[];
     final shownMaterials = <String>{};
+    final locked = _isCompleted(data);
     for (var i = 0; i < data.items.length; i++) {
       final item = data.items[i];
       final snapshot = PaperSnapshot.decode(item.questionSnapshotJson);
@@ -380,6 +392,7 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
         item: item,
         showAnswer: _showAnswers,
         busy: _busy,
+        locked: locked,
         canMoveUp: i > 0,
         canMoveDown: i < data.items.length - 1,
         onReplace: () => _replaceItem(data, i),
@@ -427,6 +440,7 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
           }
           final data = snapshot.data!;
           final paper = data.paper;
+          final locked = _isCompleted(data);
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -465,7 +479,8 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
                     children: <Widget>[
                       OutlinedButton(
                         key: const Key('paper-regenerate-button'),
-                        onPressed: _busy ? null : () => _regenerate(paper),
+                        onPressed:
+                            _busy ? null : () => _regenerate(paper, data.items),
                         child: const Text('按同蓝图再组一份'),
                       ),
                       OutlinedButton(
@@ -475,6 +490,17 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
                       ),
                     ],
                   ),
+                  if (locked) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    const Text(
+                      '已完成试卷不可改卷面（换题/移动/改分/删题已锁定），可再组一份或继续做卷。',
+                      key: Key('paper-completed-locked-notice'),
+                      style: TextStyle(
+                        fontSize: AppFontSizes.label,
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
                   ..._itemWidgets(data),
                   const SizedBox(height: AppSpacing.md),
@@ -579,6 +605,7 @@ class _PreviewItemCard extends StatelessWidget {
     required this.item,
     required this.showAnswer,
     required this.busy,
+    required this.locked,
     required this.canMoveUp,
     required this.canMoveDown,
     required this.onReplace,
@@ -592,6 +619,7 @@ class _PreviewItemCard extends StatelessWidget {
   final PaperItemRow item;
   final bool showAnswer;
   final bool busy;
+  final bool locked;
   final bool canMoveUp;
   final bool canMoveDown;
   final VoidCallback onReplace;
@@ -712,38 +740,40 @@ class _PreviewItemCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.xxs,
-            runSpacing: AppSpacing.xxs,
-            children: <Widget>[
-              OutlinedButton(
-                key: ValueKey<String>('paper-replace-item-${item.id}'),
-                onPressed: busy ? null : onReplace,
-                child: const Text('换题'),
-              ),
-              OutlinedButton(
-                key: ValueKey<String>('paper-move-up-${item.id}'),
-                onPressed: busy || !canMoveUp ? null : onMoveUp,
-                child: const Text('上移'),
-              ),
-              OutlinedButton(
-                key: ValueKey<String>('paper-move-down-${item.id}'),
-                onPressed: busy || !canMoveDown ? null : onMoveDown,
-                child: const Text('下移'),
-              ),
-              OutlinedButton(
-                key: ValueKey<String>('paper-points-${item.id}'),
-                onPressed: busy ? null : onEditPoints,
-                child: const Text('改分'),
-              ),
-              OutlinedButton(
-                key: ValueKey<String>('paper-remove-item-${item.id}'),
-                onPressed: busy ? null : onDelete,
-                child: const Text('删题'),
-              ),
-            ],
-          ),
+          if (!locked) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xxs,
+              runSpacing: AppSpacing.xxs,
+              children: <Widget>[
+                OutlinedButton(
+                  key: ValueKey<String>('paper-replace-item-${item.id}'),
+                  onPressed: busy ? null : onReplace,
+                  child: const Text('换题'),
+                ),
+                OutlinedButton(
+                  key: ValueKey<String>('paper-move-up-${item.id}'),
+                  onPressed: busy || !canMoveUp ? null : onMoveUp,
+                  child: const Text('上移'),
+                ),
+                OutlinedButton(
+                  key: ValueKey<String>('paper-move-down-${item.id}'),
+                  onPressed: busy || !canMoveDown ? null : onMoveDown,
+                  child: const Text('下移'),
+                ),
+                OutlinedButton(
+                  key: ValueKey<String>('paper-points-${item.id}'),
+                  onPressed: busy ? null : onEditPoints,
+                  child: const Text('改分'),
+                ),
+                OutlinedButton(
+                  key: ValueKey<String>('paper-remove-item-${item.id}'),
+                  onPressed: busy ? null : onDelete,
+                  child: const Text('删题'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

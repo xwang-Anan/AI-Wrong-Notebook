@@ -107,7 +107,7 @@ void main() {
     expect(links, hasLength(1));
   });
 
-  test('T16 变式答对撤销自动建题，改判为错可重新恢复', () async {
+  test('U10 普通答对保留变式错题，改判按单次错次撤销/恢复（同步旧 T16）', () async {
     await wrong();
     final first = (await variants()).single;
     await wrong(exerciseId: 'ex1');
@@ -123,7 +123,41 @@ void main() {
       isCorrect: true,
       knowledgePointId: 'kp1',
     );
-    expect(await variants(), isEmpty);
+    // 普通答对不再撤销自动建题。
+    expect((await variants()).single.reviewCount, 2);
+    expect((await variants()).single.deletedAt, isNull);
+
+    // 明确改判为对只撤销本次错次（2 -> 1），记录与关联仍在。
+    await service.applyExerciseOutcome(
+      exerciseId: 'ex1',
+      prompt: '若 x+2=5 则 x=',
+      options: const <String>['A. 3', 'B. 4', 'C. 5', 'D. 7'],
+      answer: 'A',
+      explanation: '两边同时减 2 得 x=3',
+      originalQuestionId: 'q1',
+      isCorrect: true,
+      knowledgePointId: 'kp1',
+      regrade: true,
+    );
+    expect((await variants()).single.reviewCount, 1);
+    expect((await variants()).single.deletedAt, isNull);
+    expect(await db.select(db.questionKnowledgePoints).get(), hasLength(1));
+
+    // 再改判一次归零：软删除保留记录，不整删错题。
+    await service.applyExerciseOutcome(
+      exerciseId: 'ex1',
+      prompt: '若 x+2=5 则 x=',
+      options: const <String>['A. 3', 'B. 4', 'C. 5', 'D. 7'],
+      answer: 'A',
+      explanation: '两边同时减 2 得 x=3',
+      originalQuestionId: 'q1',
+      isCorrect: true,
+      knowledgePointId: 'kp1',
+      regrade: true,
+    );
+    final softDeleted = (await variants()).single;
+    expect(softDeleted.reviewCount, 0);
+    expect(softDeleted.deletedAt, isNotNull);
     expect(await db.select(db.questionKnowledgePoints).get(), isEmpty);
     expect(first.source, VariantWrongQuestionService.sourcePaperVariant);
 
@@ -131,5 +165,43 @@ void main() {
     final restored = await variants();
     expect(restored, hasLength(1));
     expect(restored.single.reviewCount, 1);
+    expect(restored.single.deletedAt, isNull);
+  });
+
+  test('U10 变式选项落库保存为可重做练习', () async {
+    await wrong();
+    final row = (await variants()).single;
+    final exercise = await (db.select(db.generatedExercises)
+          ..where((t) => t.questionId.equals(row.id)))
+        .getSingle();
+    expect(exercise.source, VariantWrongQuestionService.sourcePaperVariant);
+    expect(exercise.sourceExerciseId, 'ex1');
+    expect(exercise.question, '若 x+2=5 则 x=');
+    expect(exercise.answer, 'A');
+    expect(exercise.optionsJson, isNotNull);
+    expect(exercise.optionsJson, contains('A. 3'));
+    expect(exercise.optionsJson, contains('D. 7'));
+    expect(exercise.userAnswer, isNull);
+    expect(exercise.isCorrect, isNull);
+  });
+
+  test('U10 变式再错刷新重做练习选项且重置作答记录', () async {
+    await wrong();
+    final row = (await variants()).single;
+    final redo = await (db.select(db.generatedExercises)
+          ..where((t) => t.questionId.equals(row.id)))
+        .getSingle();
+    await (db.update(db.generatedExercises)..where((t) => t.id.equals(redo.id)))
+        .write(const GeneratedExercisesCompanion(
+      userAnswer: Value('B'),
+      isCorrect: Value(false),
+    ));
+    await wrong(prompt: '若 x+2=5 改为 x+3=6 则 x=');
+    final updated = await (db.select(db.generatedExercises)
+          ..where((t) => t.questionId.equals(row.id)))
+        .getSingle();
+    expect(updated.question, '若 x+2=5 改为 x+3=6 则 x=');
+    expect(updated.userAnswer, isNull);
+    expect(updated.isCorrect, isNull);
   });
 }

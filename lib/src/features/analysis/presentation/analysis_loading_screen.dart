@@ -11,6 +11,7 @@ import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import '../../../app/theme/design_tokens.dart';
 
 class AnalysisLoadingScreen extends ConsumerStatefulWidget {
@@ -40,6 +41,9 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CaptureOrientationSession.reapply();
+    });
     _partialSubscription = AnalysisStreamHub.stream.listen((event) {
       if (!mounted) return;
       final questionId = ref.read(currentQuestionProvider)?.id;
@@ -138,9 +142,8 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
   /// 6.7：从后台解析任务实时读取识题进度与已识别文本，避免假进度条。
   QuestionAnalysisTaskSnapshot? _snapshotFor(String? questionId) {
     if (questionId == null || questionId.isEmpty) return null;
-    final tasks =
-        ref.read(backgroundAnalysisTasksProvider).valueOrNull ??
-            const <QuestionAnalysisTaskSnapshot>[];
+    final tasks = ref.read(backgroundAnalysisTasksProvider).valueOrNull ??
+        const <QuestionAnalysisTaskSnapshot>[];
     for (final task in tasks) {
       if (task.handle.parentQuestionId == questionId) return task;
     }
@@ -261,8 +264,8 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
       if (mounted) {
         final snapshot = _snapshotFor(current.id);
         setState(() {
-          final hadPartial = _partialAnalysisText != null ||
-              _pendingPartialText.isNotEmpty;
+          final hadPartial =
+              _partialAnalysisText != null || _pendingPartialText.isNotEmpty;
           _clearPartialAnalysis();
           _errorMessage = hadPartial
               ? '${e.toString()}\nAI 输出中断，未完成的结果已丢弃，已识别的题目内容已保留。'
@@ -277,12 +280,11 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
       if (mounted) {
         final snapshot = _snapshotFor(current.id);
         setState(() {
-          final hadPartial = _partialAnalysisText != null ||
-              _pendingPartialText.isNotEmpty;
+          final hadPartial =
+              _partialAnalysisText != null || _pendingPartialText.isNotEmpty;
           _clearPartialAnalysis();
-          _errorMessage = hadPartial
-              ? '解析失败：$e\n未完成的流式输出已丢弃，已识别的题目内容已保留。'
-              : '解析失败：$e';
+          _errorMessage =
+              hadPartial ? '解析失败：$e\n未完成的流式输出已丢弃，已识别的题目内容已保留。' : '解析失败：$e';
           _debugInfo = debugInfo;
           _lastRecognizedText = snapshot?.displayQuestionText;
         });
@@ -382,7 +384,8 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: AppFontSizes.caption, color: Color(0xFF9A3412)),
+              style: const TextStyle(
+                  fontSize: AppFontSizes.caption, color: Color(0xFF9A3412)),
             ),
             if (_lastRecognizedText != null &&
                 _lastRecognizedText!.trim().isNotEmpty &&
@@ -403,14 +406,16 @@ class _AnalysisLoadingScreenState extends ConsumerState<AnalysisLoadingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   const Text('调试信息:',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSizes.caption)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: AppFontSizes.caption)),
                   const SizedBox(height: 8),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Text(_debugInfo ?? '',
                         style: const TextStyle(
-                            fontSize: AppFontSizes.caption, fontFamily: 'monospace')),
+                            fontSize: AppFontSizes.caption,
+                            fontFamily: 'monospace')),
                   ),
                 ],
               ),
@@ -481,101 +486,103 @@ class _LoadingViewState extends State<_LoadingView> {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: eink
-                    ? colorScheme.surface
-                    : Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF6366F1).withValues(alpha: 0.18)
-                        : const Color(0xFFEEF2FF),
-                borderRadius: BorderRadius.circular(44),
-                border: eink
-                    ? Border.all(color: colorScheme.outline, width: 1.5)
-                    : null,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  color: eink
+                      ? colorScheme.surface
+                      : Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF6366F1).withValues(alpha: 0.18)
+                          : const Color(0xFFEEF2FF),
+                  borderRadius: BorderRadius.circular(44),
+                  border: eink
+                      ? Border.all(color: colorScheme.outline, width: 1.5)
+                      : null,
+                ),
+                // 墨水屏上不再旋转：整块区域每帧刷新会留下明显的圆形残影。
+                child: Icon(
+                  CupertinoIcons.smiley,
+                  size: 44,
+                  color: eink ? colorScheme.primary : const Color(0xFF6366F1),
+                ),
               ),
-              // 墨水屏上不再旋转：整块区域每帧刷新会留下明显的圆形残影。
-              child: Icon(
-                CupertinoIcons.smiley,
-                size: 44,
-                color: eink ? colorScheme.primary : const Color(0xFF6366F1),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: 220,
+                child: LinearProgressIndicator(
+                  // 墨水屏使用确定进度条：只在步骤变化时重绘。
+                  value: eink ? progress : null,
+                  minHeight: eink ? 6 : 4,
+                  color: colorScheme.primary,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
+                ),
               ),
-            ),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: 220,
-              child: LinearProgressIndicator(
-                // 墨水屏使用确定进度条：只在步骤变化时重绘。
-                value: eink ? progress : null,
-                minHeight: eink ? 6 : 4,
-                color: colorScheme.primary,
-                backgroundColor: colorScheme.surfaceContainerHighest,
+              const SizedBox(height: 20),
+              Text(
+                '第 ${widget.step + 1} / $total 步',
+                style: theme.textTheme.bodySmall,
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              '第 ${widget.step + 1} / $total 步',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.progressText ?? widget.steps[widget.step],
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            if (widget.questionCount > 1 ||
-                (widget.recognizedSubject != null &&
-                    widget.recognizedSubject!.isNotEmpty) ||
-                (widget.jobStatus != null &&
-                    widget.jobStatus != AnalysisJobStatus.queued)) ...<Widget>[
               const SizedBox(height: 8),
               Text(
-                [
-                  if (widget.recognizedSubject != null &&
-                      widget.recognizedSubject!.isNotEmpty)
-                    widget.recognizedSubject!,
-                  if (widget.questionCount > 1) '共 ${widget.questionCount} 道题',
-                  if (widget.jobStatus == AnalysisJobStatus.running) '正在解析',
-                  if (widget.jobStatus == AnalysisJobStatus.completed) '解析完成',
-                ].join(' · '),
+                widget.progressText ?? widget.steps[widget.step],
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              if (widget.questionCount > 1 ||
+                  (widget.recognizedSubject != null &&
+                      widget.recognizedSubject!.isNotEmpty) ||
+                  (widget.jobStatus != null &&
+                      widget.jobStatus !=
+                          AnalysisJobStatus.queued)) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(
+                  [
+                    if (widget.recognizedSubject != null &&
+                        widget.recognizedSubject!.isNotEmpty)
+                      widget.recognizedSubject!,
+                    if (widget.questionCount > 1)
+                      '共 ${widget.questionCount} 道题',
+                    if (widget.jobStatus == AnalysisJobStatus.running) '正在解析',
+                    if (widget.jobStatus == AnalysisJobStatus.completed) '解析完成',
+                  ].join(' · '),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (widget.recognizedText != null &&
+                  widget.recognizedText!.trim().isNotEmpty) ...<Widget>[
+                const SizedBox(height: 20),
+                _RecognizedQuestionCard(text: widget.recognizedText!),
+              ],
+              if (widget.partialAnalysisText != null &&
+                  widget.partialAnalysisText!.trim().isNotEmpty) ...<Widget>[
+                const SizedBox(height: 16),
+                _PartialAnalysisCard(text: widget.partialAnalysisText!),
+              ],
+              if (widget.onContinueInBackground != null) ...<Widget>[
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  onPressed: widget.onContinueInBackground,
+                  icon: const Icon(CupertinoIcons.camera, size: 18),
+                  label: const Text('继续录题'),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                widget.progressText != null
+                    ? '多题依次分析中，请稍候...'
+                    : 'AI 正在生成学习分析，请稍候...',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
-            if (widget.recognizedText != null &&
-                widget.recognizedText!.trim().isNotEmpty) ...<Widget>[
-              const SizedBox(height: 20),
-              _RecognizedQuestionCard(text: widget.recognizedText!),
-            ],
-            if (widget.partialAnalysisText != null &&
-                widget.partialAnalysisText!.trim().isNotEmpty) ...<Widget>[
-              const SizedBox(height: 16),
-              _PartialAnalysisCard(text: widget.partialAnalysisText!),
-            ],
-            if (widget.onContinueInBackground != null) ...<Widget>[
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: widget.onContinueInBackground,
-                icon: const Icon(CupertinoIcons.camera, size: 18),
-                label: const Text('继续录题'),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              widget.progressText != null
-                  ? '多题依次分析中，请稍候...'
-                  : 'AI 正在生成学习分析，请稍候...',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
           ),
         ),
       ),

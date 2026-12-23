@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/variant_wrong_question_service.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 import 'package:smart_wrong_notebook/src/domain/models/exercise_generation_spec.dart';
 
@@ -412,6 +413,185 @@ void main() {
     final pendingRow = (await throwing.itemsOf(pendingAttempt.id)).single;
     expect(pendingRow.isCorrect, isNull);
     expect(pendingRow.score, isNull);
+  });
+
+  test('U10 变式题普通答对保留错题，改判按单次错次撤销/恢复且不整删', () async {
+    final snapshot = <String, dynamic>{
+      'prompt': '变式：若 x+2=5 则 x=?',
+      'options': <Map<String, String>>[
+        {'key': 'A', 'text': '3'},
+        {'key': 'B', 'text': '4'},
+      ],
+      'answer': 'A',
+      'explanation': 'x=3',
+      'questionType': 'choice',
+      'difficulty': 'standard',
+      'knowledgePointId': 'kp1',
+      'source': 'variant',
+      'exerciseId': 'vex1',
+    };
+    final variantPaper = await repository.createPaper(
+      blueprint: const PaperBlueprint(
+        title: 'U10 变式改判',
+        subjectId: 'math',
+        knowledgePointIds: ['kp1'],
+        totalQuestions: 1,
+        totalScore: 10,
+      ),
+      items: <PaperSelectedItem>[
+        PaperSelectedItem(
+          candidate: PaperCandidate(
+            source: 'variant',
+            exerciseId: 'vex1',
+            knowledgePointId: 'kp1',
+            difficulty: 'standard',
+            questionType: 'choice',
+            prompt: '变式：若 x+2=5 则 x=?',
+            answer: 'A',
+            snapshot: snapshot,
+          ),
+          priorityScore: 1,
+          reason: 'U10',
+          points: 10,
+        ),
+      ],
+    );
+    final item = (await repository.itemsOf(variantPaper.id)).single;
+    Future<QuestionRecord> variantRecord() async {
+      final rows = await (db.select(db.questionRecords)
+            ..where((t) => t.source
+                .equals(VariantWrongQuestionService.sourcePaperVariant)))
+          .get();
+      expect(rows, hasLength(1));
+      return rows.single;
+    }
+
+    // 第一次答错：自动建变式错题，并落库可重做选项。
+    final first = await service.startAttempt(variantPaper.id);
+    await service.submitAttempt(
+      attemptId: first.id,
+      answers: <String, String>{item.id: 'B'},
+    );
+    var record = await variantRecord();
+    expect(record.reviewCount, 1);
+    expect(record.deletedAt, isNull);
+    final redoExercises = await (db.select(db.generatedExercises)
+          ..where((t) => t.questionId.equals(record.id)))
+        .get();
+    expect(redoExercises, hasLength(1));
+    expect(redoExercises.single.optionsJson, contains('"A"'));
+    expect(redoExercises.single.optionsJson, contains('"3"'));
+
+    // 第二次普通答对：不删已有变式错题。
+    final second = await service.startAttempt(variantPaper.id);
+    await service.submitAttempt(
+      attemptId: second.id,
+      answers: <String, String>{item.id: 'A'},
+    );
+    record = await variantRecord();
+    expect(record.reviewCount, 1);
+    expect(record.deletedAt, isNull);
+
+    // 改判第二次为错：错次 +1。
+    await service.regradeItem(
+      attemptId: second.id,
+      paperItemId: item.id,
+      correct: false,
+    );
+    record = await variantRecord();
+    expect(record.reviewCount, 2);
+    var secondAttempt = (await service.byId(second.id))!;
+    expect(secondAttempt.correctCount, 0);
+    expect(secondAttempt.totalScore, 0);
+
+    // 改判第二次为对：只撤销本次错次（2 -> 1）。
+    await service.regradeItem(
+      attemptId: second.id,
+      paperItemId: item.id,
+      correct: true,
+    );
+    record = await variantRecord();
+    expect(record.reviewCount, 1);
+    expect(record.deletedAt, isNull);
+    secondAttempt = (await service.byId(second.id))!;
+    expect(secondAttempt.correctCount, 1);
+    expect(secondAttempt.totalScore, 10);
+
+    // 改判第一次为对：归零软删除保留记录，再改判为错可恢复。
+    await service.regradeItem(
+      attemptId: first.id,
+      paperItemId: item.id,
+      correct: true,
+    );
+    record = await variantRecord();
+    expect(record.reviewCount, 0);
+    expect(record.deletedAt, isNotNull);
+    await service.regradeItem(
+      attemptId: first.id,
+      paperItemId: item.id,
+      correct: false,
+    );
+    record = await variantRecord();
+    expect(record.reviewCount, 1);
+    expect(record.deletedAt, isNull);
+  });
+
+  test('U10 原题普通答对不删已有错题，改判只增减本次错次', () async {
+    final judged = PaperAttemptService(
+      db,
+      papers: repository,
+      clock: () => now,
+      solutionJudge: ({
+        required prompt,
+        required userAnswer,
+        required correctAnswer,
+        required options,
+      }) async =>
+          userAnswer == correctAnswer,
+    );
+    final original = items.firstWhere((i) => i.source == 'original');
+    Future<QuestionRecord> originalRecord() async {
+      return (db.select(db.questionRecords)..where((t) => t.id.equals('q1')))
+          .getSingle();
+    }
+
+    final first = await judged.startAttempt(paper.id);
+    await judged.submitAttempt(
+      attemptId: first.id,
+      answers: <String, String>{original.id: '错误过程'},
+    );
+    var record = await originalRecord();
+    expect(record.reviewCount, 1);
+
+    // 普通答对不改写原错题（也不删除）。
+    final second = await judged.startAttempt(paper.id);
+    await judged.submitAttempt(
+      attemptId: second.id,
+      answers: <String, String>{original.id: '证明略'},
+    );
+    record = await originalRecord();
+    expect(record.reviewCount, 1);
+    expect(record.deletedAt, isNull);
+
+    // 改判第一次为对：撤销本次错次但不删除原错题。
+    await judged.regradeItem(
+      attemptId: first.id,
+      paperItemId: original.id,
+      correct: true,
+    );
+    record = await originalRecord();
+    expect(record.reviewCount, 0);
+    expect(record.deletedAt, isNull);
+
+    // 改判第二次为错：补回本次错次。
+    await judged.regradeItem(
+      attemptId: second.id,
+      paperItemId: original.id,
+      correct: false,
+    );
+    record = await originalRecord();
+    expect(record.reviewCount, 1);
+    expect(record.deletedAt, isNull);
   });
 }
 

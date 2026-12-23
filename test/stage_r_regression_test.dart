@@ -217,7 +217,11 @@ void main() {
         ]);
         b.insertAll(db.questionRecords, [
           _question('q-cross', text: '跨科题'),
-          _question('q-pending', text: '待整理题'),
+          _question(
+            'q-pending',
+            text: '待整理题',
+            createdAt: _now.subtract(const Duration(minutes: 1)),
+          ),
         ]);
         b.insertAll(db.questionKnowledgePoints, [
           _link('q-cross', 'p-math'),
@@ -253,6 +257,12 @@ void main() {
           .firstWhere((p) => p.isPending && p.questionCount > 0);
       expect(pending.cause, contains('科目识别失败'));
       expect(pending.cause, contains('无可用知识点'));
+      final domainGroups = index.domainGroupsFor(
+        NotebookPointFilter.all,
+        subject: Subject.math,
+      );
+      expect(domainGroups, isNotEmpty);
+      expect(domainGroups.last.isPendingGroup, isTrue);
     });
 
     testWidgets('编辑器不显示隐藏/兜底点，跨科已关联点可见且保存不丢失', (tester) async {
@@ -666,6 +676,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('home-stats-error')), findsOneWidget);
       expect(find.textContaining('统计加载失败'), findsOneWidget);
+      expect(find.byKey(const Key('home-inbox-button')), findsOneWidget);
+      expect(find.text('待整理收件箱'), findsOneWidget);
     });
 
     testWidgets('复习队列加载失败时显示错误提示', (tester) async {

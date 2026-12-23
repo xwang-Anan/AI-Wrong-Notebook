@@ -136,6 +136,18 @@ class DriftAnalysisJobRepository implements AnalysisJobRepository {
               dependency.status == AnalysisJobStatus.cancelled,
         );
         if (hasInvalidDependency) {
+          final failedDependency = dependencies.firstWhere(
+            (dependency) =>
+                dependency == null ||
+                dependency.status == AnalysisJobStatus.failed ||
+                dependency.status == AnalysisJobStatus.cancelled,
+          );
+          final reason = failedDependency?.errorMessage?.trim();
+          final errorMessage = reason != null && reason.isNotEmpty
+              ? '前置 AI 任务失败：$reason'
+              : failedDependency == null
+                  ? '前置 AI 任务不存在，当前任务已停止。'
+                  : '前置 AI 任务未完成（状态：${failedDependency.status.name}），当前任务已停止。';
           final now = DateTime.now();
           await (_db.update(_db.analysisJobs)
                 ..where((table) =>
@@ -143,7 +155,7 @@ class DriftAnalysisJobRepository implements AnalysisJobRepository {
                     table.status.equals(AnalysisJobStatus.queued.name)))
               .write(db.AnalysisJobsCompanion(
             status: Value(AnalysisJobStatus.failed.name),
-            errorMessage: const Value('前置 AI 任务失败，当前任务已停止。'),
+            errorMessage: Value(errorMessage),
             updatedAt: Value(now),
             completedAt: Value(now),
           ));

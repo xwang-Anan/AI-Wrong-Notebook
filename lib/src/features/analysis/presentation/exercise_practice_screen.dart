@@ -8,6 +8,7 @@ import 'package:smart_wrong_notebook/src/domain/models/generated_exercise.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/services/answer_equivalence.dart';
 import 'package:smart_wrong_notebook/src/domain/services/exercise_round_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/variant_wrong_question_service.dart';
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/widgets/geometry_diagram_widget.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
 import '../../../app/theme/design_tokens.dart';
@@ -894,6 +895,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
         exercise: exercise,
         originalQuestionId: currentQuestion.id,
         isCorrect: isCorrect,
+        regrade: false,
       );
     }
   }
@@ -936,6 +938,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     bool isCorrect,
   ) async {
     final exercise = exercises[index];
+    final previousIsCorrect = exercise.isCorrect;
     setState(() {
       exercises[index] = exercise.copyWith(isCorrect: isCorrect);
       _pendingJudgement.remove(exercise.id);
@@ -990,6 +993,7 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
           exercise: exercise,
           originalQuestionId: currentQuestion.id,
           isCorrect: isCorrect,
+          regrade: previousIsCorrect != null && previousIsCorrect != isCorrect,
         );
       } catch (e) {
         debugPrint('[ExercisePractice] 家长改判保存失败: $e');
@@ -1002,15 +1006,20 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
     }
   }
 
-  /// T16：练习变式题答错自动进入错题本，改判/答对撤销自动建题。
+  /// 变式题答错入错题本；普通答对保留历史，只有改判才撤销/恢复错次。
   Future<void> _syncVariantWrong({
     required GeneratedExercise exercise,
     required String originalQuestionId,
     required bool isCorrect,
+    required bool regrade,
   }) async {
     try {
+      final exerciseId =
+          exercise.source == VariantWrongQuestionService.sourcePaperVariant
+              ? (exercise.sourceExerciseId ?? '')
+              : exercise.id;
       await ref.read(variantWrongQuestionServiceProvider).applyExerciseOutcome(
-            exerciseId: exercise.id,
+            exerciseId: exerciseId,
             prompt: exercise.question,
             options: exercise.options ?? const <String>[],
             answer: exercise.answer,
@@ -1020,9 +1029,10 @@ class _ExercisePracticeState extends ConsumerState<ExercisePracticeScreen> {
             knowledgePointId: exercise.knowledgePointId,
             questionType: exercise.questionType ?? 'choice',
             difficulty: exercise.difficulty,
+            regrade: regrade,
           );
     } catch (e) {
-      debugPrint('[ExercisePractice] T16 变式错题本同步失败: $e');
+      debugPrint('[ExercisePractice] 变式错题本同步失败: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('变式错题本同步失败：$e')),

@@ -139,6 +139,30 @@ void main() {
     );
   });
 
+  test('依赖任务失败时把原始错误透传给后续任务', () async {
+    final failedAt = DateTime(2026, 7, 13, 17, 1);
+    await repository.enqueue(job('extract').copyWith(
+      status: AnalysisJobStatus.failed,
+      errorMessage: 'AI 输出达到最大长度被截断，结果不完整',
+      updatedAt: failedAt,
+      completedAt: failedAt,
+    ));
+    await repository.enqueue(job(
+      'first-pass',
+      dependencies: const <String>['extract'],
+    ));
+
+    await executor.processUntilIdle();
+
+    final dependent = await repository.getById('first-pass');
+    expect(dependent?.status, AnalysisJobStatus.failed);
+    expect(
+      dependent?.errorMessage,
+      contains('AI 输出达到最大长度被截断，结果不完整'),
+    );
+    expect(runner.startedJobIds, isNot(contains('first-pass')));
+  });
+
   test('persists progress reported by the active runner', () async {
     await repository.enqueue(job('job-1'));
 

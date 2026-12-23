@@ -232,5 +232,42 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('U6 后台迁移返回结果、只调度一次且不遗留临时/备份文件', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final rotatedFile = await _writeImage(
+        tempDir,
+        'bg.jpg',
+        _exifJpg(6),
+      );
+      await db.into(db.questionRecords).insert(
+            QuestionRecordsCompanion.insert(
+              id: 'q-bg',
+              subject: 'math',
+              originalText: '题',
+              correctedText: '题',
+              masteryLevel: 'new',
+              contentStatus: 'ready',
+              createdAt: DateTime(2026, 1, 1),
+              updatedAt: DateTime(2026, 1, 1),
+              originalImagePath: Value(rotatedFile.path),
+            ),
+          );
+      final service = ImageOrientationMigrationService(db);
+      final scheduled = service.scheduleStartupMigration(batchSize: 1);
+      expect(scheduled, isNotNull);
+      expect(service.scheduleStartupMigration(batchSize: 1), isNull);
+      final report = await scheduled!;
+      expect(report.rotated, 1);
+      expect(report.pending, 0);
+      final leftovers = tempDir
+          .listSync()
+          .map((entity) => entity.path)
+          .where((path) => path.contains('.orientation-'))
+          .toList();
+      expect(leftovers, isEmpty);
+      expect(img.decodeImage(await rotatedFile.readAsBytes())!.width, 60);
+    });
   });
 }
