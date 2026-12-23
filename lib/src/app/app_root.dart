@@ -31,6 +31,7 @@ import 'package:smart_wrong_notebook/src/data/services/ai_learning_task_coordina
 import 'package:smart_wrong_notebook/src/data/services/ai_key_migration_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/app_analysis_job_runner.dart';
 import 'package:smart_wrong_notebook/src/data/services/backup_service.dart';
+import 'package:smart_wrong_notebook/src/data/services/image_orientation_migration_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/legacy_classification_migrator.dart';
 import 'package:smart_wrong_notebook/src/data/services/material_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
@@ -96,7 +97,8 @@ class _AppRootState extends State<AppRoot> {
   Object? _error;
   String? _notice;
   Widget? _application;
-  final GlobalKey<NavigatorState> _errorNavigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> _errorNavigatorKey =
+      GlobalKey<NavigatorState>();
 
   @override
   void initState() {
@@ -337,8 +339,7 @@ class _AppRootState extends State<AppRoot> {
     try {
       await SeedImporter(db).ensureImported();
     } catch (error) {
-      startupWarnings.add(
-          '知识点种子导入失败（$error），可在「设置 → 关于与数据来源」校验并修复种子数据');
+      startupWarnings.add('知识点种子导入失败（$error），可在「设置 → 关于与数据来源」校验并修复种子数据');
     }
     try {
       await LegacyClassificationMigrator(db).migrate();
@@ -350,6 +351,18 @@ class _AppRootState extends State<AppRoot> {
       await AiKeyMigrationService(db, secretStore: secretStore).migrate();
     } catch (error) {
       startupWarnings.add('AI Key 加密迁移失败（${error.runtimeType}），下次启动会自动重试');
+    }
+    // T2：存量原图按 EXIF 方向逐批扶正；已扶正/已完成的路径会跳过，
+    // 失败项写入迁移记录并在下次启动续跑，启动提示不静默隐藏。
+    try {
+      final imageOrientationReport =
+          await ImageOrientationMigrationService(db).migrateAll();
+      if (imageOrientationReport.failed > 0) {
+        startupWarnings.add(
+            '有 ${imageOrientationReport.failed} 张旧图片方向校正失败（已记录，下次启动会继续重试）');
+      }
+    } catch (error) {
+      startupWarnings.add('旧图片方向迁移失败（${error.runtimeType}），下次启动会自动重试');
     }
     final settingsRepo = DriftSettingsRepository(db, secretStore: secretStore);
     final questionRepo = DriftQuestionRepository(
@@ -447,14 +460,12 @@ class _AppRootState extends State<AppRoot> {
                       path: 'profile',
                       builder: (_, __) => const StudentProfileScreen()),
                   GoRoute(
-                      path: 'about',
-                      builder: (_, __) => const AboutScreen()),
+                      path: 'about', builder: (_, __) => const AboutScreen()),
                   GoRoute(
                       path: 'seed-audit',
                       builder: (_, __) => const SeedAuditScreen()),
                   GoRoute(
-                      path: 'inbox',
-                      builder: (_, __) => const InboxScreen()),
+                      path: 'inbox', builder: (_, __) => const InboxScreen()),
                 ],
               ),
             ]),
@@ -473,10 +484,12 @@ class _AppRootState extends State<AppRoot> {
             builder: (context, state) => const QuestionCorrectionScreen()),
         GoRoute(
             path: '/capture/save-confirmation',
-            builder: (context, state) => const QuestionSaveConfirmationScreen()),
+            builder: (context, state) =>
+                const QuestionSaveConfirmationScreen()),
         GoRoute(
             path: '/capture/split-confirmation',
-            builder: (context, state) => const QuestionSplitConfirmationScreen()),
+            builder: (context, state) =>
+                const QuestionSplitConfirmationScreen()),
         GoRoute(
             path: '/analysis/loading',
             builder: (context, state) => const AnalysisLoadingScreen()),
@@ -655,15 +668,28 @@ class ScaffoldWithNavBar extends StatelessWidget {
   const ScaffoldWithNavBar({required this.navigationShell, super.key});
   final StatefulNavigationShell navigationShell;
 
-  static const _items = <({IconData icon, IconData selectedIcon, String label})>[
-    (icon: CupertinoIcons.house, selectedIcon: CupertinoIcons.house_fill, label: '首页'),
-    (icon: CupertinoIcons.book, selectedIcon: CupertinoIcons.book_fill, label: '错题本'),
+  static const _items =
+      <({IconData icon, IconData selectedIcon, String label})>[
+    (
+      icon: CupertinoIcons.house,
+      selectedIcon: CupertinoIcons.house_fill,
+      label: '首页'
+    ),
+    (
+      icon: CupertinoIcons.book,
+      selectedIcon: CupertinoIcons.book_fill,
+      label: '错题本'
+    ),
     (
       icon: CupertinoIcons.arrow_2_circlepath,
       selectedIcon: CupertinoIcons.arrow_2_circlepath,
       label: '复习'
     ),
-    (icon: CupertinoIcons.gear, selectedIcon: CupertinoIcons.gear_solid, label: '设置'),
+    (
+      icon: CupertinoIcons.gear,
+      selectedIcon: CupertinoIcons.gear_solid,
+      label: '设置'
+    ),
   ];
 
   @override

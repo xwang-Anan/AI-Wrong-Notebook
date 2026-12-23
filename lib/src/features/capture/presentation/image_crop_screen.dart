@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
@@ -27,6 +28,13 @@ class ImageCropScreen extends ConsumerStatefulWidget {
 }
 
 class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
+  static const List<DeviceOrientation> _allOrientations = <DeviceOrientation>[
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
   CropSelectionController? _controller;
   Uint8List? _originalBytes;
   CropPreviewData? _previewData;
@@ -37,6 +45,8 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
   @override
   void initState() {
     super.initState();
+    // T1：框选页进入沉浸模式，占满全屏（上下控件悬浮在舞台之上）。
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadImage();
     });
@@ -44,8 +54,22 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
 
   @override
   void dispose() {
+    // 退出恢复原方向策略与系统栏，不把框选页的方向锁定带到其它页面。
+    SystemChrome.setPreferredOrientations(_allOrientations);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _controller?.dispose();
     super.dispose();
+  }
+
+  /// T1：宽图锁横向、竖图锁竖屏，让照片与屏幕方向一致。
+  Future<void> _lockOrientationFor(Size imageSize) async {
+    final orientations = imageSize.width > imageSize.height
+        ? const <DeviceOrientation>[
+            DeviceOrientation.landscapeLeft,
+            DeviceOrientation.landscapeRight,
+          ]
+        : const <DeviceOrientation>[DeviceOrientation.portraitUp];
+    await SystemChrome.setPreferredOrientations(orientations);
   }
 
   Future<void> _loadImage() async {
@@ -78,6 +102,7 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
         bytes,
         debugLabel: 'crop-prepare-preview',
       );
+      await _lockOrientationFor(preview.pixelSize);
       if (!mounted) return;
       final oldController = _controller;
       final controller = CropSelectionController();
@@ -166,144 +191,175 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
   Widget build(BuildContext context) {
     final preview = _previewData;
     final controller = _controller;
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('框选题目'),
-        leading: IconButton(
-          key: const Key('crop-back'),
-          icon: const Icon(CupertinoIcons.chevron_left),
-          onPressed: _cancel,
-        ),
-        actions: <Widget>[
-          TextButton(
-            key: const Key('crop-reset'),
-            onPressed: _loading || _cropping || controller == null
-                ? null
-                : controller.resetToFull,
-            child: const Text('重置'),
+      backgroundColor: Colors.black,
+      // T1：不再使用 AppBar/Column 挤压照片；舞台全屏，控件以悬浮层覆盖。
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Positioned.fill(
+            child: _loading
+                ? const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        CircularProgressIndicator(),
+                        SizedBox(height: 16),
+                        Text('正在加载图片...'),
+                      ],
+                    ),
+                  )
+                : _error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                  CupertinoIcons.exclamationmark_triangle,
+                                  size: 36),
+                              const SizedBox(height: 12),
+                              Text(
+                                _error!,
+                                key: const Key('crop-error'),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              Wrap(
+                                spacing: 12,
+                                children: <Widget>[
+                                  OutlinedButton(
+                                    onPressed: _cancel,
+                                    child: const Text('返回'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: _loadImage,
+                                    child: const Text('重试'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : preview != null && controller != null
+                        ? CropStage(
+                            imageBytes: preview.previewBytes,
+                            imagePixelSize: preview.pixelSize,
+                            controller: controller,
+                          )
+                        : const SizedBox.shrink(),
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: <Widget>[
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  if (_loading)
-                    const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+          if (_cropping)
+            const Positioned.fill(
+              child: ColoredBox(
+                color: Color(0x66000000),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('正在裁剪...'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: ColoredBox(
+                color: colorScheme.surface.withValues(alpha: 0.84),
+                child: Row(
+                  children: <Widget>[
+                    IconButton(
+                      key: const Key('crop-back'),
+                      icon: const Icon(CupertinoIcons.chevron_left),
+                      onPressed: _cancel,
+                    ),
+                    const Expanded(
+                      child: Text(
+                        '框选题目',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('crop-reset'),
+                      onPressed: _loading || _cropping || controller == null
+                          ? null
+                          : controller.resetToFull,
+                      child: const Text('重置'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              top: false,
+              child: ColoredBox(
+                color: colorScheme.surface.withValues(alpha: 0.84),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Row(
                         children: <Widget>[
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text('正在加载图片...'),
+                          const Icon(CupertinoIcons.info_circle, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '把作答一起框进来可分析错因',
+                              key: const Key('crop-hint'),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
                         ],
                       ),
-                    )
-                  else if (_error != null)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(CupertinoIcons.exclamationmark_triangle,
-                                size: 36),
-                            const SizedBox(height: 12),
-                            Text(
-                              _error!,
-                              key: const Key('crop-error'),
-                              textAlign: TextAlign.center,
+                      const SizedBox(height: 8),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: OutlinedButton(
+                              key: const Key('crop-cancel'),
+                              onPressed: _cropping ? null : _cancel,
+                              child: const Text('取消'),
                             ),
-                            const SizedBox(height: 16),
-                            Wrap(
-                              spacing: 12,
-                              children: <Widget>[
-                                OutlinedButton(
-                                  onPressed: _cancel,
-                                  child: const Text('返回'),
-                                ),
-                                FilledButton(
-                                  onPressed: _loadImage,
-                                  child: const Text('重试'),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton(
+                              key: const Key('crop-confirm'),
+                              onPressed: _loading ||
+                                      _cropping ||
+                                      preview == null ||
+                                      controller == null
+                                  ? null
+                                  : _confirmCrop,
+                              child: Text(_cropping ? '正在裁剪...' : '完成框选'),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    )
-                  else if (preview != null && controller != null)
-                    CropStage(
-                      imageBytes: preview.previewBytes,
-                      imagePixelSize: preview.pixelSize,
-                      controller: controller,
-                    ),
-                  if (_cropping)
-                    const ColoredBox(
-                      color: Color(0x66000000),
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            CircularProgressIndicator(),
-                            SizedBox(height: 12),
-                            Text('正在裁剪...'),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Row(
-                children: <Widget>[
-                  const Icon(CupertinoIcons.info_circle, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '把作答一起框进来可分析错因',
-                      key: const Key('crop-hint'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('crop-cancel'),
-                      onPressed: _cropping ? null : _cancel,
-                      child: const Text('取消'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      key: const Key('crop-confirm'),
-                      onPressed: _loading ||
-                              _cropping ||
-                              preview == null ||
-                              controller == null
-                          ? null
-                          : _confirmCrop,
-                      child: Text(_cropping ? '正在裁剪...' : '完成框选'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

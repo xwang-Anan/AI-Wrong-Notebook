@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
-    show KnowledgePointRow;
+    show KnowledgePointRow, PaperRow;
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 
 import 'paper_preview_screen.dart';
@@ -154,12 +154,60 @@ class _PaperBlueprintScreenState extends ConsumerState<PaperBlueprintScreen> {
       return;
     }
     if (_generating) return;
+    final blueprint = retryBlueprint ?? _buildBlueprint();
+    if (retryBlueprint == null) {
+      // T15：同蓝图已有未做卷时先提示，避免重复生成堆积。
+      PaperRow? existing;
+      try {
+        existing = await ref
+            .read(paperRepositoryProvider)
+            .findOpenPaperByBlueprint(blueprint);
+      } catch (error) {
+        if (mounted) _showMessage('检查已有试卷失败：$error');
+        return;
+      }
+      if (existing != null && mounted) {
+        final choice = await showDialog<int>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('已有同蓝图的未做试卷'),
+            content: Text(
+              '已存在未完成的「${existing!.title}」。\n'
+              '可先查看已有试卷，避免重复生成。',
+            ),
+            actions: <Widget>[
+              TextButton(
+                key: const Key('paper-open-existing-button'),
+                onPressed: () => Navigator.of(dialogContext).pop(0),
+                child: const Text('查看已有卷'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(1),
+                child: const Text('仍要新建'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(-1),
+                child: const Text('取消'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || choice == null || choice == -1) return;
+        if (choice == 0) {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => PaperPreviewScreen(paperId: existing!.id),
+            ),
+          );
+          return;
+        }
+      }
+    }
     setState(() {
       _generating = true;
       _progressText = '准备生成…';
     });
     try {
-      final blueprint = retryBlueprint ?? _buildBlueprint();
       final generator = ref.read(paperGenerationServiceProvider);
       // G5：默认始终启用自动补题，不再要求用户先打开开关并手选知识点。
       final filler = ref.read(paperVariantFillerProvider);

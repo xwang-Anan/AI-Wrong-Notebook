@@ -12,6 +12,14 @@ const _deepSeekConfig = AiProviderConfig(
   apiKey: 'sk-test',
 );
 
+const _kimiConfig = AiProviderConfig(
+  id: 'kimi-coding',
+  displayName: 'Kimi 订阅会员',
+  baseUrl: 'https://api.moonshot.com/coding/v1',
+  model: 'kimi-k2',
+  apiKey: 'sk-kimi',
+);
+
 void main() {
   final service = AiAnalysisService(
     settingsRepository: InMemorySettingsRepository(),
@@ -139,8 +147,7 @@ void main() {
     test('isDeepSeekProvider 同时识别 id 与地址', () {
       expect(service.isDeepSeekProvider(_deepSeekConfig), isTrue);
       expect(
-        service.isDeepSeekProvider(
-            _deepSeekConfig.copyWith(id: 'custom')),
+        service.isDeepSeekProvider(_deepSeekConfig.copyWith(id: 'custom')),
         isTrue,
       );
       expect(
@@ -165,6 +172,76 @@ void main() {
       final cleared = config.copyWith(clearThinking: true);
       expect(cleared.thinkingEnabled, isNull);
       expect(cleared.reasoningEffort, isNull);
+    });
+  });
+
+  group('Kimi 订阅会员', () {
+    test('T13 Kimi Code 预设存在且不预置模型', () {
+      final preset = AiProviderPreset.supported
+          .firstWhere((item) => item.id == 'kimi-coding');
+      expect(preset.displayName, 'Kimi 订阅会员');
+      expect(preset.baseUrl, 'https://api.moonshot.com/coding/v1');
+      expect(preset.defaultModel, isEmpty);
+      expect(preset.keyHint, contains('不互通'));
+      expect(preset.keyHint, contains('模型'));
+    });
+
+    test('T13 fromConfig 按 id 或订阅地址识别 Kimi', () {
+      expect(AiProviderPreset.fromConfig(_kimiConfig)?.id, 'kimi-coding');
+      expect(
+        AiProviderPreset.fromConfig(
+          _deepSeekConfig.copyWith(
+            id: 'custom',
+            baseUrl: 'https://api.moonshot.com/coding/v1',
+          ),
+        )?.id,
+        'kimi-coding',
+      );
+      expect(
+        AiProviderPreset.fromConfig(
+          _deepSeekConfig.copyWith(baseUrl: 'https://api.moonshot.cn/v1'),
+        )?.id,
+        isNot('kimi-coding'),
+      );
+    });
+
+    test('T14 Kimi 请求移除固定采样与思考参数，保留 max_tokens', () {
+      final payload = service.debugApplyProviderOptions(
+        <String, dynamic>{
+          'model': 'kimi-k2',
+          'temperature': 0.7,
+          'top_p': 0.9,
+          'presence_penalty': 0.1,
+          'frequency_penalty': 0.1,
+          'thinking': <String, dynamic>{'type': 'disabled'},
+          'reasoning_effort': 'low',
+          'max_tokens': 1200,
+        },
+        _kimiConfig,
+      );
+      expect(payload['model'], 'kimi-k2');
+      expect(payload['max_tokens'], 1200);
+      for (final key in <String>[
+        'temperature',
+        'top_p',
+        'presence_penalty',
+        'frequency_penalty',
+        'thinking',
+        'reasoning_effort',
+      ]) {
+        expect(payload.containsKey(key), isFalse, reason: key);
+      }
+    });
+
+    test('T14 isKimiCoding 同时识别 id 与订阅地址', () {
+      expect(service.isKimiCoding(_kimiConfig), isTrue);
+      expect(
+        service.isKimiCoding(
+          _kimiConfig.copyWith(id: 'custom'),
+        ),
+        isTrue,
+      );
+      expect(service.isKimiCoding(_deepSeekConfig), isFalse);
     });
   });
 }

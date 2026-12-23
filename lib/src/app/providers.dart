@@ -19,6 +19,7 @@ import 'package:smart_wrong_notebook/src/data/services/subject_analysis_service.
 import 'package:smart_wrong_notebook/src/data/services/inbox_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_link_editor.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
+import 'package:smart_wrong_notebook/src/data/services/variant_wrong_question_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_candidate_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_generation_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
@@ -982,7 +983,15 @@ final Provider<PaperAttemptService> paperAttemptServiceProvider =
             options: options.isEmpty ? null : options,
           );
     },
+    variantWrong: ref.watch(variantWrongQuestionServiceProvider),
   );
+});
+
+/// T16：试卷/练习变式题答错自动进入错题本，并同步家长改判。
+final Provider<VariantWrongQuestionService>
+    variantWrongQuestionServiceProvider =
+    Provider<VariantWrongQuestionService>((ref) {
+  return VariantWrongQuestionService(ref.watch(appDatabaseProvider));
 });
 
 /// 解析版本服务（阶段 5：逐题版本化、回滚、练习题失效感知）。

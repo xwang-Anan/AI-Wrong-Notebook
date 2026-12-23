@@ -22,7 +22,17 @@ class ReviewScreen extends ConsumerWidget {
     final eink = isEinkMode(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('复习')),
+      appBar: AppBar(
+        title: const Text('复习'),
+        actions: <Widget>[
+          IconButton(
+            key: const Key('review-inbox-button'),
+            tooltip: '收件箱',
+            icon: const Icon(Icons.inbox_outlined),
+            onPressed: () => context.push('/settings/inbox'),
+          ),
+        ],
+      ),
       body: questionsAsync.when(
         data: (questions) {
           final pending = questions

@@ -6,6 +6,30 @@ import 'package:uuid/uuid.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 
+/// T15：试卷列表生命周期摘要（草稿 / 待做 / 已完成归档）。
+class PaperSummary {
+  const PaperSummary({
+    required this.paper,
+    required this.subjectName,
+    required this.questionCount,
+    required this.attemptCount,
+    required this.latestSubmittedAttempt,
+  });
+
+  final PaperRow paper;
+  final String subjectName;
+  final int questionCount;
+  final int attemptCount;
+  final PaperAttemptRow? latestSubmittedAttempt;
+
+  bool get hasSubmittedAttempt => latestSubmittedAttempt != null;
+  bool get isDraft => paper.status == 'draft' && !hasSubmittedAttempt;
+  bool get isCompleted => hasSubmittedAttempt;
+  bool get isPending => !isDraft && !isCompleted;
+}
+
+enum PaperLifecycleSegment { draft, pending, completed }
+
 /// 7.7 / 7.12：试卷与题目快照的持久化，以及卷面换题、删题、排序后的重新计分。
 class PaperRepository {
   PaperRepository(this.db, {DateTime Function()? clock, Uuid? uuid})
@@ -55,8 +79,8 @@ class PaperRepository {
                 questionSnapshotJson: Value(jsonEncode(<String, dynamic>{
                   ...c.snapshot,
                   'source': c.source,
-                  'knowledgePointName': c.snapshot['knowledgePointName'] ??
-                      c.knowledgePointId,
+                  'knowledgePointName':
+                      c.snapshot['knowledgePointName'] ?? c.knowledgePointId,
                   'selectionReason': item.reason,
                   'selectionReasonLabel': _selectionReasonLabel(item, now),
                 })),
@@ -85,6 +109,86 @@ class PaperRepository {
     return query.get();
   }
 
+  /// T15：列表卡片需要科目名、题量、作答与日期；完成/归档以是否存在已提交
+  /// 作答为准，不修改历史试卷快照的 status 语义。
+  Future<List<PaperSummary>> listSummaries({
+    String? subjectId,
+    String query = '',
+  }) async {
+    final papers = await listPapers(subjectId: subjectId);
+    final subjects = await db.select(db.subjects).get();
+    final overrides = await db.select(db.subjectOverrides).get();
+    final subjectNames = <String, String>{
+      for (final row in subjects) row.id: row.name,
+    };
+    for (final row in overrides) {
+      final customName = (row.customName ?? '').trim();
+      if (customName.isNotEmpty) subjectNames[row.subjectId] = customName;
+    }
+    final needle = query.trim().toLowerCase();
+    final result = <PaperSummary>[];
+    for (final paper in papers) {
+      if (needle.isNotEmpty && !paper.title.toLowerCase().contains(needle)) {
+        continue;
+      }
+      final items = await itemsOf(paper.id);
+      final attempts = await (db.select(db.paperAttempts)
+            ..where((t) => t.paperId.equals(paper.id))
+            ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+          .get();
+      PaperAttemptRow? latestSubmitted;
+      for (final attempt in attempts) {
+        if (attempt.status == 'submitted' && attempt.submittedAt != null) {
+          latestSubmitted = attempt;
+          break;
+        }
+      }
+      result.add(PaperSummary(
+        paper: paper,
+        subjectName: subjectNames[paper.subjectId] ?? paper.subjectId,
+        questionCount: items.length,
+        attemptCount: attempts.length,
+        latestSubmittedAttempt: latestSubmitted,
+      ));
+    }
+    return result;
+  }
+
+  /// T15：同一蓝图重复生成提示已有未做卷。比较时忽略随机种子与标题，
+  /// 仅有未提交（草稿或待做）的同蓝图试卷才算“已有未做卷”。
+  Future<PaperRow?> findOpenPaperByBlueprint(PaperBlueprint blueprint) async {
+    final target = _blueprintFingerprint(blueprint.toJson());
+    final papers = await listPapers();
+    for (final paper in papers) {
+      final attempts = await (db.select(db.paperAttempts)
+            ..where((t) => t.paperId.equals(paper.id)))
+          .get();
+      if (attempts
+          .any((a) => a.status == 'submitted' && a.submittedAt != null)) {
+        continue;
+      }
+      try {
+        final decoded = jsonDecode(paper.blueprintJson);
+        if (decoded is! Map) continue;
+        if (_blueprintFingerprint(Map<String, dynamic>.from(decoded)) ==
+            target) {
+          return paper;
+        }
+      } catch (_) {
+        // 旧卷蓝图 JSON 损坏时不影响其它卷的重复检测。
+        continue;
+      }
+    }
+    return null;
+  }
+
+  static String _blueprintFingerprint(Map<String, dynamic> json) {
+    final copy = Map<String, dynamic>.from(json)
+      ..remove('randomSeed')
+      ..remove('title');
+    return jsonEncode(copy);
+  }
+
   Future<List<PaperItemRow>> itemsOf(String paperId) {
     return (db.select(db.paperItems)
           ..where((t) => t.paperId.equals(paperId))
@@ -97,7 +201,45 @@ class PaperRepository {
 
   Future<void> deletePaper(String paperId) async {
     await db.transaction(() async {
-      await (db.delete(db.paperItems)..where((t) => t.paperId.equals(paperId))).go();
+      await (db.delete(db.paperItems)..where((t) => t.paperId.equals(paperId)))
+          .go();
+      await (db.delete(db.papers)..where((t) => t.id.equals(paperId))).go();
+    });
+  }
+
+  /// T15：删卷连同作答记录。刻意不重建掌握度：作答已写入的掌握度不回滚，
+  /// 调用方必须在二次确认文案中明示这一点。
+  Future<void> deletePaperWithAttempts(String paperId) async {
+    await db.transaction(() async {
+      final items = await itemsOf(paperId);
+      final itemIds = items.map((item) => item.id).toList();
+      if (itemIds.isNotEmpty) {
+        final attemptRows = await (db.select(db.attempts)
+              ..where((t) => t.paperItemId.isIn(itemIds)))
+            .get();
+        final attemptIds = attemptRows.map((row) => row.id).toList();
+        if (attemptIds.isNotEmpty) {
+          await (db.delete(db.attemptKnowledgePoints)
+                ..where((t) => t.attemptId.isIn(attemptIds)))
+              .go();
+          await (db.delete(db.attempts)..where((t) => t.id.isIn(attemptIds)))
+              .go();
+        }
+      }
+      final paperAttemptsRows = await (db.select(db.paperAttempts)
+            ..where((t) => t.paperId.equals(paperId)))
+          .get();
+      final paperAttemptIds = paperAttemptsRows.map((row) => row.id).toList();
+      if (paperAttemptIds.isNotEmpty) {
+        await (db.delete(db.paperAttemptItems)
+              ..where((t) => t.paperAttemptId.isIn(paperAttemptIds)))
+            .go();
+      }
+      await (db.delete(db.paperAttempts)
+            ..where((t) => t.paperId.equals(paperId)))
+          .go();
+      await (db.delete(db.paperItems)..where((t) => t.paperId.equals(paperId)))
+          .go();
       await (db.delete(db.papers)..where((t) => t.id.equals(paperId))).go();
     });
   }
@@ -115,23 +257,23 @@ class PaperRepository {
     final existing = await itemById(itemId);
     if (existing == null) return;
     await (db.update(db.paperItems)..where((t) => t.id.equals(itemId))).write(
-          PaperItemsCompanion(
-            questionId: Value(candidate.questionId),
-            seedQuestionId: Value(candidate.seedQuestionId),
-            source: Value(candidate.source),
-            questionSnapshotJson: Value(jsonEncode(<String, dynamic>{
-              ...candidate.snapshot,
-              'source': candidate.source,
-              'knowledgePointName': candidate.snapshot['knowledgePointName'] ??
-                  candidate.knowledgePointId,
-              'selectionReason': 'replaced',
-              'selectionReasonLabel': '手动换题',
-            })),
-            answerSnapshot: Value(candidate.answer),
-            knowledgePointId: Value(candidate.knowledgePointId),
-            unitId: Value(candidate.unitId),
-          ),
-        );
+      PaperItemsCompanion(
+        questionId: Value(candidate.questionId),
+        seedQuestionId: Value(candidate.seedQuestionId),
+        source: Value(candidate.source),
+        questionSnapshotJson: Value(jsonEncode(<String, dynamic>{
+          ...candidate.snapshot,
+          'source': candidate.source,
+          'knowledgePointName': candidate.snapshot['knowledgePointName'] ??
+              candidate.knowledgePointId,
+          'selectionReason': 'replaced',
+          'selectionReasonLabel': '手动换题',
+        })),
+        answerSnapshot: Value(candidate.answer),
+        knowledgePointId: Value(candidate.knowledgePointId),
+        unitId: Value(candidate.unitId),
+      ),
+    );
     await _touch(existing.paperId);
   }
 
@@ -153,7 +295,8 @@ class PaperRepository {
     await db.transaction(() async {
       for (var i = 0; i < orderedItemIds.length; i++) {
         await (db.update(db.paperItems)
-              ..where((t) => t.id.equals(orderedItemIds[i]) & t.paperId.equals(paperId)))
+              ..where((t) =>
+                  t.id.equals(orderedItemIds[i]) & t.paperId.equals(paperId)))
             .write(PaperItemsCompanion(sortOrder: Value(i + 1)));
       }
       await _touch(paperId);
@@ -190,7 +333,8 @@ class PaperRepository {
 
   Future<void> _recalculateTotal(String paperId) async {
     final items = await itemsOf(paperId);
-    final total = items.fold<double>(0, (sum, item) => sum + (item.points ?? 0));
+    final total =
+        items.fold<double>(0, (sum, item) => sum + (item.points ?? 0));
     await _touch(paperId, totalScore: total);
   }
 
@@ -206,7 +350,8 @@ class PaperRepository {
     await (db.update(db.papers)..where((t) => t.id.equals(paperId))).write(
       PapersCompanion(
         updatedAt: Value(_clock()),
-        totalScore: totalScore == null ? const Value.absent() : Value(totalScore),
+        totalScore:
+            totalScore == null ? const Value.absent() : Value(totalScore),
       ),
     );
   }

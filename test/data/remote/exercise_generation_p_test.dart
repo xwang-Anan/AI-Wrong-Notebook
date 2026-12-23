@@ -152,8 +152,10 @@ void main() {
       final body = _bodyAsJson(server.requests.single);
       final messages = _messagesOf(body);
       expect(messages, contains('四选项 A-D 选择题'));
-      expect(messages, contains('plan 先为每道题的每个干扰项写清误解来源'));
-      expect(messages, contains('解析必须逐个点名每个干扰项对应的错因'));
+      // T3：锁旧概括句已删除，逐字干扰项段原文必须出现在提示词中。
+      expect(messages, contains(kDistractorPromptVerbatim));
+      expect(messages, contains('三个干扰项必须分别对应一个具体的命名误解'));
+      expect(messages, contains('解析须逐个点名每个干扰项错在哪一步'));
       expect(messages, contains('distractorMisconceptions'));
       expect(messages, isNot(contains('SECRET_FINAL_ANSWER')));
       expect(messages, contains('28÷7/10'));
@@ -198,7 +200,8 @@ void main() {
       expect(server.requests, hasLength(2));
       final second = _messagesOf(_bodyAsJson(server.requests[1]));
       expect(second, contains('上一轮失败原因与修正要求'));
-      expect(second, contains('缺少题目列表字段或类型错误'));
+      // T10 细化了失败原因文案：保留顶层键与长度作为诊断证据。
+      expect(second, contains('缺少题目列表字段（顶层键：foo，响应长度：9）'));
     } finally {
       await server.close();
     }
@@ -290,6 +293,50 @@ void main() {
       expect(exercises.single.verification?['status'], 'unverified');
       expect(exercises.single.generationLevel, ExerciseGenerationLevel.strict);
       expect(server.requests, hasLength(2));
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('T6 语义验证先独立作答，payload 不含生成答案与解析', () async {
+    final appQuestion = _question('小明买了4支铅笔，每支5元，一共要付多少元？');
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': _plan(),
+        'generatedExercises': <dynamic>[
+          <String, dynamic>{
+            'difficulty': '同级',
+            'question': '小华买了4支铅笔，每支5元，一共要付多少元？',
+            'options': <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+            'answer': 'B',
+            'explanation': '4×5=20元。',
+          },
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'results': <dynamic>[
+          <String, dynamic>{
+            'index': 0,
+            'pass': true,
+            'solvedAnswer': 'B',
+            'failedCriteria': <dynamic>[],
+            'evidence': '独立求解为 20 元',
+            'repairHint': '',
+          },
+        ],
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(appQuestion);
+      expect(exercises, hasLength(1));
+      expect(exercises.single.verification?['status'], 'passed');
+      expect(server.requests, hasLength(2));
+      final verifyMessages = _messagesOf(_bodyAsJson(server.requests[1]));
+      expect(verifyMessages, contains('solvedAnswer'));
+      expect(verifyMessages, contains('payload 不含生成答案与解析'));
+      expect(verifyMessages, isNot(contains('"answer":')));
+      expect(verifyMessages, isNot(contains('"explanation":')));
     } finally {
       await server.close();
     }

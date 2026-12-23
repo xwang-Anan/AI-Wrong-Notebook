@@ -56,7 +56,7 @@ void main() {
     expect(next.id, isNot(first.id));
   });
 
-  test('提交整卷：选择/填空本地判分，解答题保持待自评，并回写 attempts 与掌握度', () async {
+  test('T8 提交整卷：选择题本地判分，填空无判题能力保持待确认，解答题待自评，并回写 attempts 与掌握度', () async {
     final attempt = await service.startAttempt(paper.id);
     final choice = itemOf('s1', null);
     final numeric = itemOf('s2', null);
@@ -82,8 +82,8 @@ void main() {
     final byItem = {for (final r in attemptItems) r.paperItemId: r};
     expect(byItem[choice.id]!.isCorrect, isTrue);
     expect(byItem[choice.id]!.score, closeTo(10, 1e-9));
-    expect(byItem[numeric.id]!.isCorrect, isFalse);
-    expect(byItem[numeric.id]!.score, closeTo(0, 1e-9));
+    expect(byItem[numeric.id]!.isCorrect, isNull);
+    expect(byItem[numeric.id]!.score, isNull);
     expect(byItem[solution.id]!.isCorrect, isNull);
     expect(byItem[solution.id]!.score, isNull);
     expect(byItem[solution.id]!.userAnswer, '我的证明过程');
@@ -91,11 +91,12 @@ void main() {
 
     final attempts = await db.select(db.attempts).get();
     expect(attempts.where((a) => a.context == 'paper'), hasLength(3));
-    expect(attempts.where((a) => a.result == 'graded'), hasLength(2));
-    expect(attempts.where((a) => a.result == 'pending'), hasLength(1));
-    final pending = attempts.firstWhere((a) => a.result == 'pending');
-    expect(pending.questionId, 'q1');
-    expect(pending.userAnswer, '我的证明过程');
+    expect(attempts.where((a) => a.result == 'graded'), hasLength(1));
+    expect(attempts.where((a) => a.result == 'pending'), hasLength(2));
+    final pending = attempts.where((a) => a.result == 'pending').toList();
+    expect(pending.map((a) => a.questionId), contains('q1'));
+    final pendingSolution = pending.firstWhere((a) => a.questionId == 'q1');
+    expect(pendingSolution.userAnswer, '我的证明过程');
 
     final links = await db.select(db.attemptKnowledgePoints).get();
     expect(links.where((l) => l.knowledgePointId == 'kp1'), hasLength(3));
@@ -103,7 +104,7 @@ void main() {
     final mastery = await (db.select(db.knowledgeMastery)
           ..where((t) => t.knowledgePointId.equals('kp1')))
         .getSingle();
-    expect(mastery.evidenceCount, 2);
+    expect(mastery.evidenceCount, 1);
     // 6.5：做卷不推进知识点复习计划。
     final schedules = await db.select(db.knowledgePointSchedules).get();
     expect(schedules, isEmpty);
@@ -116,7 +117,7 @@ void main() {
     expect(again.totalScore, closeTo(10, 1e-9));
   });
 
-  test('自评补判：解答题改为正确后更新成绩、升级 pending attempt 并重算掌握度', () async {
+  test('T8 自评补判：解答题改为正确后更新成绩、升级 pending attempt 并重算掌握度（填空仍待确认不计证据）', () async {
     final attempt = await service.startAttempt(paper.id);
     final choice = itemOf('s1', null);
     final numeric = itemOf('s2', null);
@@ -155,7 +156,7 @@ void main() {
     final mastery = await (db.select(db.knowledgeMastery)
           ..where((t) => t.knowledgePointId.equals('kp1')))
         .getSingle();
-    expect(mastery.evidenceCount, 3);
+    expect(mastery.evidenceCount, 2);
 
     // 已判定的题再次自评不会覆盖或重复计分。
     final again = await service.selfAssessItem(
@@ -341,6 +342,122 @@ void main() {
     expect(links, hasLength(2));
     expect(links.map((l) => l.weight).toSet(), {1.0, 0.5});
   });
+
+  test('T8 选择/填空语义判题：内容答案与字母互认，填空判错与异常分别落错/待确认', () async {
+    final choicePaper = await _createSingleItemPaper(
+      repository,
+      questionType: 'choice',
+      prompt: '1+2=?',
+      answer: '3',
+      options: const <Map<String, String>>[
+        {'key': 'A', 'text': '2'},
+        {'key': 'B', 'text': '3'},
+      ],
+    );
+    final choiceAttempt = await service.startAttempt(choicePaper.id);
+    final choiceItem = (await repository.itemsOf(choicePaper.id)).single;
+    await service.submitAttempt(
+      attemptId: choiceAttempt.id,
+      answers: <String, String>{choiceItem.id: 'B'},
+    );
+    final choiceRows = await service.itemsOf(choiceAttempt.id);
+    expect(choiceRows.single.isCorrect, isTrue, reason: '内容答案“3”与用户字母“B”应互认');
+
+    final fillPaper = await _createSingleItemPaper(
+      repository,
+      questionType: 'fill',
+      prompt: '计算 5/3 的值',
+      answer: '5/3',
+    );
+    final fillItem = (await repository.itemsOf(fillPaper.id)).single;
+
+    final wrongJudging = PaperAttemptService(
+      db,
+      papers: repository,
+      clock: () => now,
+      solutionJudge: ({
+        required String prompt,
+        required String userAnswer,
+        required String correctAnswer,
+        required List<String> options,
+      }) async =>
+          false,
+    );
+    final wrongAttempt = await wrongJudging.startAttempt(fillPaper.id);
+    await wrongJudging.submitAttempt(
+      attemptId: wrongAttempt.id,
+      answers: <String, String>{fillItem.id: '1.6'},
+    );
+    expect(
+        (await wrongJudging.itemsOf(wrongAttempt.id)).single.isCorrect, isFalse,
+        reason: '语义判题明确 false 时才落错');
+
+    final throwing = PaperAttemptService(
+      db,
+      papers: repository,
+      clock: () => now,
+      solutionJudge: ({
+        required String prompt,
+        required String userAnswer,
+        required String correctAnswer,
+        required List<String> options,
+      }) async =>
+          throw StateError('judge unavailable'),
+    );
+    final pendingAttempt = await throwing.startAttempt(fillPaper.id);
+    await throwing.submitAttempt(
+      attemptId: pendingAttempt.id,
+      answers: <String, String>{fillItem.id: '1.6'},
+    );
+    final pendingRow = (await throwing.itemsOf(pendingAttempt.id)).single;
+    expect(pendingRow.isCorrect, isNull);
+    expect(pendingRow.score, isNull);
+  });
+}
+
+Future<PaperRow> _createSingleItemPaper(
+  PaperRepository repository, {
+  required String questionType,
+  required String prompt,
+  required String answer,
+  List<Map<String, String>> options = const <Map<String, String>>[],
+}) {
+  final snapshot = <String, dynamic>{
+    'prompt': prompt,
+    'options': options,
+    'answer': answer,
+    'explanation': '',
+    'questionType': questionType,
+    'difficulty': 'standard',
+    'knowledgePointId': 'kp1',
+    'source': 'seed',
+  };
+  return repository.createPaper(
+    blueprint: const PaperBlueprint(
+      title: 'T8 单题',
+      subjectId: 'math',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 1,
+      totalScore: 10,
+    ),
+    items: [
+      PaperSelectedItem(
+        candidate: PaperCandidate(
+          source: 'seed',
+          seedQuestionId: 'tx1',
+          knowledgePointId: 'kp1',
+          difficulty: 'standard',
+          questionType: questionType,
+          prompt: prompt,
+          answer: answer,
+          snapshot: snapshot,
+        ),
+        priorityScore: 1,
+        reason: 'test',
+        points: 10,
+      ),
+    ],
+  );
 }
 
 Future<PaperRow> _createPaper(PaperRepository repository, DateTime now) async {
@@ -379,7 +496,9 @@ Future<PaperRow> _createPaper(PaperRepository repository, DateTime now) async {
         questionId: questionId,
         knowledgePointId: 'kp1',
         difficulty: source == 'original' ? 'challenge' : 'standard',
-        questionType: source == 'original' ? 'solution' : (seedId == 's1' ? 'choice' : 'fill'),
+        questionType: source == 'original'
+            ? 'solution'
+            : (seedId == 's1' ? 'choice' : 'fill'),
         prompt: snapshot['prompt'] as String,
         answer: snapshot['answer'] as String,
         snapshot: snapshot,
@@ -433,8 +552,8 @@ Future<void> _seedData(AppDatabase db, DateTime now) async {
           topicId: 'kp1',
           prompt: '1+1=?',
           answer: const Value('A'),
-          choicesJson: const Value(
-              '[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
+          choicesJson:
+              const Value('[{"key":"A","text":"2"},{"key":"B","text":"3"}]'),
           type: const Value('choice'),
           difficulty: const Value('standard'),
         ),

@@ -131,7 +131,7 @@ void main() {
     expect(sleeps[1].inMilliseconds, inInclusiveRange(1500, 2500));
   });
 
-  test('服务端不支持 response_format 时 400 不降级重发', () async {
+  test('T14 服务端 400 点名 response_format 时去参重试一次并记限制', () async {
     var calls = 0;
     final server = MockAiServer((options) {
       calls++;
@@ -141,17 +141,20 @@ void main() {
       _client(server).chatJson(_deepseek, messages: _messages),
       throwsA(isA<AiJsonException>()),
     );
-    expect(calls, 1);
-    final sent = Map<String, dynamic>.from(server.requests.single.data as Map);
-    expect(sent.containsKey('response_format'), isTrue);
+    expect(calls, 2);
+    final first = Map<String, dynamic>.from(server.requests[0].data as Map);
+    final second = Map<String, dynamic>.from(server.requests[1].data as Map);
+    expect(first.containsKey('response_format'), isTrue);
+    expect(second.containsKey('response_format'), isFalse);
+    expect(
+        AiJsonClient.lastJsonModeFallbackNotice, contains('response_format'));
   });
 
   test('完整 /chat/completions 地址会被规范化，不重复路径', () async {
     final server = MockAiServer(
         (_) => MockAiServer.raw('{"data":[{"id":"qwen2.5"},{"id":"llama3"}]}'));
     final config = _local;
-    final models =
-        await _client(server).fetchModels(config);
+    final models = await _client(server).fetchModels(config);
     expect(models, ['qwen2.5', 'llama3']);
     expect(server.requests.single.uri.toString(),
         'http://127.0.0.1:11434/v1/models');
@@ -166,8 +169,7 @@ void main() {
     final result = await _client(server).chatJson(_local, messages: _messages);
     expect(result['ok'], true);
     expect(sent.headers.containsKey('Authorization'), isFalse);
-    expect(sent.uri.toString(),
-        'http://127.0.0.1:11434/v1/chat/completions');
+    expect(sent.uri.toString(), 'http://127.0.0.1:11434/v1/chat/completions');
   });
 
   test('云端服务商空 Key 抛出 config 且不发请求', () async {
@@ -211,8 +213,8 @@ void main() {
 
   test('流式输出解析 SSE 并回调增量', () async {
     final chunks = <Uint8List>[
-      Uint8List.fromList(utf8.encode(
-          'data: {"choices":[{"delta":{"content":"你"}}]}\n\n')),
+      Uint8List.fromList(
+          utf8.encode('data: {"choices":[{"delta":{"content":"你"}}]}\n\n')),
       Uint8List.fromList(utf8.encode(
           'data: {"choices":[{"delta":{"content":"好"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n')),
     ];

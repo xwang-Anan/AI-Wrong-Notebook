@@ -24,6 +24,10 @@ class AnalysisLocalChecker {
     final warnings = <String>[];
     final seen = <String>{};
     final steps = <String>[];
+    // T7：口算/默写/拼写/听写/填空允许空步骤或仅一步，不按普通题步数门槛卡。
+    final stepExempt = RegExp(
+      r'口算|默写|拼写|听写|填空|看拼音写词语',
+    ).hasMatch(questionText);
     for (final raw in analysis.steps) {
       final step = raw.trim();
       if (step.isEmpty) continue;
@@ -34,11 +38,11 @@ class AnalysisLocalChecker {
       }
       steps.add(step);
     }
-    if (steps.isEmpty) {
+    if (steps.isEmpty && !stepExempt) {
       issues.add('steps 为空');
     }
     final questionLength = questionText.replaceAll(RegExp(r'\s+'), '').length;
-    if (questionLength >= 40 && steps.length == 1) {
+    if (!stepExempt && questionLength >= 40 && steps.length == 1) {
       issues.add('长题只有一步，解析可能不完整');
     }
     if (steps.length > 10 || steps.any((s) => s.length > 200)) {
@@ -88,7 +92,8 @@ class AnalysisLocalChecker {
     if (normalizedLast.contains(normalizedAnswer)) return true;
     // 末步用“因此/所以/答案”等结论词，且含有答案中的数字/字母 token。
     if (!RegExp(r'因此|所以|故|答案|得|共|为').hasMatch(lastStep)) return false;
-    final tokens = RegExp(r'[A-Za-z0-9]+(?:\.[0-9]+)?').allMatches(normalizedAnswer);
+    final tokens =
+        RegExp(r'[A-Za-z0-9]+(?:\.[0-9]+)?').allMatches(normalizedAnswer);
     if (tokens.isEmpty) return true;
     return tokens.every((m) => normalizedLast.contains(m.group(0)!));
   }
@@ -112,9 +117,8 @@ class AnalysisLocalChecker {
   }
 
   static double? _evalSimple(String expr) {
-    final tokens = expr
-        .replaceAll(' ', '')
-        .split(RegExp(r'(?=[+\-*/])|(?<=[+\-*/])'));
+    final tokens =
+        expr.replaceAll(' ', '').split(RegExp(r'(?=[+\-*/])|(?<=[+\-*/])'));
     if (tokens.isEmpty) return null;
     final values = <double>[];
     final ops = <String>[];
@@ -132,7 +136,9 @@ class AnalysisLocalChecker {
     for (var i = 0; i < ops.length; i++) {
       if (ops[i] == '*' || ops[i] == '/') {
         if (ops[i] == '/' && values[i + 1] == 0) return null;
-        final v = ops[i] == '*' ? values[i] * values[i + 1] : values[i] / values[i + 1];
+        final v = ops[i] == '*'
+            ? values[i] * values[i + 1]
+            : values[i] / values[i + 1];
         values[i] = v;
         values.removeAt(i + 1);
         ops.removeAt(i);

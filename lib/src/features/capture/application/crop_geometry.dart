@@ -58,7 +58,7 @@ class CropGeometry {
   static Rect fitImageRect({
     required Size available,
     required Size imageSize,
-    double margin = 32,
+    double margin = 0,
   }) {
     if (available.width <= 0 ||
         available.height <= 0 ||
@@ -177,11 +177,13 @@ class CropSelectionController extends ChangeNotifier {
       CropGeometry.toPixelRect(_selection, _imagePixelSize);
 
   /// 该布局下的归一化最小宽高（照片本身比最小框还小时不能超出照片）。
-  double get minNormalizedWidth =>
-      _imageRect.isEmpty ? 0 : math.min(1.0, minSelectionWidth / _imageRect.width);
+  double get minNormalizedWidth => _imageRect.isEmpty
+      ? 0
+      : math.min(1.0, minSelectionWidth / _imageRect.width);
 
-  double get minNormalizedHeight =>
-      _imageRect.isEmpty ? 0 : math.min(1.0, minSelectionHeight / _imageRect.height);
+  double get minNormalizedHeight => _imageRect.isEmpty
+      ? 0
+      : math.min(1.0, minSelectionHeight / _imageRect.height);
 
   /// 每次布局（含横竖屏切换）同步照片矩形，不触发重建。
   void setLayout({required Rect imageRect, required Size imagePixelSize}) {
@@ -279,24 +281,19 @@ class CropSelectionController extends ChangeNotifier {
       bottom += dy;
     } else {
       if (resizesLeft()) {
-        left = (start.left + delta.dx)
-            .clamp(0.0, start.right - minW)
-            .toDouble();
+        left =
+            (start.left + delta.dx).clamp(0.0, start.right - minW).toDouble();
       }
       if (resizesRight()) {
-        right = (start.right + delta.dx)
-            .clamp(start.left + minW, 1.0)
-            .toDouble();
+        right =
+            (start.right + delta.dx).clamp(start.left + minW, 1.0).toDouble();
       }
       if (resizesTop()) {
-        top = (start.top + delta.dy)
-            .clamp(0.0, start.bottom - minH)
-            .toDouble();
+        top = (start.top + delta.dy).clamp(0.0, start.bottom - minH).toDouble();
       }
       if (resizesBottom()) {
-        bottom = (start.bottom + delta.dy)
-            .clamp(start.top + minH, 1.0)
-            .toDouble();
+        bottom =
+            (start.bottom + delta.dy).clamp(start.top + minH, 1.0).toDouble();
       }
     }
     return Rect.fromLTRB(left, top, right, bottom);

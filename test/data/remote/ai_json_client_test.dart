@@ -28,6 +28,14 @@ const _messages = [
   {'role': 'user', 'content': 'hello'}
 ];
 
+const _kimi = AiProviderConfig(
+  id: 'kimi-coding',
+  displayName: 'Kimi 订阅会员',
+  baseUrl: 'https://api.moonshot.com/coding/v1',
+  model: 'kimi-k2',
+  apiKey: 'sk-kimi',
+);
+
 AiJsonClient _client(MockAiServer server) => AiJsonClient(
       settingsRepository: InMemorySettingsRepository(),
       dio: dioWith(server),
@@ -69,6 +77,17 @@ void main() {
       expect(payload.containsKey('thinking'), isFalse);
       expect(payload['temperature'], 0.2);
     });
+
+    test('Kimi 订阅会员不发送 temperature 等固定采样参数', () {
+      final server = MockAiServer((_) => MockAiServer.completion('{}'));
+      final payload = _client(server).buildPayload(_kimi, messages: _messages);
+      expect(payload['model'], 'kimi-k2');
+      expect(payload.containsKey('temperature'), isFalse);
+      expect(payload.containsKey('top_p'), isFalse);
+      expect(payload.containsKey('presence_penalty'), isFalse);
+      expect(payload.containsKey('frequency_penalty'), isFalse);
+      expect(payload.containsKey('thinking'), isFalse);
+    });
   });
 
   group('chatJson', () {
@@ -92,7 +111,8 @@ void main() {
       final second = server.requests[1].data as Map<String, dynamic>;
       expect(first.containsKey('response_format'), isTrue);
       expect(second.containsKey('response_format'), isFalse);
-      expect(AiJsonClient.lastJsonModeFallbackNotice, contains('response_format'));
+      expect(
+          AiJsonClient.lastJsonModeFallbackNotice, contains('response_format'));
     });
 
     test('正常路径即使允许降级也不多发请求', () async {
@@ -127,6 +147,42 @@ void main() {
       expect(calls, 1);
     });
 
+    test('400 点名 temperature 时去参重试一次并记住限制', () async {
+      var calls = 0;
+      final server = MockAiServer((options) {
+        calls++;
+        if (calls == 1) {
+          return MockAiServer.error(400, 'invalid temperature');
+        }
+        return MockAiServer.completion('{"ok":true}');
+      });
+      final result =
+          await _client(server).chatJson(_other, messages: _messages);
+      expect(result['ok'], true);
+      expect(calls, 2);
+      final first = server.requests[0].data as Map<String, dynamic>;
+      final second = server.requests[1].data as Map<String, dynamic>;
+      expect(first.containsKey('temperature'), isTrue);
+      expect(second.containsKey('temperature'), isFalse);
+      expect(AiJsonClient.lastJsonModeFallbackNotice, contains('temperature'));
+
+      await _client(server).chatJson(_other, messages: _messages);
+      final third = server.requests[2].data as Map<String, dynamic>;
+      expect(third.containsKey('temperature'), isFalse);
+    });
+
+    test('Kimi 获取可用模型使用订阅端点', () async {
+      final server = MockAiServer(
+        (_) => MockAiServer.raw('{"data":[{"id":"kimi-k2"},{"id":"kimi-vl"}]}'),
+      );
+      final models = await _client(server).fetchModels(_kimi);
+      expect(models, <String>['kimi-k2', 'kimi-vl']);
+      expect(
+        server.requests.single.uri.toString(),
+        'https://api.moonshot.com/coding/v1/models',
+      );
+    });
+
     test('降级请求只发送一次，不与自动重试叠乘', () async {
       var calls = 0;
       final server = MockAiServer((_) {
@@ -145,9 +201,10 @@ void main() {
     });
 
     test('正常返回 JSON 对象', () async {
-      final server = MockAiServer((_) =>
-          MockAiServer.completion('{"subject":"math","candidates":["cnm_p001"]}'));
-      final result = await _client(server).chatJson(_deepseek, messages: _messages);
+      final server = MockAiServer((_) => MockAiServer.completion(
+          '{"subject":"math","candidates":["cnm_p001"]}'));
+      final result =
+          await _client(server).chatJson(_deepseek, messages: _messages);
       expect(result['subject'], 'math');
       expect(server.requests.single.path, '/chat/completions');
       expect(server.requests.single.headers['Authorization'], 'Bearer sk-test');
@@ -156,7 +213,8 @@ void main() {
     test('兼容 ```json 围栏与前后说明文字', () async {
       const content = '分析如下：\n```json\n{"ok": true}\n```\n以上。';
       final server = MockAiServer((_) => MockAiServer.completion(content));
-      final result = await _client(server).chatJson(_deepseek, messages: _messages);
+      final result =
+          await _client(server).chatJson(_deepseek, messages: _messages);
       expect(result['ok'], true);
     });
 
@@ -164,18 +222,18 @@ void main() {
       final server = MockAiServer((_) => MockAiServer.completion('不是 JSON'));
       await expectLater(
         _client(server).chatJson(_deepseek, messages: _messages),
-        throwsA(isA<AiJsonException>().having(
-            (e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
       );
     });
 
     test('截断 JSON 抛出 invalidJson', () async {
-      final server =
-          MockAiServer((_) => MockAiServer.completion('{"candidates":[{"id":"cnm_p001"'));
+      final server = MockAiServer(
+          (_) => MockAiServer.completion('{"candidates":[{"id":"cnm_p001"'));
       await expectLater(
         _client(server).chatJson(_deepseek, messages: _messages),
-        throwsA(
-            isA<AiJsonException>().having((e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.invalidJson)),
       );
     });
 
@@ -253,8 +311,8 @@ void main() {
       });
       await expectLater(
         _client(server).chatJson(_deepseek, messages: _messages),
-        throwsA(
-            isA<AiJsonException>().having((e) => e.kind, 'kind', AiJsonErrorKind.auth)),
+        throwsA(isA<AiJsonException>()
+            .having((e) => e.kind, 'kind', AiJsonErrorKind.auth)),
       );
       expect(calls, 1);
     });
@@ -303,7 +361,8 @@ void main() {
         sent = options.data as Map<String, dynamic>;
         return MockAiServer.completion('{"ok":true}');
       });
-      await _client(server).chatJson(_deepseek, messages: _messages, maxTokens: 300);
+      await _client(server)
+          .chatJson(_deepseek, messages: _messages, maxTokens: 300);
       expect(sent['model'], 'deepseek-flash');
       expect(sent['thinking'], {'type': 'disabled'});
       expect(sent['max_tokens'], 300);

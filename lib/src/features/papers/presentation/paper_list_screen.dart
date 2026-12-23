@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/design_tokens.dart';
-import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
-    show PaperRow;
+import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
 
 import 'paper_blueprint_screen.dart';
 import 'paper_preview_screen.dart';
@@ -12,6 +11,8 @@ import 'paper_preview_screen.dart';
 /// 7.12：试卷列表与新建入口。
 ///
 /// 墨水屏友好：白底卡片 + 深色描边，不使用阴影与动画，状态用文字明确表达。
+/// T15：按生命周期分段（草稿 / 待做 / 已完成归档），已完成默认折叠；
+/// 支持标题搜索、科目筛选与删除（连同作答记录，掌握度不回滚并明示）。
 class PaperListScreen extends ConsumerStatefulWidget {
   const PaperListScreen({super.key});
 
@@ -20,17 +21,33 @@ class PaperListScreen extends ConsumerStatefulWidget {
 }
 
 class _PaperListScreenState extends ConsumerState<PaperListScreen> {
-  Future<List<PaperRow>>? _future;
+  Future<List<PaperSummary>>? _future;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String? _subjectId;
 
   @override
   void initState() {
     super.initState();
-    _future = ref.read(paperRepositoryProvider).listPapers();
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<List<PaperSummary>> _load() {
+    return ref.read(paperRepositoryProvider).listSummaries(
+          subjectId: _subjectId,
+          query: _query,
+        );
   }
 
   void _reload() {
     setState(() {
-      _future = ref.read(paperRepositoryProvider).listPapers();
+      _future = _load();
     });
   }
 
@@ -41,8 +58,49 @@ class _PaperListScreenState extends ConsumerState<PaperListScreen> {
     _reload();
   }
 
+  Future<void> _deletePaper(PaperSummary summary) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('删除试卷？'),
+        content: Text(
+          '「${summary.paper.title}」及其作答记录将一并删除。\n'
+          '已写入的掌握度不会回滚，仅保留历史掌握度结果。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: const Key('paper-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(paperRepositoryProvider)
+          .deletePaperWithAttempts(summary.paper.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('试卷已删除；已写入的掌握度不回滚。')),
+      );
+      _reload();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('删除试卷失败：$error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final subjects = ref.watch(subjectsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('试卷'),
@@ -57,89 +115,302 @@ class _PaperListScreenState extends ConsumerState<PaperListScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<List<PaperRow>>(
-        future: _future,
-        builder: (BuildContext context, AsyncSnapshot<List<PaperRow>> snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: Text('加载中…'));
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('加载失败：${snapshot.error}'));
-          }
-          final papers = snapshot.data ?? const <PaperRow>[];
-          if (papers.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+      body: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayoutTokens.maxLandscapeWidth,
+                ),
+                child: Row(
                   children: <Widget>[
-                    const Text(
-                      '还没有试卷',
-                      style: TextStyle(
-                        fontSize: AppFontSizes.sectionTitle,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+                    Expanded(
+                      child: TextField(
+                        key: const Key('paper-search-field'),
+                        controller: _searchController,
+                        decoration: const InputDecoration(
+                          labelText: '搜索试卷标题',
+                          prefixIcon: Icon(Icons.search),
+                        ),
+                        onChanged: (value) {
+                          _query = value;
+                          _reload();
+                        },
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const Text(
-                      '按知识点或薄弱点组卷，支持 A/B 平行卷与本地种子题。',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppFontSizes.secondary,
-                        color: AppColors.inkSecondary,
+                    const SizedBox(width: AppSpacing.sm),
+                    subjects.when(
+                      loading: () => const Text('科目…'),
+                      error: (error, _) => Text('科目加载失败：$error'),
+                      data: (list) => DropdownButton<String?>(
+                        key: const Key('paper-subject-filter'),
+                        value: _subjectId,
+                        items: <DropdownMenuItem<String?>>[
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('全部科目'),
+                          ),
+                          for (final subject in list)
+                            DropdownMenuItem<String?>(
+                              value: subject.id,
+                              child: Text(subject.name),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          _subjectId = value;
+                          _reload();
+                        },
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    FilledButton(
-                      onPressed: _openBlueprint,
-                      child: const Text('新建试卷'),
                     ),
                   ],
                 ),
               ),
-            );
-          }
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppLayoutTokens.maxLandscapeWidth,
-              ),
-              child: ListView.separated(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                itemCount: papers.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.sm),
-                itemBuilder: (BuildContext context, int index) {
-                  return _PaperCard(paper: papers[index]);
-                },
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<PaperSummary>>(
+              future: _future,
+              builder: (BuildContext context,
+                  AsyncSnapshot<List<PaperSummary>> snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: Text('加载中…'));
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text('加载失败：${snapshot.error}'));
+                }
+                final all = snapshot.data ?? const <PaperSummary>[];
+                if (all.isEmpty) {
+                  return _EmptyState(
+                    filtered: _query.trim().isNotEmpty || _subjectId != null,
+                    onCreate: _openBlueprint,
+                  );
+                }
+                final drafts =
+                    all.where((s) => s.isDraft).toList(growable: false);
+                final pending =
+                    all.where((s) => s.isPending).toList(growable: false);
+                final completed =
+                    all.where((s) => s.isCompleted).toList(growable: false);
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppLayoutTokens.maxLandscapeWidth,
+                    ),
+                    child: ListView(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      children: <Widget>[
+                        if (drafts.isNotEmpty) ...<Widget>[
+                          _SectionHeader(
+                            title: '草稿',
+                            count: drafts.length,
+                            key: const Key('paper-drafts-header'),
+                          ),
+                          for (final summary in drafts)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: _PaperCard(
+                                key: ValueKey<String>(
+                                    'paper-card-${summary.paper.id}'),
+                                summary: summary,
+                                onDelete: () => _deletePaper(summary),
+                                onChanged: _reload,
+                              ),
+                            ),
+                        ],
+                        if (pending.isNotEmpty) ...<Widget>[
+                          _SectionHeader(
+                            title: '待做',
+                            count: pending.length,
+                            key: const Key('paper-pending-header'),
+                          ),
+                          for (final summary in pending)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: _PaperCard(
+                                key: ValueKey<String>(
+                                    'paper-card-${summary.paper.id}'),
+                                summary: summary,
+                                onDelete: () => _deletePaper(summary),
+                                onChanged: _reload,
+                              ),
+                            ),
+                        ],
+                        if (drafts.isEmpty && pending.isEmpty) ...<Widget>[
+                          const Padding(
+                            padding:
+                                EdgeInsets.symmetric(vertical: AppSpacing.md),
+                            child: Text(
+                              '暂无草稿或待做试卷。',
+                              style: TextStyle(
+                                fontSize: AppFontSizes.secondary,
+                                color: AppColors.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (completed.isNotEmpty)
+                          Card(
+                            key: const Key('paper-archived-section'),
+                            elevation: 0,
+                            color: AppColors.paper,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadii.lg),
+                              side: const BorderSide(
+                                color: AppColors.border,
+                                width: AppBorderWidths.thin,
+                              ),
+                            ),
+                            child: ExpansionTile(
+                              key: const Key('paper-archived-tile'),
+                              initiallyExpanded: false,
+                              title: Text('已完成归档（${completed.length}）'),
+                              childrenPadding: const EdgeInsets.fromLTRB(
+                                AppSpacing.sm,
+                                0,
+                                AppSpacing.sm,
+                                AppSpacing.sm,
+                              ),
+                              children: <Widget>[
+                                for (final summary in completed)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                        bottom: AppSpacing.sm),
+                                    child: _PaperCard(
+                                      key: ValueKey<String>(
+                                          'paper-card-${summary.paper.id}'),
+                                      summary: summary,
+                                      onDelete: () => _deletePaper(summary),
+                                      onChanged: _reload,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.filtered, required this.onCreate});
+
+  final bool filtered;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              filtered ? '没有匹配的试卷' : '还没有试卷',
+              style: const TextStyle(
+                fontSize: AppFontSizes.sectionTitle,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
               ),
             ),
-          );
-        },
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              filtered ? '请调整搜索关键字或科目筛选。' : '按知识点或薄弱点组卷，支持 A/B 平行卷与本地种子题。',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: AppFontSizes.secondary,
+                color: AppColors.inkSecondary,
+              ),
+            ),
+            if (!filtered) ...<Widget>[
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                onPressed: onCreate,
+                child: const Text('新建试卷'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({super.key, required this.title, required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Text(
+        '$title（$count）',
+        style: const TextStyle(
+          fontSize: AppFontSizes.label,
+          fontWeight: FontWeight.w700,
+          color: AppColors.inkSecondary,
+        ),
       ),
     );
   }
 }
 
 class _PaperCard extends StatelessWidget {
-  const _PaperCard({required this.paper});
+  const _PaperCard({
+    super.key,
+    required this.summary,
+    required this.onDelete,
+    required this.onChanged,
+  });
 
-  final PaperRow paper;
+  final PaperSummary summary;
+  final VoidCallback onDelete;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final ready = paper.status == 'ready';
+    final paper = summary.paper;
+    final completed = summary.isCompleted;
+    final statusLabel = completed ? '已完成' : (summary.isDraft ? '草稿' : '待做');
+    final statusColor = completed
+        ? AppColors.success
+        : (summary.isDraft ? AppColors.warning : AppColors.ink);
+    final latest = summary.latestSubmittedAttempt;
     final meta = <String>[
-      if (paper.subjectId.isNotEmpty) paper.subjectId,
-      if (paper.totalScore != null) '总分 ${paper.totalScore!.toStringAsFixed(0)}',
-      if (paper.durationMin != null) '${paper.durationMin} 分钟',
-      _dateLabel(paper.createdAt),
+      if (summary.subjectName.isNotEmpty) summary.subjectName,
+      '${summary.questionCount} 题',
+      if (latest != null && paper.totalScore != null && paper.totalScore! > 0)
+        '得分 ${latest.totalScore ?? 0}/${paper.totalScore!.toStringAsFixed(0)}'
+      else if (latest != null)
+        '得分 ${latest.totalScore ?? 0}',
+      _dateLabel(completed
+          ? (latest?.submittedAt ?? paper.createdAt)
+          : paper.createdAt),
     ];
     return Card(
       elevation: 0,
       color: AppColors.paper,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
         side: const BorderSide(
@@ -166,10 +437,7 @@ class _PaperCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _StatusChip(
-                  label: ready ? '就绪' : '草稿',
-                  color: ready ? AppColors.success : AppColors.warning,
-                ),
+                _StatusChip(label: statusLabel, color: statusColor),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -196,27 +464,35 @@ class _PaperCard extends StatelessWidget {
               runSpacing: AppSpacing.xs,
               children: <Widget>[
                 OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).push<void>(
+                  onPressed: () async {
+                    await Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
                         builder: (_) => PaperPreviewScreen(paperId: paper.id),
                       ),
                     );
+                    onChanged();
                   },
                   child: const Text('预览'),
                 ),
-                FilledButton(
-                  onPressed: () {
-                    Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PaperPreviewScreen(
-                          paperId: paper.id,
-                          autoStart: true,
+                if (!completed)
+                  FilledButton(
+                    onPressed: () async {
+                      await Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PaperPreviewScreen(
+                            paperId: paper.id,
+                            autoStart: true,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  child: const Text('做卷'),
+                      );
+                      onChanged();
+                    },
+                    child: const Text('做卷'),
+                  ),
+                TextButton(
+                  key: ValueKey<String>('paper-delete-${paper.id}'),
+                  onPressed: onDelete,
+                  child: const Text('删除'),
                 ),
               ],
             ),

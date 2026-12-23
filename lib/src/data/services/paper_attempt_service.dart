@@ -10,6 +10,7 @@ import 'package:smart_wrong_notebook/src/domain/services/seed_answer_judge.dart'
 
 import 'mastery_service.dart';
 import 'paper_repository.dart';
+import 'variant_wrong_question_service.dart';
 
 /// 7.13：解答题 AI 判分回调。
 ///
@@ -38,8 +39,11 @@ class PaperAttemptService {
     DateTime Function()? clock,
     Uuid? uuid,
     PaperSolutionJudge? solutionJudge,
+    VariantWrongQuestionService? variantWrong,
   })  : _mastery = mastery ?? MasteryService(db, clock: clock, uuid: uuid),
         _papers = papers ?? PaperRepository(db, clock: clock, uuid: uuid),
+        _variantWrong =
+            variantWrong ?? VariantWrongQuestionService(db, clock: clock),
         _clock = clock ?? DateTime.now,
         _uuid = uuid ?? const Uuid(),
         _solutionJudge = solutionJudge;
@@ -50,6 +54,7 @@ class PaperAttemptService {
   final DateTime Function() _clock;
   final Uuid _uuid;
   final PaperSolutionJudge? _solutionJudge;
+  final VariantWrongQuestionService _variantWrong;
 
   /// 6.2：读取持久化的作答草稿（逐题答案）。
   static Map<String, String> draftAnswersOf(PaperAttemptRow row) {
@@ -69,14 +74,14 @@ class PaperAttemptService {
   }
 
   Future<PaperAttemptRow?> byId(String attemptId) {
-    return (db.select(db.paperAttempts)
-          ..where((t) => t.id.equals(attemptId)))
+    return (db.select(db.paperAttempts)..where((t) => t.id.equals(attemptId)))
         .getSingleOrNull();
   }
 
   Future<PaperAttemptRow?> currentAttempt(String paperId) {
     return (db.select(db.paperAttempts)
-          ..where((t) => t.paperId.equals(paperId) & t.status.equals('in_progress'))
+          ..where(
+              (t) => t.paperId.equals(paperId) & t.status.equals('in_progress'))
           ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
           ..limit(1))
         .getSingleOrNull();
@@ -91,7 +96,8 @@ class PaperAttemptService {
 
   Future<PaperAttemptRow?> latestSubmitted(String paperId) {
     return (db.select(db.paperAttempts)
-          ..where((t) => t.paperId.equals(paperId) & t.status.equals('submitted'))
+          ..where(
+              (t) => t.paperId.equals(paperId) & t.status.equals('submitted'))
           ..orderBy([(t) => OrderingTerm.desc(t.submittedAt)])
           ..limit(1))
         .getSingleOrNull();
@@ -168,8 +174,11 @@ class PaperAttemptService {
     if (initial.status != 'in_progress') return initial;
 
     final items = await _papers.itemsOf(initial.paperId);
+    final paper = await _papers.byId(initial.paperId);
     final existingRows = await itemsOf(attemptId);
-    final existingItemIds = <String>{for (final row in existingRows) row.paperItemId};
+    final existingItemIds = <String>{
+      for (final row in existingRows) row.paperItemId
+    };
     final grades = <String, _PaperItemGrade>{};
     for (final item in items) {
       if (existingItemIds.contains(item.id)) continue;
@@ -185,7 +194,7 @@ class PaperAttemptService {
       bool? isCorrect;
       if (userAnswer.isEmpty) {
         isCorrect = false;
-      } else if (type == 'choice' || type == 'fill') {
+      } else if (type == 'choice') {
         isCorrect = SeedAnswerJudge.judge(
           answer: answer,
           userAnswer: userAnswer,
@@ -196,6 +205,40 @@ class PaperAttemptService {
           accept: PaperSnapshot.accept(snapshot),
           unordered: PaperSnapshot.unordered(snapshot),
         );
+      } else if (type == 'fill') {
+        final localCorrect = SeedAnswerJudge.judge(
+          answer: answer,
+          userAnswer: userAnswer,
+          type: type,
+          choices: options
+              .map((o) => SeedChoice(key: o['key']!, text: o['text']!))
+              .toList(),
+          accept: PaperSnapshot.accept(snapshot),
+          unordered: PaperSnapshot.unordered(snapshot),
+        );
+        if (localCorrect) {
+          isCorrect = true;
+        } else {
+          // T8：填空语义等价本地无法确认时交给语义判题；判题异常/uncertain
+          // 保持 null（待确认），不能塌缩成判错。
+          final judge = _solutionJudge;
+          if (judge != null && answer.isNotEmpty) {
+            try {
+              isCorrect = await judge(
+                prompt: PaperSnapshot.prompt(snapshot),
+                userAnswer: userAnswer,
+                correctAnswer: answer,
+                options: options.map((o) => o['text'] ?? '').toList(),
+              );
+            } catch (_) {
+              isCorrect = null;
+            }
+          } else {
+            // T8：无判题能力时，填空本地判错也不能直接塌缩为错误，
+            // 保持待确认，由结果页自评补判。
+            isCorrect = null;
+          }
+        }
       } else {
         final judge = _solutionJudge;
         if (judge != null && answer.isNotEmpty) {
@@ -264,9 +307,8 @@ class PaperAttemptService {
         if (grade == null) continue;
         final kpId = item.knowledgePointId;
         final levelWeight = grade.generationLevel.masteryWeight;
-        final linkWeight = grade.generationLevel.countsAsNewMastery
-            ? levelWeight
-            : 0.0;
+        final linkWeight =
+            grade.generationLevel.countsAsNewMastery ? levelWeight : 0.0;
         final recorded = await _mastery.recordAttempt(
           attemptId: '$attemptId:${item.id}',
           questionId: item.questionId,
@@ -294,6 +336,12 @@ class PaperAttemptService {
                 ],
           createdAt: now,
           recomputeMastery: grade.isCorrect != null,
+        );
+        await _syncWrongEntry(
+          item: item,
+          snapshot: PaperSnapshot.decode(item.questionSnapshotJson),
+          isCorrect: grade.isCorrect,
+          subjectId: paper?.subjectId ?? '',
         );
 
         await db.into(db.paperAttemptItems).insert(
@@ -339,6 +387,7 @@ class PaperAttemptService {
       final score = correct ? points : 0.0;
       final rate = correct ? 1.0 : 0.0;
       final kpId = item?.knowledgePointId;
+      final paper = await _papers.byId(attempt.paperId);
       final updated = await (db.update(db.paperAttemptItems)
             ..where((t) => t.id.equals(row.id) & t.isCorrect.isNull()))
           .write(PaperAttemptItemsCompanion(
@@ -362,6 +411,14 @@ class PaperAttemptService {
           await _mastery.recomputePoint(kpId, now: now);
         }
       }
+      if (item != null) {
+        await _syncWrongEntry(
+          item: item,
+          snapshot: PaperSnapshot.decode(item.questionSnapshotJson),
+          isCorrect: correct,
+          subjectId: paper?.subjectId ?? '',
+        );
+      }
       final itemRows = await itemsOf(attemptId);
       var earned = 0.0;
       var correctCount = 0;
@@ -371,8 +428,7 @@ class PaperAttemptService {
           earned += r.score ?? 0;
         }
       }
-      await (db.update(db.paperAttempts)
-            ..where((t) => t.id.equals(attemptId)))
+      await (db.update(db.paperAttempts)..where((t) => t.id.equals(attemptId)))
           .write(PaperAttemptsCompanion(
         totalScore: Value(earned),
         correctCount: Value(correctCount),
@@ -396,8 +452,7 @@ class PaperAttemptService {
         earned += r.score ?? 0;
       }
     }
-    await (db.update(db.paperAttempts)
-          ..where((t) => t.id.equals(attemptId)))
+    await (db.update(db.paperAttempts)..where((t) => t.id.equals(attemptId)))
         .write(PaperAttemptsCompanion(
       status: const Value('submitted'),
       submittedAt: Value(submittedAt),
@@ -406,6 +461,52 @@ class PaperAttemptService {
       totalCount: Value(rows.length),
       durationSeconds: Value(durationSeconds),
     ));
+  }
+
+  Future<void> _syncWrongEntry({
+    required PaperItemRow item,
+    required Map<String, dynamic> snapshot,
+    required bool? isCorrect,
+    required String subjectId,
+  }) async {
+    if (isCorrect == null) return;
+    if (item.source != 'variant') {
+      // 原题答错不重复建题，只更新原题错次、下次复习时间与掌握度（掌握度已由 recordAttempt 回写）。
+      if (isCorrect) return;
+      final questionId = (item.questionId ?? '').trim();
+      if (questionId.isEmpty) return;
+      final existing = await (db.select(db.questionRecords)
+            ..where((t) => t.id.equals(questionId)))
+          .getSingleOrNull();
+      if (existing == null) return;
+      await (db.update(db.questionRecords)
+            ..where((t) => t.id.equals(questionId)))
+          .write(QuestionRecordsCompanion(
+        reviewCount: Value(existing.reviewCount + 1),
+        nextReviewAt: Value(_clock().add(const Duration(days: 1))),
+        updatedAt: Value(_clock()),
+      ));
+      return;
+    }
+    final answer = item.answerSnapshot.trim().isNotEmpty
+        ? item.answerSnapshot.trim()
+        : PaperSnapshot.answer(snapshot);
+    final exerciseId = snapshot['exerciseId']?.toString() ?? '';
+    await _variantWrong.applyOutcome(
+      exerciseId: exerciseId,
+      prompt: PaperSnapshot.prompt(snapshot),
+      options: PaperSnapshot.options(snapshot)
+          .map((o) => Map<String, dynamic>.from(o))
+          .toList(),
+      answer: answer,
+      explanation: PaperSnapshot.explanation(snapshot),
+      knowledgePointId: item.knowledgePointId,
+      originalQuestionId: snapshot['originalQuestionId']?.toString(),
+      subjectId: subjectId,
+      questionType: PaperSnapshot.questionType(snapshot),
+      difficulty: snapshot['difficulty']?.toString() ?? 'standard',
+      isCorrect: isCorrect,
+    );
   }
 }
 

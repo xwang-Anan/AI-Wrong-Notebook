@@ -23,7 +23,17 @@ class AiProviderConfig {
 
   /// 是否为 DeepSeek 官方服务。
   bool get isDeepSeek =>
-      id.toLowerCase() == 'deepseek' || baseUrl.toLowerCase().contains('deepseek');
+      id.toLowerCase() == 'deepseek' ||
+      baseUrl.toLowerCase().contains('deepseek');
+
+  /// Kimi 订阅会员（Kimi Code）：固定采样参数、思考参数与开放平台不同。
+  bool get isKimiCoding {
+    final lowerId = id.toLowerCase();
+    final lowerUrl = effectiveBaseUrl.toLowerCase();
+    return lowerId == 'kimi-coding' ||
+        lowerUrl.contains('api.moonshot.com/coding') ||
+        lowerUrl.contains('moonshot.com/coding');
+  }
 
   /// Keeps previously saved VBcode configurations on the canonical API host.
   /// The non-www host worked for some calls, but has not been consistently
@@ -42,7 +52,8 @@ class AiProviderConfig {
     var normalized = effectiveBaseUrl;
     final lower = normalized.toLowerCase();
     if (lower.endsWith('/chat/completions')) {
-      normalized = normalized.substring(0, normalized.length - '/chat/completions'.length);
+      normalized = normalized.substring(
+          0, normalized.length - '/chat/completions'.length);
     }
     normalized = normalized.replaceFirst(RegExp(r'/+$'), '');
     return normalized;
@@ -52,8 +63,12 @@ class AiProviderConfig {
   bool get isLocalEndpoint {
     final host = Uri.tryParse(apiBaseUrl)?.host.toLowerCase() ?? '';
     if (host.isEmpty) return false;
-    if (host == 'localhost' || host == '127.0.0.1' || host == '::1' ||
-        host == '0.0.0.0' || host == '[::1]' || host.endsWith('.local')) {
+    if (host == 'localhost' ||
+        host == '127.0.0.1' ||
+        host == '::1' ||
+        host == '0.0.0.0' ||
+        host == '[::1]' ||
+        host.endsWith('.local')) {
       return true;
     }
     if (host.startsWith('192.168.') || host.startsWith('10.')) return true;
@@ -76,8 +91,7 @@ class AiProviderConfig {
         lowerId == 'vllm';
   }
 
-  bool get hasValidKey =>
-      apiKey.trim().isNotEmpty || allowsEmptyKey;
+  bool get hasValidKey => apiKey.trim().isNotEmpty || allowsEmptyKey;
 
   /// 6.6：按服务商能力判断是否发送 OpenAI 兼容 JSON mode。
   /// DeepSeek 开启思考模式时结构化输出不稳定，此时回退为纯提示词 JSON。

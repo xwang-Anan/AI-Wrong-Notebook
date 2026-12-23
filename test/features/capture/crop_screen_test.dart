@@ -115,23 +115,27 @@ void main() {
         const Rect.fromLTRB(0.5, 0.5, 1, 1),
         const Size(200, 100),
       );
-      expect(rect, const CropPixelRect(left: 100, top: 50, right: 200, bottom: 100));
+      expect(rect,
+          const CropPixelRect(left: 100, top: 50, right: 200, bottom: 100));
       final full = CropGeometry.toPixelRect(
         const Rect.fromLTRB(0, 0, 1, 1),
         const Size(200, 100),
       );
-      expect(full, const CropPixelRect(left: 0, top: 0, right: 200, bottom: 100));
+      expect(
+          full, const CropPixelRect(left: 0, top: 0, right: 200, bottom: 100));
     });
   });
 
   group('自研框选图像处理', () {
     test('框选右下象限裁出对应像素内容', () {
-      final source = Uint8List.fromList(img.encodeJpg(_quadrantImage(), quality: 95));
+      final source =
+          Uint8List.fromList(img.encodeJpg(_quadrantImage(), quality: 95));
       final rect = CropGeometry.toPixelRect(
         const Rect.fromLTRB(0.5, 0.5, 1, 1),
         const Size(200, 100),
       );
-      final cropped = cropImageBytes(CropImageRequest(bytes: source, rect: rect));
+      final cropped =
+          cropImageBytes(CropImageRequest(bytes: source, rect: rect));
       final decoded = img.decodeImage(cropped)!;
       expect(decoded.width, 100);
       expect(decoded.height, 50);
@@ -139,7 +143,8 @@ void main() {
     });
 
     test('框选左上象限裁出红色内容', () {
-      final source = Uint8List.fromList(img.encodeJpg(_quadrantImage(), quality: 95));
+      final source =
+          Uint8List.fromList(img.encodeJpg(_quadrantImage(), quality: 95));
       final rect = CropGeometry.toPixelRect(
         const Rect.fromLTRB(0, 0, 0.5, 0.5),
         const Size(200, 100),
@@ -155,17 +160,9 @@ void main() {
     test('EXIF orientation=6 烘焙后再裁切，方向不回归', () {
       final image = img.Image(width: 120, height: 60, numChannels: 3);
       img.fillRect(image,
-          x1: 0,
-          y1: 0,
-          x2: 59,
-          y2: 59,
-          color: img.ColorRgb8(220, 20, 20));
+          x1: 0, y1: 0, x2: 59, y2: 59, color: img.ColorRgb8(220, 20, 20));
       img.fillRect(image,
-          x1: 60,
-          y1: 0,
-          x2: 119,
-          y2: 59,
-          color: img.ColorRgb8(20, 20, 220));
+          x1: 60, y1: 0, x2: 119, y2: 59, color: img.ColorRgb8(20, 20, 220));
       image.exif.imageIfd.orientation = 6;
       final encoded = Uint8List.fromList(img.encodeJpg(image, quality: 95));
       final bytes = img.injectJpgExif(encoded, image.exif)!;
@@ -234,7 +231,8 @@ void main() {
     }
 
     test('手柄触控区 ≥56dp，四角四边与框内可命中，框外不可', () {
-      final controller = controllerFor(const Size(400, 600), const Size(200, 100));
+      final controller =
+          controllerFor(const Size(400, 600), const Size(200, 100));
       final crop = controller.selectionRectOnScreen;
       expect(controller.handleTouchSize, greaterThanOrEqualTo(56));
       // 角手柄向外偏 25dp 仍命中（56dp 触控区的一半为 28dp）。
@@ -248,7 +246,8 @@ void main() {
     });
 
     test('拖框外不改选框和照片位置', () {
-      final controller = controllerFor(const Size(400, 600), const Size(200, 100));
+      final controller =
+          controllerFor(const Size(400, 600), const Size(200, 100));
       final imageRect = controller.imageRect;
       controller.beginDrag(const Offset(5, 5));
       controller.updateDrag(const Offset(100, 100));
@@ -258,7 +257,8 @@ void main() {
     });
 
     test('框内整体移动并限制在照片内', () {
-      final controller = controllerFor(const Size(400, 600), const Size(200, 100));
+      final controller =
+          controllerFor(const Size(400, 600), const Size(200, 100));
       final crop = controller.selectionRectOnScreen;
       // 先向内收出 80×40dp，给整体移动留出空间。
       controller.beginDrag(crop.topLeft);
@@ -290,7 +290,8 @@ void main() {
     });
 
     test('最小高度 40dp、最小宽度 80dp，不设行数概念', () {
-      final controller = controllerFor(const Size(400, 600), const Size(200, 100));
+      final controller =
+          controllerFor(const Size(400, 600), const Size(200, 100));
       final crop = controller.selectionRectOnScreen;
       // 左边拖过头，宽度只能缩到 80dp。
       controller.beginDrag(crop.centerLeft);
@@ -309,7 +310,8 @@ void main() {
 
   group('CropStage 手势与横竖屏', () {
     Offset stageGlobal(WidgetTester tester, Offset local) {
-      final topLeft = tester.getTopLeft(find.byKey(const Key('crop-stage-gesture')));
+      final topLeft =
+          tester.getTopLeft(find.byKey(const Key('crop-stage-gesture')));
       return topLeft + local;
     }
 
@@ -323,15 +325,19 @@ void main() {
       );
       final imageRectBefore = controller.imageRect;
       final crop = controller.selectionRectOnScreen;
-      await tester.dragFrom(stageGlobal(tester, crop.topLeft), const Offset(60, 30));
+      await tester.dragFrom(
+          stageGlobal(tester, crop.topLeft), const Offset(60, 30));
       await tester.pump();
-      expect(controller.selection.left, closeTo(60 / imageRectBefore.width, 0.001));
-      expect(controller.selection.top, closeTo(30 / imageRectBefore.height, 0.001));
+      expect(controller.selection.left,
+          closeTo(60 / imageRectBefore.width, 0.001));
+      expect(controller.selection.top,
+          closeTo(30 / imageRectBefore.height, 0.001));
       expect(controller.selection.right, 1);
       expect(controller.selection.bottom, 1);
 
       final afterShrink = controller.selection;
-      await tester.dragFrom(stageGlobal(tester, const Offset(5, 5)), const Offset(50, 50));
+      await tester.dragFrom(
+          stageGlobal(tester, const Offset(5, 5)), const Offset(50, 50));
       await tester.pump();
       expect(controller.selection, afterShrink);
       expect(controller.imageRect, imageRectBefore);
@@ -386,7 +392,13 @@ void main() {
       );
       final rect = controller.imageRect;
       final drag = Offset(rect.width * 0.25, rect.height * 0.2);
-      await tester.dragFrom(stageGlobal(tester, rect.topRight), Offset(-drag.dx, drag.dy));
+      // T1 零边距后图像铺满舞台；从右上角内侧 1px 命中手柄，避免点正好
+      // 落在 RenderBox 外边界而丢失手势。
+      final start = stageGlobal(tester, rect.topRight - const Offset(1, 1));
+      await tester.dragFrom(
+        start,
+        Offset(-drag.dx, drag.dy),
+      );
       await tester.pump();
       final pixels = controller.pixelRect;
       expect(pixels.left, 0);

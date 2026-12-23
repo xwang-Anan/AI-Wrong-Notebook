@@ -129,6 +129,14 @@ class MistakeReasonValidator {
         }
       }
     }
+    // T9/K5：阅读理解只圈选（没有可核对的手写过程）时，证据上限为
+    // answer_only/medium，不能靠圈选痕迹伪装成完整学生作答过程。
+    if (_isReadingCircle(questionText, detail, hasHandwriting) &&
+        evidence == MistakeReasonEvidence.studentWork) {
+      violations.add('阅读圈选证据上限为 answer_only，已降级');
+      evidence = MistakeReasonEvidence.answerOnly;
+      confidence = MistakeReasonConfidence.medium;
+    }
 
     return MistakeReasonValidationResult(
       reason: input.copyWith(
@@ -232,12 +240,24 @@ class MistakeReasonValidator {
     );
     for (final match in expressionPattern.allMatches(detail)) {
       final token = _normalizeForEvidence(match.group(0) ?? '');
-      if (token.isNotEmpty &&
+      // T9：单字符数字/字母不算“具体表达式/原文引用”的门槛。
+      if (token.length >= 2 &&
           RegExp(r'[A-Za-z0-9]').hasMatch(token) &&
           normalizedHandwriting.contains(token)) {
         return true;
       }
     }
     return false;
+  }
+
+  static bool _isReadingCircle(
+    String questionText,
+    String detail,
+    bool hasHandwriting,
+  ) {
+    final isReading = RegExp(r'阅读|短文|文段|课文|阅读题').hasMatch(questionText);
+    if (!isReading) return false;
+    final circleHint = RegExp(r'圈选|圈出|圈画|只圈|涂卡|选项').hasMatch(detail);
+    return circleHint || !hasHandwriting;
   }
 }

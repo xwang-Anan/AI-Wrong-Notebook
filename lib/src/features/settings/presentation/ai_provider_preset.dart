@@ -68,6 +68,20 @@ class AiProviderPreset {
       exampleModels: <String>['gpt-5.5', 'gpt-5.4-mini'],
       keyHint: '登录控制台创建 Key，接口与 OpenAI 兼容。',
     ),
+    AiProviderPreset(
+      id: 'kimi-coding',
+      displayName: 'Kimi 订阅会员',
+      baseUrl: 'https://api.moonshot.com/coding/v1',
+      signUpUrl: 'https://www.kimi.com/coding',
+      isRecommended: false,
+      defaultModel: '',
+      exampleModels: <String>[],
+      keyHint: '在 Kimi 会员 / Kimi Code 控制台创建 Key；'
+          '该 Key 与开放平台 api.moonshot.cn 的 Key 不互通，'
+          '且与会员额度共享，会员失效后 Key 不可用。'
+          '模型不预置，请点击「获取可用模型」从订阅端点拉取；'
+          '默认模型是否支持图片识题以实际模型为准。',
+    ),
   ];
 
   static AiProviderPreset? fromConfig(AiProviderConfig config) {
@@ -79,7 +93,10 @@ class AiProviderPreset {
               normalizedBaseUrl == 'https://vbcode.io/v1') ||
           (preset.id == 'deepseek' &&
               (normalizedBaseUrl == 'https://api.deepseek.com' ||
-                  normalizedBaseUrl == 'https://api.deepseek.com/v1'))) {
+                  normalizedBaseUrl == 'https://api.deepseek.com/v1')) ||
+          (preset.id == 'kimi-coding' &&
+              (normalizedBaseUrl == 'https://api.moonshot.com/coding/v1' ||
+                  normalizedBaseUrl == 'https://api.moonshot.com/coding'))) {
         return preset;
       }
     }

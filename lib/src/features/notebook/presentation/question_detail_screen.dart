@@ -320,7 +320,7 @@ class QuestionDetailScreen extends ConsumerWidget {
                     onTap: () => _showFullImage(
                         context, questionDisplayImagePath(current)),
                     child: Container(
-                      height: 120,
+                      width: double.infinity,
                       decoration: BoxDecoration(
                         color: Theme.of(context)
                             .colorScheme
@@ -335,10 +335,10 @@ class QuestionDetailScreen extends ConsumerWidget {
                               child: Image.file(
                                 File(questionDisplayImagePath(current)),
                                 width: double.infinity,
-                                height: 120,
                                 cacheWidth: 720,
                                 filterQuality: FilterQuality.medium,
-                                fit: BoxFit.contain,
+                                // T2：按栏目宽度等比完整显示，高度随原图比例。
+                                fit: BoxFit.fitWidth,
                                 errorBuilder: (_, __, ___) => Center(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,

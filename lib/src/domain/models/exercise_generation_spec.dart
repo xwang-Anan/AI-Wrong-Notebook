@@ -67,7 +67,9 @@ extension ExerciseAnchorConfidenceLabel on ExerciseAnchorConfidence {
     }
   }
 
-  bool get strong => this == ExerciseAnchorConfidence.high || this == ExerciseAnchorConfidence.medium;
+  bool get strong =>
+      this == ExerciseAnchorConfidence.high ||
+      this == ExerciseAnchorConfidence.medium;
 }
 
 enum ExerciseAnchorSource { questionRegex, structure, parentCorrection }
@@ -165,10 +167,11 @@ class ExerciseQuestionTypeDecision {
             ),
       isConservative: json['isConservative'] == true,
       hasSubQuestions: json['hasSubQuestions'] == true,
-      subQuestionAnchors: (json['subQuestionAnchors'] as List? ?? const <Object>[])
-          .map((item) => item.toString())
-          .where((item) => item.trim().isNotEmpty)
-          .toList(growable: false),
+      subQuestionAnchors:
+          (json['subQuestionAnchors'] as List? ?? const <Object>[])
+              .map((item) => item.toString())
+              .where((item) => item.trim().isNotEmpty)
+              .toList(growable: false),
     );
   }
 
@@ -402,7 +405,8 @@ class ExerciseQuestionTypeClassifier {
     ].join('\n');
     final combinedLower = combined.toLowerCase();
     final hasSubQuestions = _hasSubQuestions(text);
-    final subAnchors = hasSubQuestions ? _subQuestionAnchors(text) : const <String>[];
+    final subAnchors =
+        hasSubQuestions ? _subQuestionAnchors(text) : const <String>[];
     final gradeMatch = RegExp(r'(\d+)\s*年级').firstMatch(metaText ?? '');
     final grade = int.tryParse(gradeMatch?.group(1) ?? '');
     final lowerPrimary = grade != null && grade <= 3;
@@ -448,14 +452,18 @@ class ExerciseQuestionTypeClassifier {
     }
 
     final appMatchesOnly = _applicationPattern.allMatches(text).length;
-    final strongApplication = !_geometryPattern.hasMatch(text) &&
-        (appMatchesOnly >= 2 ||
-            (appMatchesOnly >= 1 &&
-                RegExp(r'多少|一共|平均|每|剩下|还剩|原来|计划|买|卖|促销|速度|时间|路程|面积|周长')
-                    .hasMatch(text) &&
-                RegExp(r'[。？?]').hasMatch(text)));
-    final taggedGeometry = !strongApplication &&
-        _geometryTagPattern.hasMatch(combined);
+    // T5：应用题的强数量关系信号优先于“画出/证明”等几何词。
+    final applicationDemand = RegExp(
+      r'求[^。？?]{0,12}(?:面积|周长|长度|重量|体积|个数|数量|多少)|多少|一共|平均|'
+      r'每(?:辆|箱|支|天|小时|人|个|本|千克|元)|剩下|还剩|原来|计划|买|卖|促销|优惠|'
+      r'速度|时间|路程|比.*多|比.*少',
+    );
+    final strongApplication = appMatchesOnly >= 2 ||
+        (appMatchesOnly >= 1 &&
+            applicationDemand.hasMatch(text) &&
+            RegExp(r'[。？?]|求').hasMatch(text));
+    final taggedGeometry =
+        !strongApplication && _geometryTagPattern.hasMatch(combined);
 
     if (matched == null &&
         (_geometryPattern.hasMatch(text) || taggedGeometry) &&
@@ -484,21 +492,21 @@ class ExerciseQuestionTypeClassifier {
               RegExp(r'多少|一共|平均|每|剩下|还剩|原来|计划|买|卖|促销|速度|时间|路程|面积|周长')
                   .hasMatch(text) &&
               RegExp(r'[。？?]').hasMatch(text));
-      final isBlankNumeric = _blankPattern.hasMatch(text) &&
-          hasExpression &&
-          !looksLikeStory;
+      final isBlankNumeric =
+          _blankPattern.hasMatch(text) && hasExpression && !looksLikeStory;
       if (isMath) {
         if (isBlankNumeric) {
           matched = ExerciseQuestionType.numericFill;
           basis = '数学题含填空位与数字关系，无情境叙事';
-          confidence = hasStory ? ExerciseAnchorConfidence.low : ExerciseAnchorConfidence.high;
+          confidence = hasStory
+              ? ExerciseAnchorConfidence.low
+              : ExerciseAnchorConfidence.high;
         } else if ((hasExpression || hasCalcDirective || taggedFraction) &&
             !looksLikeStory &&
             !(hasStory && appMatches >= 2)) {
           matched = ExerciseQuestionType.calculation;
-          basis = hasCalcDirective
-              ? '数学题干命中计算/解方程指令，无应用情境'
-              : '数学题干为纯算式/数字关系，无应用情境';
+          basis =
+              hasCalcDirective ? '数学题干命中计算/解方程指令，无应用情境' : '数学题干为纯算式/数字关系，无应用情境';
           if (hasStory) {
             confidence = ExerciseAnchorConfidence.medium;
             basis = '$basis；检测到情境词，按保守分支保留原形态';
@@ -539,7 +547,8 @@ class ExerciseQuestionTypeClassifier {
       basis: basis,
       confidence: finalConfidence,
       source: ExerciseAnchorSource.questionRegex,
-      formAnchor: _anchorFor(matched, text, subject, confidence: finalConfidence),
+      formAnchor:
+          _anchorFor(matched, text, subject, confidence: finalConfidence),
       isConservative: conservative,
       hasSubQuestions: hasSubQuestions,
       subQuestionAnchors: subAnchors,
@@ -552,13 +561,12 @@ class ExerciseQuestionTypeClassifier {
     String combined,
   ) {
     if (_openPattern.hasMatch(text)) return ExerciseQuestionType.openEnded;
-    if (_geometryPattern.hasMatch(text)) return ExerciseQuestionType.geometryProof;
-    if (subjectName.contains('chinese') &&
-        _chinesePattern.hasMatch(text)) {
+    if (_geometryPattern.hasMatch(text))
+      return ExerciseQuestionType.geometryProof;
+    if (subjectName.contains('chinese') && _chinesePattern.hasMatch(text)) {
       return ExerciseQuestionType.chineseDictation;
     }
-    if (subjectName.contains('english') &&
-        _englishPattern.hasMatch(text)) {
+    if (subjectName.contains('english') && _englishPattern.hasMatch(text)) {
       return ExerciseQuestionType.englishSpelling;
     }
     if (_calcDirective.hasMatch(text)) return ExerciseQuestionType.calculation;
@@ -585,7 +593,8 @@ class ExerciseQuestionTypeClassifier {
       final tail = text.substring(start).trim();
       final firstLine = tail.split(RegExp(r'[\n。；;]')).first.trim();
       if (label.isNotEmpty) {
-        anchors.add('($label) ${firstLine.length > 28 ? '${firstLine.substring(0, 28)}…' : firstLine}');
+        anchors.add(
+            '($label) ${firstLine.length > 28 ? '${firstLine.substring(0, 28)}…' : firstLine}');
       }
     }
     return anchors.take(6).toList(growable: false);
@@ -640,20 +649,18 @@ class ExerciseQuestionTypeClassifier {
   static String _calculationAnchor(String text) {
     if (_fractionPattern.hasMatch(text)) {
       final kinds = ExerciseHardValidator.fractionOperationKinds(text);
-      final integerDividedByFraction =
-          RegExp(r'\d+\s*(?:÷|\\div|/)\s*(?:\d+\s*/\s*\d+|\\frac)')
-              .hasMatch(text);
-      final fractionDividedByInteger =
-          RegExp(r'(?:\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+分之\d+)\s*(?:÷|\\div)\s*\d+')
-              .hasMatch(text);
       final fractionDividedByFraction =
-          RegExp(r'(?:\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+分之\d+)\s*(?:÷|\\div)\s*(?:\d+\s*/\s*\d+|\\frac|\d+分之\d+)')
-              .hasMatch(text);
-      if (integerDividedByFraction) {
-        return '整数除以分数（保留整数÷分数的运算形态，禁止改成普通整数除法、有余数除法、应用题或整数乘除）';
-      }
+          ExerciseHardValidator.isFractionDividedByFraction(text);
+      final integerDividedByFraction =
+          ExerciseHardValidator.isIntegerDividedByFraction(text);
+      final fractionDividedByInteger = RegExp(
+              r'(?:\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+分之\d+)\s*(?:÷|\\div)\s*\d+')
+          .hasMatch(text);
       if (fractionDividedByFraction) {
         return '分数除以分数（保留÷与两个分数的形态）';
+      }
+      if (integerDividedByFraction) {
+        return '整数除以分数（保留整数÷分数的运算形态，禁止改成普通整数除法、有余数除法、应用题或整数乘除）';
       }
       if (fractionDividedByInteger) {
         return '分数除以整数（保留分数÷整数的运算形态）';
@@ -675,7 +682,8 @@ class ExerciseQuestionTypeClassifier {
     if (RegExp(r'√|\\sqrt|平方根|根号').hasMatch(text)) {
       return '根式运算（保留根号及其运算关系，禁止去根号）';
     }
-    if (RegExp(r'解方程|方程|未知数').hasMatch(text)) {
+    if (RegExp(r'解方程|方程|未知数').hasMatch(text) ||
+        (RegExp(r'[a-zA-Z]').hasMatch(text) && text.contains('='))) {
       return '解方程（保留等式结构与未知数）';
     }
     if (RegExp(r'÷|\\div|除以').hasMatch(text)) {
@@ -714,8 +722,47 @@ class ExerciseHardValidator {
         type == ExerciseQuestionType.englishSpelling) {
       return true;
     }
-    return RegExp(r'作图|画图|画出|绘制|画一画|操作题|动手|听力|听写|口述')
-        .hasMatch(sourceQuestion);
+    // T5：只有“真正要求动手作图/绘制”的题豁免；含“画出”的证明/求面积题仍须四选项。
+    final hasDrawingVerb = RegExp(
+      r'作图|画图|画出|绘制|画一画|在[^。]*?(?:网格|方格|图中|图上)[^。]*?(?:画|作)|尺规',
+    ).hasMatch(sourceQuestion);
+    final hasProofOrAnswerTask = RegExp(
+      r'证明|求证|判断|说明理由|推理|求[^。？?]{0,12}(?:面积|周长|长度|多少|值)|计算出|解方程|选择|填空',
+    ).hasMatch(sourceQuestion);
+    final hasOperation = RegExp(r'操作题|动手|听力|听写|口述').hasMatch(sourceQuestion);
+    return (hasDrawingVerb && !hasProofOrAnswerTask) || hasOperation;
+  }
+
+  static final RegExp _fractionToken =
+      RegExp(r'\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+\s*分之\s*\d+');
+
+  /// T4：分数÷分数必须先于整数÷分数判断；避免把 `3/4÷2/3` 误锚成 `4÷2/3`。
+  static bool isFractionDividedByFraction(String text) {
+    return RegExp(
+      r'(?:\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+分之\d+)\s*(?:÷|\\div)\s*'
+      r'(?:\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+分之\d+)',
+    ).hasMatch(text);
+  }
+
+  static bool isIntegerDividedByFraction(String text) {
+    return RegExp(
+      r'(?<![\d/])\d+\s*(?:÷|\\div)\s*'
+      r'(?:\d+\s*/\s*\d+|\\frac\{[^{}]*\}\{[^{}]*\}|\d+分之\d+)',
+    ).hasMatch(text);
+  }
+
+  /// T4：非分数计算只保留算术运算符集合，用于拦截运算符漂移。
+  static Set<String> calculationOperatorKinds(String text) {
+    final masked = text
+        .replaceAll(_fractionToken, 'F')
+        .replaceAll(RegExp(r'\\times|×|\*|·'), '×')
+        .replaceAll(RegExp(r'\\div|÷'), '÷');
+    final kinds = <String>{};
+    if (masked.contains('×')) kinds.add('mul');
+    if (masked.contains('÷')) kinds.add('div');
+    if (RegExp(r'\+|加上').hasMatch(masked)) kinds.add('add');
+    if (RegExp(r'-|－|减去').hasMatch(masked)) kinds.add('sub');
+    return kinds;
   }
 
   /// 计算表达式中分数参与的运算符类别（mul/div/addSub）。
@@ -738,15 +785,13 @@ class ExerciseHardValidator {
     required String generatedQuestion,
     required ExerciseQuestionType type,
   }) {
-    if (!type.isCalculationLike) return null;
+    final isCoarseType = type == ExerciseQuestionType.unknown;
+    if (!type.isCalculationLike && !isCoarseType) return null;
     final sourceHasFraction = _fractionPattern.hasMatch(sourceQuestion);
     final generatedHasFraction = _fractionPattern.hasMatch(generatedQuestion);
     if (sourceHasFraction) {
       if (!generatedHasFraction) {
-        final sourceIntegerDividedByFraction = RegExp(
-          r'\d+\s*(?:÷|\\div|/)\s*(?:\d+\s*/\s*\d+|\\frac)',
-        ).hasMatch(sourceQuestion);
-        if (sourceIntegerDividedByFraction) {
+        if (isIntegerDividedByFraction(sourceQuestion)) {
           return '运算形态漂移：原题为整数除以分数，生成题丢失分数形态';
         }
         return '运算形态漂移：原题含分数运算，生成题丢失分数形态';
@@ -764,13 +809,13 @@ class ExerciseHardValidator {
           return '运算形态漂移：原题含分数$label运算，生成题丢失该运算形态';
         }
       }
-      final integerDividedByFraction = RegExp(
-        r'\d+\s*(?:÷|\\div|/)\s*(?:\d+\s*/\s*\d+|\\frac)',
-      ).hasMatch(sourceQuestion);
-      if (integerDividedByFraction &&
-          !RegExp(r'\d+\s*(?:÷|\\div|/)\s*(?:\d+\s*/\s*\d+|\\frac)')
-              .hasMatch(generatedQuestion)) {
+      if (isIntegerDividedByFraction(sourceQuestion) &&
+          !isIntegerDividedByFraction(generatedQuestion)) {
         return '运算形态漂移：原题为整数除以分数，生成题必须保留整数÷分数形态';
+      }
+      if (isFractionDividedByFraction(sourceQuestion) &&
+          !isFractionDividedByFraction(generatedQuestion)) {
+        return '运算形态漂移：原题为分数除以分数，生成题必须保留分数÷分数形态';
       }
     }
     if (RegExp(r'√|sqrt').hasMatch(sourceQuestion) &&
@@ -782,7 +827,45 @@ class ExerciseHardValidator {
         !RegExp(r'[×÷][^。]*√').hasMatch(generatedQuestion)) {
       return '运算形态漂移：原题含根号乘除运算，生成题丢失根号运算关系';
     }
+    // T4：方程只要求保留等式与未知数形态；移项合并后运算符集合可以变化，
+    // 不能把合法的等价变形（如 x²+1=5 → x²=9）误判成运算漂移。
+    final sourceIsEquation = RegExp(r'[a-zA-Z]').hasMatch(sourceQuestion) &&
+        sourceQuestion.contains('=');
+    if (sourceIsEquation) {
+      final generatedKeepsEquation = generatedQuestion.contains('=') &&
+          RegExp(r'[a-zA-Z]').hasMatch(generatedQuestion);
+      if (!generatedKeepsEquation) {
+        return '运算形态漂移：原题为方程，生成题丢失等式或未知数形态';
+      }
+      return null;
+    }
+    // T4：非分数计算的运算符漂移拦截至 local gate；generic/unknown 也做粗形态检查。
+    final sourceOperators = calculationOperatorKinds(sourceQuestion);
+    final generatedOperators = calculationOperatorKinds(generatedQuestion);
+    if (sourceOperators.isNotEmpty) {
+      if (generatedOperators.isEmpty) {
+        return '运算形态漂移：原题含计算表达式，生成题丢失计算形态';
+      }
+      final missing = sourceOperators.difference(generatedOperators);
+      if (missing.isNotEmpty) {
+        return '运算形态漂移：原题含${_operatorLabels(missing)}运算，生成题丢失该运算形态';
+      }
+      final added = generatedOperators.difference(sourceOperators);
+      if (added.isNotEmpty) {
+        return '运算形态漂移：生成题新增了原题没有的${_operatorLabels(added)}运算';
+      }
+    }
     return null;
+  }
+
+  static String _operatorLabels(Set<String> kinds) {
+    const labels = <String, String>{
+      'add': '加法',
+      'sub': '减法',
+      'mul': '乘法',
+      'div': '除法',
+    };
+    return kinds.map((kind) => labels[kind] ?? kind).join('、');
   }
 
   static String? choiceAnswerViolation({
@@ -861,9 +944,8 @@ class ExerciseHardValidator {
     required String question,
     required List<String>? options,
   }) {
-    final blanks = RegExp(r'_{2,}|＿+|□|（\s*）|\(\s*\)')
-        .allMatches(question)
-        .length;
+    final blanks =
+        RegExp(r'_{2,}|＿+|□|（\s*）|\(\s*\)').allMatches(question).length;
     if (blanks < 2) return null;
     if (options == null || options.length != 4) {
       return '多空题必须拆成单空小问或提供配对选项，禁止多空手输';
@@ -924,30 +1006,24 @@ class ExerciseHardValidator {
       if (sourceCount < minDistractorSources) {
         return '生成计划第 ${index + 1} 条干扰项误解来源不足：需要 $minDistractorSources 条，实际 $sourceCount 条';
       }
-      final variation = (map['variation'] ??
-              map['variationBasis'] ??
-              map['变式方式'] ??
-              '')
-          .toString()
-          .trim();
+      final variation =
+          (map['variation'] ?? map['variationBasis'] ?? map['变式方式'] ?? '')
+              .toString()
+              .trim();
       if (variation.isEmpty) {
         return '生成计划第 ${index + 1} 条缺少变式依据';
       }
-      final difficulty = (map['difficultyBasis'] ??
-              map['difficulty'] ??
-              map['难度依据'] ??
-              '')
-          .toString()
-          .trim();
+      final difficulty =
+          (map['difficultyBasis'] ?? map['difficulty'] ?? map['难度依据'] ?? '')
+              .toString()
+              .trim();
       if (difficulty.isEmpty) {
         return '生成计划第 ${index + 1} 条缺少难度依据';
       }
-      final answerForm = (map['answerForm'] ??
-              map['answerShape'] ??
-              map['答案形态'] ??
-              '')
-          .toString()
-          .trim();
+      final answerForm =
+          (map['answerForm'] ?? map['answerShape'] ?? map['答案形态'] ?? '')
+              .toString()
+              .trim();
       if (answerForm.isEmpty) {
         return '生成计划第 ${index + 1} 条缺少答案形态依据';
       }
