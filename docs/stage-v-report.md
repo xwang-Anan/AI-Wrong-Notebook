@@ -76,9 +76,17 @@
 - 验证：定向 23 pass（`R:\.toolchain\v6_test2.log`；此前 9 文件 86 pass 见 `R:\.toolchain\v6_test.log`）；`flutter analyze --no-pub`：0 error / 0 warning / 177 info（`R:\.toolchain\v6_analyze.log`）；全量 `flutter test --no-pub`：**914 passed / 5 skipped**（`R:\.toolchain\v6_full_test.log`）。
 - 未验证/边界：未做 V6 专项真机实测；U6 isolate 解码、Kimi 线上 JSON Mode、DeepSeek 真实 400 降级仅由本地模拟测试覆盖；真机结果由 saito 填写，不宣称已真机通过；日志未含 Key 或学生原文。
 
+### V7 答案栏与步骤一致性
+
+- 提交：本阶段 V7 单阶段提交（本报告随该提交提交）。
+- 输出顺序：默认解析提示词、复核提示词中的一致教学格式明确为“先步骤、后答案”；解析结果 JSON 序列化时把 `steps` 放到 `finalAnswer` 之前；一致性复核提示词明确“只改正错误的一方”，步骤错返 `correctedSteps`、答案栏错返 `correctFinalAnswer`、答案栏复述步骤最后一步。
+- 自动修复：本地检查仍报告答案与步骤不一致时，自动复核失败或仍不一致直接返回 `needsReview`；复核修正后再次本地复检，仍不一致保留“答案与步骤仍不一致，请人工核对”红字提示；读图猜测不确定仍用橙色提示。
+- 回归测试：新增 `test/stage_v7_regression_test.dart` 8 项，覆盖提示词顺序、JSON 字段顺序、页码题 19/20 修复为 9/10、中间结果同形、仍不一致保持人工核对、local loopback 复核请求参数（`max_tokens=4096`、`thinking: disabled`）与 usage 落表；既有 `ai_analysis_service_test.dart`、`analysis_result_screen_test.dart`、`analysis_review_service_test.dart`、`question_detail_q_test.dart`、`ai_token_budget_test.dart` 共 130 项定向通过。
+- 验证：`flutter analyze --no-pub` 0 error / 0 warning / 177 info（`R:\.toolchain\v7_analyze.log`）；全量 `flutter test --no-pub`：**922 passed / 5 skipped**（`R:\.toolchain\v7_full_test.log`）。
+- 未验证/边界：未做 V7 专项真机与试卷照片实测；页码题/读数同形仅由本地模拟与单元测试覆盖；真机结果由 saito 填写，不宣称已真机通过；日志不含 Key 或学生原文。
+
 ## 待办项
 
-- V7 答案栏与步骤一致性
 - V8 删除 vbcode/dohoya 预设（存量转自定义）
 - V9 手机主流程适配（竖屏折叠无溢出、BOOX 不回退）
 - 全阶段真机结果由 saito 填写；日志不得含 Key/学生原文。

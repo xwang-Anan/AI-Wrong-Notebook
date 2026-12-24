@@ -157,7 +157,11 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('答案与步骤可能不一致，请核对'), findsOneWidget);
+    expect(find.text('答案与步骤仍不一致，请人工核对'), findsOneWidget);
+    final noticeText = tester.widget<Text>(
+      find.text('答案与步骤仍不一致，请人工核对'),
+    );
+    expect(noticeText.style?.color, const Color(0xFFDC2626));
   });
 
   testWidgets('analysis result screen shows visual assumption review state',

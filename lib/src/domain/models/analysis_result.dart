@@ -272,12 +272,12 @@ class AnalysisResult {
   Map<String, dynamic> toJson() {
     return {
       'subject': subject?.label ?? subject?.name ?? '',
-      'finalAnswer': finalAnswer,
-      'finalAnswerDerivation': finalAnswerDerivation,
       'reconstructedQuestionText': reconstructedQuestionText,
       'visualAssumptions': visualAssumptions?.toJson(),
       'visualAssumptionStatus': visualAssumptionStatus.name,
       'steps': steps,
+      'finalAnswer': finalAnswer,
+      'finalAnswerDerivation': finalAnswerDerivation,
       'aiTags': aiTags,
       'knowledgePoints': knowledgePointDetails.isEmpty
           ? knowledgePoints

@@ -3110,6 +3110,9 @@ class AiAnalysisService {
     );
     buffer.writeln();
     buffer.writeln(
+        '请同时核对题目、steps（步骤）和 finalAnswer（答案栏）三者是否一致：先判断哪一方正确，只改正错误的一方；步骤错误必须返回 correctedSteps，答案栏错误必须返回 correctFinalAnswer，题目有误时以题目文字和重新验算结果为准。');
+    buffer.writeln('finalAnswer 必须抄写 steps 最后一步的最终结论，不得抄中间量；禁止只改答案栏而保留错误步骤链。');
+    buffer.writeln(
         '复核 finalAnswer 是否与最终推导/步骤一致，并复核 mistakeReasonDetail 是否符合门槛；不要重新生成举一反三。');
     buffer.writeln(
         '错因门槛：类别属于 11 词；detail 10-60 字且非空话；student_work 必须有手写原文/具体表达式引用和分歧点，无手写时降级 inferred/low（阅读圈选或直读可见作答最高 answer_only/medium）；非法四件套必须修正。');
@@ -3122,7 +3125,9 @@ class AiAnalysisService {
   }
 
   static const _consistencyVerifierSystemPrompt =
-      '''你是错题解析一致性复核器，检查 finalAnswer 是否与 finalAnswerDerivation 和 steps 的最终结论一致，并检查 mistakeReasonDetail 是否满足错因门槛。
+      '''你是错题解析一致性复核器，检查题目、steps（步骤）、finalAnswer（答案栏）和 finalAnswerDerivation 是否一致，并检查 mistakeReasonDetail 是否满足错因门槛。
+先判断题目、步骤、答案栏哪一方正确，只改正错误的一方；步骤错必须返回 correctedSteps，答案栏错必须返回 correctFinalAnswer；答案栏必须抄步骤最后一步的最终结论，不得抄中间量。
+如果题目本身抄录或理解有误，先按题目文字和重新验算确定正确最终结论，再修正错误的步骤或答案栏。
 不要把 mistakeReason 中复述的旧答案当作最终结论。
 不要扩写举一反三。
 只有在非常明确时才修正；如果不确定，设置 needsManualReview=true。
@@ -4175,6 +4180,7 @@ class AiAnalysisService {
 - reconstructedQuestionText 必须整理出完整题干；图形题应基于读图理解补全已知条件和求解目标
 - 答案必须准确、有条理
 - steps 一般 2-6 步（简单题 2-3 步，复杂题不超过 8 步）；口算/默写/拼写/填空可豁免步数要求，steps 可为空或 1 步；每步写“做什么：为什么或依据”，一步一个动作；写清关键转折与依据，只用本年级方法（超纲须注明），带单位、不提前四舍五入；末步结论必须与 finalAnswer 一致；阅读题按定位→证据→推断→作答并引用原文；不复述题干、不混入错因；有分叉时点明易错处；输出前静默自检
+- 先输出 steps（解题步骤），最后再输出 finalAnswer（答案栏）；finalAnswer 必须抄写 steps 最后一条的最终结论，不得填写中间量
 - finalAnswer 只能填写题目最终要求的答案，不要填写中间量；必须与 steps 最后一条最终结论一致
 - finalAnswerDerivation 必须用一句话说明最终答案来源，且必须与 finalAnswer 一致；如果 steps、mistakeReason 中出现其他中间答案，不得把中间答案写入 finalAnswer
 - 输出 JSON 前必须自检 finalAnswer、finalAnswerDerivation、steps、mistakeReason 是否一致；若不一致，以重新验算后的最终结论同步修正
@@ -4208,9 +4214,9 @@ class AiAnalysisService {
     "needsManualReview": false,
     "reviewReason": ""
   },
+  "steps": ["解题步骤1", "解题步骤2"],
   "finalAnswer": "正确答案或解题要点",
   "finalAnswerDerivation": "最终答案来源说明，必须与 finalAnswer 一致",
-  "steps": ["解题步骤1", "解题步骤2"],
   "aiTags": ["题型/方法/材料词1", "题型/方法/材料词2"],
   "knowledgePoints": [{"name":"主题级知识点名称","note":"针对本题的一句说明","role":"primary","mistakeRelated":true}],
   "mistakeReason": {
@@ -4357,6 +4363,11 @@ class AiAnalysisService {
   /// 仅供测试断言默认解析系统提示词中的 P8 步数规则。
   static String get defaultAnalysisSystemPromptForTest =>
       _defaultAnalysisSystemPrompt;
+
+  /// 仅供测试断言一致性复核系统提示词的纠错规则。
+  @visibleForTesting
+  static String get consistencyVerifierSystemPromptForTest =>
+      _consistencyVerifierSystemPrompt;
 
   /// 学生档案提示片段：学段/年级/学期/学年 + 教材版本。
   /// 未设置入学年份时，可用题目快照的年级/学期兜底；两者都没有时返回空串。
@@ -4592,7 +4603,7 @@ class AiAnalysisService {
       buffer.writeln();
     }
     buffer.writeln(
-        '请以 JSON 格式返回完整的本题分析结果，包含 subject、reconstructedQuestionText、visualAssumptions、finalAnswer、finalAnswerDerivation、steps、aiTags、knowledgePoints、mistakeReason、studyAdvice 字段。reconstructedQuestionText 是 AI 根据题目文本或读图理解整理出的完整题干；图形题的 reconstructedQuestionText 只能包含与求解目标直接相关、且从图片可确认的条件，不要强行命名外部轮廓或解释无关数字。visualAssumptions 格式为 {"targetObject":"","targetQuestion":"","measurements":[{"label":"","meaning":"","usedInSolution":true,"evidence":"image|text|inferred","confidence":"high|medium|low"}],"solutionBasis":[""],"uncertainItems":[""],"needsManualReview":false,"reviewReason":""}；所有步骤使用的图中标注都必须先出现在 measurements 或 solutionBasis 中。finalAnswerDerivation 必须只说明 finalAnswer 的来源，不能列出与 finalAnswer 互斥的另一个答案；finalAnswer、finalAnswerDerivation、steps 最后一条必须一致。方程组或多行公式请使用 aligned/cases 环境，不要使用 \\newline。');
+        '请以 JSON 格式返回完整的本题分析结果，字段顺序为 subject、reconstructedQuestionText、visualAssumptions、steps、finalAnswer、finalAnswerDerivation、aiTags、knowledgePoints、mistakeReason、studyAdvice。先写 steps 完整解题步骤，最后写 finalAnswer，且 finalAnswer 必须抄 steps 最后一条的最终结论。reconstructedQuestionText 是 AI 根据题目文本或读图理解整理出的完整题干；图形题的 reconstructedQuestionText 只能包含与求解目标直接相关、且从图片可确认的条件，不要强行命名外部轮廓或解释无关数字。visualAssumptions 格式为 {"targetObject":"","targetQuestion":"","measurements":[{"label":"","meaning":"","usedInSolution":true,"evidence":"image|text|inferred","confidence":"high|medium|low"}],"solutionBasis":[""],"uncertainItems":[""],"needsManualReview":false,"reviewReason":""}；所有步骤使用的图中标注都必须先出现在 measurements 或 solutionBasis 中。finalAnswerDerivation 必须只说明 finalAnswer 的来源，不能列出与 finalAnswer 互斥的另一个答案；finalAnswer、finalAnswerDerivation、steps 最后一条必须一致。方程组或多行公式请使用 aligned/cases 环境，不要使用 \\newline。');
     buffer.writeln(
         'mistakeReason 必须是对象 {"category":"概念不懂|方法不会|审题漏看|计算失误|记忆不牢|表达不规范|字形|拼音|拼写|作图|单位","detail":"10-60字且含本题具体元素的学生错因","evidence":"student_work|answer_only|inferred","divergencePoint":"第一处分歧点，无作答题留空","confidence":"high|medium|low"}。'
         '有作答时 detail 要引用学生原式/原句；无手写时不得用 student_work，一般用“可能…”且 evidence=inferred、confidence=low，阅读圈选/直读可见作答可用 answer_only（最高 medium）；不要写“粗心/不认真/没看清/基础不牢/审题不清”这类空话。'

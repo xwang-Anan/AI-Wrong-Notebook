@@ -854,10 +854,10 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
           );
         }
         return const _ConsistencyNoticeData(
-          text: '答案与步骤可能不一致，请核对',
+          text: '答案与步骤仍不一致，请人工核对',
           icon: CupertinoIcons.exclamationmark_triangle,
-          color: Color(0xFFEA580C),
-          background: Color(0xFFFFF7ED),
+          color: Color(0xFFDC2626),
+          background: Color(0xFFFEF2F2),
         );
       case AnalysisConsistencyStatus.unchecked:
       case AnalysisConsistencyStatus.consistent:
