@@ -17,9 +17,9 @@ const _deepseek = AiProviderConfig(
 );
 
 const _other = AiProviderConfig(
-  id: 'vbcode',
-  displayName: 'VBcode',
-  baseUrl: 'https://www.vbcode.io/v1',
+  id: 'custom',
+  displayName: 'Custom',
+  baseUrl: 'https://custom.example.com/v1',
   model: 'gpt-5.5',
   apiKey: 'sk-other',
 );

@@ -32,7 +32,7 @@ class DriftSettingsRepository implements SettingsRepository {
     }
     final thinking = await getString('ai_thinking_enabled');
     final reasoningEffort = await getString('ai_reasoning_effort');
-    final config = AiProviderConfig(
+    var config = AiProviderConfig(
       id: id,
       displayName: displayName,
       baseUrl: baseUrl,
@@ -43,6 +43,15 @@ class DriftSettingsRepository implements SettingsRepository {
     );
     // 6.6：本地/内网无密钥模型允许空 Key；云端服务商缺少 Key 仍视为未配置。
     if (apiKey == null && !config.allowsEmptyKey) return null;
+    if (config.isRemovedPreset) {
+      final legacyName = config.displayName;
+      config = config.migrateRemovedPresetToCustom();
+      await saveAiProviderConfig(config);
+      await setString(
+        AiProviderConfig.legacyPresetMigrationSettingKey,
+        legacyName,
+      );
+    }
     if (config.effectiveBaseUrl != config.baseUrl) {
       final migrated = config.copyWith(baseUrl: config.effectiveBaseUrl);
       await saveAiProviderConfig(migrated);

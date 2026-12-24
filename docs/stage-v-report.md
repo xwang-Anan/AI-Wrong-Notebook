@@ -85,8 +85,17 @@
 - 验证：`flutter analyze --no-pub` 0 error / 0 warning / 177 info（`R:\.toolchain\v7_analyze.log`）；全量 `flutter test --no-pub`：**922 passed / 5 skipped**（`R:\.toolchain\v7_full_test.log`）。
 - 未验证/边界：未做 V7 专项真机与试卷照片实测；页码题/读数同形仅由本地模拟与单元测试覆盖；真机结果由 saito 填写，不宣称已真机通过；日志不含 Key 或学生原文。
 
+### V8 删除 vbcode/dohoya 预设与存量迁移
+
+- 提交：本阶段 V8 单阶段提交（本报告随该提交提交）。
+- 预设清理：`ai_provider_preset.dart` 删除 vbcode、dohoya 两个内置预设（含名称、URL、注册地址、默认/示例模型、Key 提示与图标入口）；`AiProviderPreset.supported` 仅保留 DeepSeek 与 Kimi。
+- 存量迁移：`AiProviderConfig` 新增 `removedPresetIds`、`isRemovedPreset`、`migrateRemovedPresetToCustom()` 与迁移提示设置键；Drift 与 SharedPreferences 仓库读取到旧预设 id 时自动迁移为 `custom`（显示名“自定义服务”），保留原地址、API Key、模型、思考开关与推理强度，并写入迁移提示标记；设置页加载时兜底迁移并显示“原服务商预设「…」已下线，已迁移为自定义服务，地址、API Key 和模型已保留。”，保存后清除提示。
+- 残留清理：删除硬编码旧服务商地址/模型的过时实验脚本（`test/tool/direct_image_experiment.dart`、`direct_image_test.dart`、`single_pass_experiment.dart`）；测试 fixture、路由与质量文档中的旧 provider id/URL 改为 `custom`/DeepSeek 示例；`git grep -i -E 'vbcode|dohoya'` 仅剩迁移识别代码 `lib/src/domain/models/ai_provider_config.dart` 与迁移回归测试中有意保留的识别/断言。
+- 测试点名：更新 `test/features/settings/provider_config_screen_test.dart`（旧预设测试改为迁移提示测试并断言保留配置）、`test/data/remote/deepseek_provider_test.dart`（旧预设不再匹配内置预设）、`test/domain/models/ai_provider_config_test.dart`（removedPresetIds 迁移保留字段）；新增 `test/stage_v8_regression_test.dart` 5 项覆盖预设列表无旧条目、字段保留、Drift/SharedPreferences 迁移写回与提示标记、自定义服务不被误迁移。
+- 验证：`flutter analyze --no-pub` 0 error / 0 warning / 177 info（`R:\.toolchain\v8_analyze.log`）；定向 V8 相关 10 个测试文件 **96 passed**（`R:\.toolchain\v8_targeted.log`）；全量 `flutter test --no-pub`：**927 passed / 3 skipped**（`R:\.toolchain\v8_full_test.log`；跳过数由 5 降为 3 是因删除两个过时实验脚本中的 skip 用例）。
+- 未验证/边界：旧配置迁移由 Drift/SharedPreferences 内存仓库与模拟 SharedPreferences 覆盖，未做真机升级安装实测；真机结果由 saito 填写，不宣称已真机通过；日志不含 Key 或学生原文。
+
 ## 待办项
 
-- V8 删除 vbcode/dohoya 预设（存量转自定义）
 - V9 手机主流程适配（竖屏折叠无溢出、BOOX 不回退）
 - 全阶段真机结果由 saito 填写；日志不得含 Key/学生原文。

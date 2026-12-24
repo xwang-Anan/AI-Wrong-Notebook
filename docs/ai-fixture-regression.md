@@ -17,9 +17,9 @@ The quality gate separates hard failures from expected image-reading uncertainty
 Run one image fixture by providing environment variables:
 
 ```bash
-AI_BASE_URL="https://www.vbcode.io/v1" \
+AI_BASE_URL="https://api.deepseek.com/v1" \
 AI_API_KEY="<secret>" \
-AI_MODEL="gpt-5.5" \
+AI_MODEL="deepseek-flash" \
 AI_FIXTURE_IMAGE="test/fixtures/semicircle.png" \
 AI_FIXTURE_SUBJECT="math" \
 AI_FIXTURE_TEXT="图中标注上边为3、底边为7、右边高为10，图内为半圆，求图中括号所示区域面积。" \
@@ -31,9 +31,9 @@ flutter test test/tool/analyze_image_fixture_test.dart
 Run the built-in fixture set with `AI_FIXTURE_SET=local`:
 
 ```bash
-AI_BASE_URL="https://www.vbcode.io/v1" \
+AI_BASE_URL="https://api.deepseek.com/v1" \
 AI_API_KEY="<secret>" \
-AI_MODEL="gpt-5.5" \
+AI_MODEL="deepseek-flash" \
 AI_FIXTURE_SET="local" \
 flutter test test/tool/analyze_image_fixture_test.dart
 ```

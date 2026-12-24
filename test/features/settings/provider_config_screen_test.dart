@@ -69,24 +69,24 @@ void main() {
   testWidgets('preset selection clears an API key from another provider',
       (tester) async {
     final settings = _RecordingSettingsRepository(const AiProviderConfig(
-      id: 'vbcode',
-      displayName: 'VBcode.io',
-      baseUrl: 'https://www.vbcode.io/v1',
-      model: 'gpt-5.5',
-      apiKey: 'vbcode-key',
+      id: 'deepseek',
+      displayName: 'DeepSeek 深度求索',
+      baseUrl: 'https://api.deepseek.com/v1',
+      model: 'deepseek-flash',
+      apiKey: 'deepseek-key',
     ));
     final service = _ProviderConfigTestService();
 
     await tester.pumpWidget(buildSubject(settings: settings, service: service));
     await tester.pumpAndSettle();
 
-    expect(find.text('VBcode.io'), findsOneWidget);
+    expect(find.text('DeepSeek 深度求索'), findsOneWidget);
     await tester.tap(find.byKey(const Key('provider-selector')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('dohoya.com'));
+    await tester.tap(find.text('Kimi 订阅会员'));
     await tester.pumpAndSettle();
 
-    expect(find.text('dohoya.com'), findsOneWidget);
+    expect(find.text('Kimi 订阅会员'), findsOneWidget);
     final apiKeyField = tester.widget<TextFormField>(
       find.byKey(const Key('provider-api-key-field')),
     );
@@ -96,11 +96,11 @@ void main() {
   testWidgets('preset switch shows unsaved warning and overwrites model',
       (tester) async {
     final settings = _RecordingSettingsRepository(const AiProviderConfig(
-      id: 'vbcode',
-      displayName: 'VBcode.io',
-      baseUrl: 'https://www.vbcode.io/v1',
-      model: 'gpt-5.5',
-      apiKey: 'vbcode-key',
+      id: 'kimi-coding',
+      displayName: 'Kimi 订阅会员',
+      baseUrl: 'https://api.kimi.com/coding/v1',
+      model: 'kimi-k2',
+      apiKey: 'kimi-key',
     ));
     final service = _ProviderConfigTestService();
 
@@ -242,12 +242,12 @@ void main() {
     expect(find.textContaining('vision-model-custom'), findsOneWidget);
   });
 
-  testWidgets('migrates the legacy VBcode endpoint to the canonical host',
+  testWidgets('migrates removed presets to custom and shows a notice',
       (tester) async {
     final settings = _RecordingSettingsRepository(const AiProviderConfig(
       id: 'vbcode',
       displayName: 'VBcode.io',
-      baseUrl: 'https://vbcode.io/v1',
+      baseUrl: 'https://www.vbcode.io/v1',
       model: 'gpt-5.5',
       apiKey: 'vbcode-key',
     ));
@@ -256,7 +256,17 @@ void main() {
     await tester.pumpWidget(buildSubject(settings: settings, service: service));
     await tester.pumpAndSettle();
 
+    expect(settings.config?.id, 'custom');
+    expect(settings.config?.displayName, '自定义服务');
     expect(settings.config?.baseUrl, 'https://www.vbcode.io/v1');
+    expect(settings.config?.model, 'gpt-5.5');
+    expect(settings.config?.apiKey, 'vbcode-key');
+    expect(
+      find.byKey(const Key('provider-legacy-preset-migration-notice')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('已下线'), findsOneWidget);
+    expect(find.textContaining('已保留'), findsOneWidget);
     final baseUrlField = tester.widget<TextField>(
       find.descendant(
         of: find.byKey(const Key('provider-base-url-field')),
@@ -264,6 +274,7 @@ void main() {
       ),
     );
     expect(baseUrlField.controller!.text, 'https://www.vbcode.io/v1');
+    expect(baseUrlField.readOnly, isFalse);
   });
 
   testWidgets('migrates legacy Kimi endpoint keeping key and model',

@@ -4,7 +4,7 @@ import 'package:smart_wrong_notebook/src/domain/services/ai_route_resolver.dart'
 
 void main() {
   const resolver = SingleProviderAiRouteResolver(
-    routeId: 'vbcode-gpt-5.5',
+    routeId: 'custom-gpt-5.5',
     providerConfigId: 'default',
     modelName: 'gpt-5.5',
   );
@@ -112,7 +112,7 @@ void main() {
     expect(route.toJson(), <String, dynamic>{
       'requestedModelClass': 'economical',
       'requestedModelRole': 'primary',
-      'resolvedRouteId': 'vbcode-gpt-5.5',
+      'resolvedRouteId': 'custom-gpt-5.5',
       'providerConfigId': 'default',
       'modelName': 'gpt-5.5',
       'promptVersion': 'judge-v1',

@@ -58,7 +58,7 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
     final apiKey = await _secretStore.read(aiApiKeySecretKey) ?? '';
     final thinking = map['thinkingEnabled'];
     final effort = map['reasoningEffort'];
-    final config = AiProviderConfig(
+    var config = AiProviderConfig(
       id: map['id'] as String? ?? 'default',
       displayName: map['displayName'] as String? ?? '默认',
       baseUrl: map['baseUrl'] as String? ?? '',
@@ -67,6 +67,15 @@ class SharedPrefsSettingsRepository implements SettingsRepository {
       thinkingEnabled: thinking is bool ? thinking : null,
       reasoningEffort: effort is String && effort.isNotEmpty ? effort : null,
     );
+    if (config.isRemovedPreset) {
+      final legacyName = config.displayName;
+      config = config.migrateRemovedPresetToCustom();
+      await saveAiProviderConfig(config);
+      await setString(
+        AiProviderConfig.legacyPresetMigrationSettingKey,
+        legacyName,
+      );
+    }
     if (config.effectiveBaseUrl != config.baseUrl) {
       final migrated = config.copyWith(baseUrl: config.effectiveBaseUrl);
       await saveAiProviderConfig(migrated);

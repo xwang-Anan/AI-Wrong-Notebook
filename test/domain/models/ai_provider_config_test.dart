@@ -2,16 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 
 void main() {
-  test('uses the canonical VBcode API endpoint for legacy configurations', () {
-    const legacy = AiProviderConfig(
-      id: 'vbcode',
-      displayName: 'VBcode.io',
-      baseUrl: 'https://vbcode.io/v1',
-      model: 'gpt-5.5',
-      apiKey: 'test-key',
-    );
+  test('migrates removed legacy presets to custom while keeping all fields',
+      () {
+    for (final legacyId in AiProviderConfig.removedPresetIds) {
+      final legacy = AiProviderConfig(
+        id: legacyId,
+        displayName: 'Legacy Provider',
+        baseUrl: 'https://legacy.example.com/v1',
+        model: 'legacy-model',
+        apiKey: 'secret-key',
+        thinkingEnabled: true,
+        reasoningEffort: 'high',
+      );
+      expect(legacy.isRemovedPreset, isTrue);
 
-    expect(legacy.effectiveBaseUrl, 'https://www.vbcode.io/v1');
+      final migrated = legacy.migrateRemovedPresetToCustom();
+      expect(migrated.id, 'custom');
+      expect(migrated.displayName, '自定义服务');
+      expect(migrated.baseUrl, legacy.baseUrl);
+      expect(migrated.model, legacy.model);
+      expect(migrated.apiKey, legacy.apiKey);
+      expect(migrated.thinkingEnabled, isTrue);
+      expect(migrated.reasoningEffort, 'high');
+      expect(migrated.isRemovedPreset, isFalse);
+    }
   });
 
   test('keeps custom provider endpoints unchanged apart from trailing slashes',

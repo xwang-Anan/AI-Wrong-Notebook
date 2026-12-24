@@ -28,6 +28,7 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
   bool _showApiKey = false;
   _ConnectionStatus? _connectionStatus;
   String? _pendingSwitchNotice;
+  String? _legacyPresetMigrationNotice;
 
   /// DeepSeek 思考模式开关与推理强度（仅对支持思考模式的服务商生效）。
   bool _thinkingEnabled = false;
@@ -56,6 +57,23 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
     if (_loaded) return;
     var config =
         await ref.read(settingsRepositoryProvider).getAiProviderConfig();
+    String? migrationNotice;
+    if (config != null && config.isRemovedPreset) {
+      migrationNotice = config.displayName;
+      config = config.migrateRemovedPresetToCustom();
+      await ref.read(settingsRepositoryProvider).saveAiProviderConfig(config);
+      await ref.read(settingsRepositoryProvider).setString(
+            AiProviderConfig.legacyPresetMigrationSettingKey,
+            migrationNotice,
+          );
+    } else {
+      final stored = await ref
+          .read(settingsRepositoryProvider)
+          .getString(AiProviderConfig.legacyPresetMigrationSettingKey);
+      if (stored != null && stored.trim().isNotEmpty) {
+        migrationNotice = stored.trim();
+      }
+    }
     if (config != null && config.effectiveBaseUrl != config.baseUrl) {
       config = config.copyWith(baseUrl: config.effectiveBaseUrl);
       await ref.read(settingsRepositoryProvider).saveAiProviderConfig(config);
@@ -64,6 +82,7 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
 
     setState(() {
       _loaded = true;
+      _legacyPresetMigrationNotice = migrationNotice;
       if (config == null) {
         // 全新安装：默认填入当前预设的推荐模型，用户只需粘贴 Key。
         if (_modelController.text.trim().isEmpty) {
@@ -286,11 +305,16 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
     });
     try {
       await ref.read(settingsRepositoryProvider).saveAiProviderConfig(draft);
+      await ref.read(settingsRepositoryProvider).setString(
+            AiProviderConfig.legacyPresetMigrationSettingKey,
+            '',
+          );
       await ref.read(aiAnalysisServiceProvider).testConnection(draft);
       if (!mounted) return;
       setState(() {
         _connectionStatus = const _ConnectionStatus.success('连接正常，配置已保存');
         _pendingSwitchNotice = null;
+        _legacyPresetMigrationNotice = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -366,6 +390,38 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (_legacyPresetMigrationNotice != null) ...<Widget>[
+                Container(
+                  key: const Key('provider-legacy-preset-migration-notice'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF93C5FD)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Icon(
+                        CupertinoIcons.info_circle,
+                        size: 18,
+                        color: Color(0xFF2563EB),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '原服务商预设「$_legacyPresetMigrationNotice」已下线，'
+                          '已迁移为自定义服务，地址、API Key 和模型已保留。',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF1E3A8A),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               _ConfigurationSurface(
                 child: InkWell(
                   key: const Key('provider-selector'),

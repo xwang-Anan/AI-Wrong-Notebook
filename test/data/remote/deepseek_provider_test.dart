@@ -51,12 +51,15 @@ void main() {
       expect(byId?.id, 'deepseek');
     });
 
-    test('VBcode 旧地址仍可迁移到规范域名', () {
-      final preset = AiProviderPreset.fromConfig(_deepSeekConfig.copyWith(
-        id: 'vbcode',
-        baseUrl: 'https://vbcode.io/v1',
-      ));
-      expect(preset?.id, 'vbcode');
+    test('已下线的旧预设不再匹配内置预设', () {
+      for (final legacyId in AiProviderConfig.removedPresetIds) {
+        final preset = AiProviderPreset.fromConfig(_deepSeekConfig.copyWith(
+          id: legacyId,
+          displayName: 'Legacy',
+          baseUrl: 'https://example.com/v1',
+        ));
+        expect(preset, isNull);
+      }
     });
   });
 
@@ -135,8 +138,8 @@ void main() {
       final payload = service.debugApplyProviderOptions(
         <String, dynamic>{'temperature': 0.7, 'max_tokens': 1200},
         _deepSeekConfig.copyWith(
-          id: 'vbcode',
-          baseUrl: 'https://www.vbcode.io/v1',
+          id: 'custom',
+          baseUrl: 'https://example.com/v1',
         ),
       );
 
@@ -153,8 +156,8 @@ void main() {
       );
       expect(
         service.isDeepSeekProvider(_deepSeekConfig.copyWith(
-          id: 'vbcode',
-          baseUrl: 'https://www.vbcode.io/v1',
+          id: 'custom',
+          baseUrl: 'https://example.com/v1',
         )),
         isFalse,
       );

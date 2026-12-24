@@ -77,7 +77,7 @@ void main() {
       dependencyJobIds: dependencies,
     );
     const resolver = SingleProviderAiRouteResolver(
-      routeId: 'vbcode-gpt-5.5',
+      routeId: 'custom-gpt-5.5',
       providerConfigId: 'default',
       modelName: 'gpt-5.5',
     );

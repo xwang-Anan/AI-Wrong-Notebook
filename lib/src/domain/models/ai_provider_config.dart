@@ -21,6 +21,21 @@ class AiProviderConfig {
   /// DeepSeek 推理强度：low / high / max。
   final String? reasoningEffort;
 
+  /// V8：已下线的内置服务商预设 id。存量配置读取时迁移为自定义服务，
+  /// 保留已保存的地址、API Key 与模型。
+  static const Set<String> removedPresetIds = <String>{'vbcode', 'dohoya'};
+
+  static const String legacyPresetMigrationSettingKey =
+      'ai_provider_legacy_preset_migrated';
+
+  bool get isRemovedPreset => removedPresetIds.contains(id.toLowerCase());
+
+  /// 将旧预设配置转为自定义服务，保留地址/Key/模型等全部数据。
+  AiProviderConfig migrateRemovedPresetToCustom() {
+    if (!isRemovedPreset) return this;
+    return copyWith(id: 'custom', displayName: '自定义服务');
+  }
+
   /// 是否为 DeepSeek 官方服务。
   bool get isDeepSeek {
     final host = Uri.tryParse(apiBaseUrl)?.host.toLowerCase() ?? '';
@@ -48,14 +63,8 @@ class AiProviderConfig {
             (lowerUrl.contains('kimi.com') || lowerUrl.isEmpty));
   }
 
-  /// Keeps previously saved VBcode configurations on the canonical API host.
-  /// The non-www host worked for some calls, but has not been consistently
-  /// routed to the same model gateway.
   String get effectiveBaseUrl {
     final normalized = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
-    if (normalized.toLowerCase() == 'https://vbcode.io/v1') {
-      return 'https://www.vbcode.io/v1';
-    }
     final lower = normalized.toLowerCase();
     if (lower == 'https://api.moonshot.com/coding/v1' ||
         lower == 'https://api.moonshot.com/coding' ||

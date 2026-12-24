@@ -49,26 +49,6 @@ class AiProviderPreset {
       supportsThinking: true,
     ),
     AiProviderPreset(
-      id: 'vbcode',
-      displayName: 'VBcode.io',
-      baseUrl: 'https://www.vbcode.io/v1',
-      signUpUrl: 'https://vbcode.io/sign-up?aff=lEmu',
-      isRecommended: false,
-      defaultModel: 'gpt-5.5',
-      exampleModels: <String>['gpt-5.5', 'gpt-5.6-terra', 'gpt-5.4-mini'],
-      keyHint: '创建 API Key 时请选择 codex 分组。',
-    ),
-    AiProviderPreset(
-      id: 'dohoya',
-      displayName: 'dohoya.com',
-      baseUrl: 'https://www.dohoya.com/v1',
-      signUpUrl: 'https://www.dohoya.com/sign-up?aff=hiUV',
-      isRecommended: false,
-      defaultModel: '',
-      exampleModels: <String>['gpt-5.5', 'gpt-5.4-mini'],
-      keyHint: '登录控制台创建 Key，接口与 OpenAI 兼容。',
-    ),
-    AiProviderPreset(
       id: 'kimi-coding',
       displayName: 'Kimi 订阅会员',
       baseUrl: 'https://api.kimi.com/coding/v1',
@@ -91,8 +71,6 @@ class AiProviderPreset {
     for (final preset in supported) {
       if (config.id == preset.id ||
           normalizedBaseUrl == _normalizeUrl(preset.baseUrl) ||
-          (preset.id == 'vbcode' &&
-              normalizedBaseUrl == 'https://vbcode.io/v1') ||
           (preset.id == 'deepseek' &&
               (normalizedBaseUrl == 'https://api.deepseek.com' ||
                   normalizedBaseUrl == 'https://api.deepseek.com/v1')) ||

@@ -20,8 +20,8 @@ void main() {
       queuePriority: AiQueuePriority.firstPass,
     );
     const resolver = SingleProviderAiRouteResolver(
-      routeId: 'vbcode-gpt-5.5',
-      providerConfigId: 'vbcode',
+      routeId: 'custom-gpt-5.5',
+      providerConfigId: 'custom',
       modelName: 'gpt-5.5',
     );
     return AnalysisJob(
