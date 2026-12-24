@@ -10,6 +10,7 @@ import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
 import 'package:smart_wrong_notebook/src/shared/widgets/question_image_view.dart';
 import '../../../app/theme/design_tokens.dart';
@@ -24,6 +25,15 @@ class AnalysisResultScreen extends ConsumerStatefulWidget {
 
 class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
   int _activeCandidateIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // V5/U2：结果页仍在拍题流程内，沿用框选页确定的方向直至离开流程。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CaptureOrientationSession.reapply();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

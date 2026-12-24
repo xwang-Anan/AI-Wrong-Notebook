@@ -15,7 +15,6 @@ import 'package:smart_wrong_notebook/src/features/settings/presentation/prompt_s
 import 'package:smart_wrong_notebook/src/features/settings/presentation/data_management_screen.dart';
 import 'package:smart_wrong_notebook/src/features/settings/presentation/wrong_words_stats_screen.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/question_correction_screen.dart';
-import 'package:smart_wrong_notebook/src/features/ocr/presentation/question_save_confirmation_screen.dart';
 import 'package:smart_wrong_notebook/src/features/ocr/presentation/question_split_confirmation_screen.dart';
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/analysis_loading_screen.dart';
 import 'package:smart_wrong_notebook/src/features/analysis/presentation/analysis_result_screen.dart';
@@ -84,10 +83,6 @@ GoRouter buildRouter(SettingsRepository settingsRepo) {
       GoRoute(
           path: '/capture/correction',
           pageBuilder: (_, __) => _buildPage(const QuestionCorrectionScreen())),
-      GoRoute(
-          path: '/capture/save-confirmation',
-          pageBuilder: (_, __) =>
-              _buildPage(const QuestionSaveConfirmationScreen())),
       GoRoute(
           path: '/capture/split-confirmation',
           pageBuilder: (_, __) =>

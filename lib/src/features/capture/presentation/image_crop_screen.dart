@@ -185,8 +185,8 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: Colors.black,
-      // U3：上下控件占位，中间舞台独立区域；左右 48dp 安全边距，
-      // 手柄触控区整体远离屏幕边缘手势。
+      // V5/U3：上下控件占位，中间舞台独立区域；CropStage 统一内缩
+      // 64dp，保证极限拖拽时手柄触控区仍距屏边 ≥36dp。
       body: Column(
         children: <Widget>[
           SafeArea(
@@ -222,65 +222,58 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
             child: Stack(
               children: <Widget>[
                 Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 48,
-                      vertical: 4,
-                    ),
-                    child: _loading
-                        ? const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                CircularProgressIndicator(),
-                                SizedBox(height: 16),
-                                Text('正在加载图片...'),
-                              ],
-                            ),
-                          )
-                        : _error != null
-                            ? Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      const Icon(
-                                          CupertinoIcons
-                                              .exclamationmark_triangle,
-                                          size: 36),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        _error!,
-                                        key: const Key('crop-error'),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Wrap(
-                                        spacing: 12,
-                                        children: <Widget>[
-                                          OutlinedButton(
-                                            onPressed: _cancel,
-                                            child: const Text('返回'),
-                                          ),
-                                          FilledButton(
-                                            onPressed: _loadImage,
-                                            child: const Text('重试'),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
+                  child: _loading
+                      ? const Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              CircularProgressIndicator(),
+                              SizedBox(height: 16),
+                              Text('正在加载图片...'),
+                            ],
+                          ),
+                        )
+                      : _error != null
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    const Icon(
+                                        CupertinoIcons.exclamationmark_triangle,
+                                        size: 36),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _error!,
+                                      key: const Key('crop-error'),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Wrap(
+                                      spacing: 12,
+                                      children: <Widget>[
+                                        OutlinedButton(
+                                          onPressed: _cancel,
+                                          child: const Text('返回'),
+                                        ),
+                                        FilledButton(
+                                          onPressed: _loadImage,
+                                          child: const Text('重试'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
-                              )
-                            : preview != null && controller != null
-                                ? CropStage(
-                                    imageBytes: preview.previewBytes,
-                                    imagePixelSize: preview.pixelSize,
-                                    controller: controller,
-                                  )
-                                : const SizedBox.shrink(),
-                  ),
+                              ),
+                            )
+                          : preview != null && controller != null
+                              ? CropStage(
+                                  imageBytes: preview.previewBytes,
+                                  imagePixelSize: preview.pixelSize,
+                                  controller: controller,
+                                )
+                              : const SizedBox.shrink(),
                 ),
                 if (_cropping)
                   const Positioned.fill(

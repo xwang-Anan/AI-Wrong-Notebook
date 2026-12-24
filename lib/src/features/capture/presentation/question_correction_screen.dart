@@ -4,13 +4,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import '../../../app/theme/design_tokens.dart';
 
-class QuestionCorrectionScreen extends ConsumerWidget {
+class QuestionCorrectionScreen extends ConsumerStatefulWidget {
   const QuestionCorrectionScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuestionCorrectionScreen> createState() =>
+      _QuestionCorrectionScreenState();
+}
+
+class _QuestionCorrectionScreenState
+    extends ConsumerState<QuestionCorrectionScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // V5：题目预览页接入拍题方向锁，避免横拍回预览时转回竖屏。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CaptureOrientationSession.reapply();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final current = ref.watch(currentQuestionProvider);
     final imagePath = current?.imagePath;
 

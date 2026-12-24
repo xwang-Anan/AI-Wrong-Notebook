@@ -392,8 +392,7 @@ void main() {
       );
       final rect = controller.imageRect;
       final drag = Offset(rect.width * 0.25, rect.height * 0.2);
-      // T1 零边距后图像铺满舞台；从右上角内侧 1px 命中手柄，避免点正好
-      // 落在 RenderBox 外边界而丢失手势。
+      // V5：图像内缩安全边距后仍从右上角内侧 1px 命中手柄，验证缩放换算。
       final start = stageGlobal(tester, rect.topRight - const Offset(1, 1));
       await tester.dragFrom(
         start,
@@ -432,6 +431,30 @@ void main() {
       final pixels = controller.pixelRect;
       expect(pixels.width, greaterThan(0));
       expect(pixels.height, greaterThan(0));
+    });
+
+    testWidgets('V5/U3 手柄拖到极限时触控区整体距舞台边缘 ≥36dp', (WidgetTester tester) async {
+      final controller = CropSelectionController();
+      await _pumpStage(
+        tester,
+        stageSize: const Size(400, 600),
+        imageSize: const Size(200, 100),
+        controller: controller,
+      );
+      final rect = controller.imageRect;
+      expect(rect.left, greaterThanOrEqualTo(CropStage.handleEdgeInset));
+      expect(rect.top, greaterThanOrEqualTo(CropStage.handleEdgeInset));
+      expect(rect.right, lessThanOrEqualTo(400 - CropStage.handleEdgeInset));
+      expect(rect.bottom, lessThanOrEqualTo(600 - CropStage.handleEdgeInset));
+
+      final crop = controller.selectionRectOnScreen;
+      await tester.dragFrom(
+          stageGlobal(tester, crop.topLeft), const Offset(-500, -500));
+      await tester.pump();
+      final dragged = controller.selectionRectOnScreen;
+      final halfTouch = controller.handleTouchSize / 2;
+      expect(dragged.left - halfTouch, greaterThanOrEqualTo(36));
+      expect(dragged.top - halfTouch, greaterThanOrEqualTo(36));
     });
   });
 }

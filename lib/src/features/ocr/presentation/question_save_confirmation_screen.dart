@@ -10,6 +10,8 @@ import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_o
 import 'package:smart_wrong_notebook/src/shared/widgets/math_content_view.dart';
 import '../../../app/theme/design_tokens.dart';
 
+/// 已废弃（V5）：保存链路统一为 /analysis/result → /capture/split-confirmation。
+/// 本页不再注册路由；保留文件仅供历史冒烟测试与旧代码对照。
 class QuestionSaveConfirmationScreen extends ConsumerStatefulWidget {
   const QuestionSaveConfirmationScreen({super.key});
 

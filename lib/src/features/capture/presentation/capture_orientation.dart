@@ -19,9 +19,10 @@ class CaptureOrientationSession {
   static const Set<String> flowPrefixes = <String>{
     '/capture/crop',
     '/capture/correction',
-    '/capture/save-confirmation',
     '/capture/split-confirmation',
     '/analysis/loading',
+    '/analysis/result',
+    '/analysis/text-correction',
   };
 
   static bool _active = false;

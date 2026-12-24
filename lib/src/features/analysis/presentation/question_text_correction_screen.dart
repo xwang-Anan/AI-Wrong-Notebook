@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
+import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 import '../../../app/theme/design_tokens.dart';
 
 class QuestionTextCorrectionScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,9 @@ class _QuestionTextCorrectionScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CaptureOrientationSession.reapply();
+    });
     _textController = TextEditingController(
       text: ref.read(currentQuestionProvider)?.correctedText ?? '',
     );
@@ -184,7 +188,8 @@ class _QuestionTextCorrectionScreenState
         builder: (_) => Scaffold(
           backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.black,
           appBar: AppBar(
-            backgroundColor: eink ? const Color(0xFFF7F7F7) : Colors.transparent,
+            backgroundColor:
+                eink ? const Color(0xFFF7F7F7) : Colors.transparent,
             foregroundColor: eink ? const Color(0xFF111111) : Colors.white,
             title: const Text('原图'),
           ),

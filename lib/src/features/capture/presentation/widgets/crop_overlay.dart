@@ -18,6 +18,10 @@ class CropStage extends StatelessWidget {
     required this.controller,
   });
 
+  /// V5：手柄触控区半宽 28dp，整块触控区距屏边还需 36dp，
+  /// 因此照片布局至少内缩 64dp，手柄拖到极限也不会贴边触发手势。
+  static const double handleEdgeInset = 64;
+
   final Uint8List imageBytes;
   final Size imagePixelSize;
   final CropSelectionController controller;
@@ -31,6 +35,7 @@ class CropStage extends StatelessWidget {
         final imageRect = CropGeometry.fitImageRect(
           available: stageSize,
           imageSize: imagePixelSize,
+          margin: handleEdgeInset,
         );
         controller.setLayout(
           imageRect: imageRect,

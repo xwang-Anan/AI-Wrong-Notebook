@@ -1,9 +1,17 @@
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/data/services/question_split_service.dart';
+import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_split_result.dart';
+import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
 import 'package:smart_wrong_notebook/src/domain/services/split_handwriting_slicer.dart';
+import 'package:smart_wrong_notebook/src/features/analysis/presentation/analysis_result_screen.dart';
 import 'package:smart_wrong_notebook/src/features/capture/application/crop_geometry.dart';
 import 'package:smart_wrong_notebook/src/features/capture/presentation/capture_orientation.dart';
 
@@ -57,9 +65,14 @@ void main() {
         CaptureOrientationSession.isFlowLocation('/capture/crop?x=1'), isTrue);
     expect(
         CaptureOrientationSession.isFlowLocation('/capture/save-confirmation'),
-        isTrue);
+        isFalse);
     expect(
         CaptureOrientationSession.isFlowLocation('/analysis/loading'), isTrue);
+    expect(
+        CaptureOrientationSession.isFlowLocation('/analysis/result'), isTrue);
+    expect(
+        CaptureOrientationSession.isFlowLocation('/analysis/text-correction'),
+        isTrue);
     expect(
         CaptureOrientationSession.isFlowLocation('/settings/inbox'), isFalse);
 
@@ -71,9 +84,23 @@ void main() {
     expect(calls, isNotEmpty);
     expect(calls.last.arguments, contains('DeviceOrientation.landscapeLeft'));
 
-    await CaptureOrientationSession.onRouteChanged(
-        '/capture/split-confirmation');
-    expect(CaptureOrientationSession.isActive, isTrue);
+    // V5：等待→结果→拆分确认（含预览/题干核对）全程保持横拍方向锁。
+    for (final route in <String>[
+      '/capture/correction',
+      '/analysis/loading',
+      '/analysis/result',
+      '/analysis/text-correction',
+      '/capture/split-confirmation',
+    ]) {
+      calls.clear();
+      await CaptureOrientationSession.onRouteChanged(route);
+      expect(CaptureOrientationSession.isActive, isTrue, reason: route);
+      expect(CaptureOrientationSession.isLandscape, isTrue, reason: route);
+      await CaptureOrientationSession.reapply();
+      expect(calls, isNotEmpty, reason: route);
+      expect(calls.last.arguments, contains('DeviceOrientation.landscapeLeft'),
+          reason: route);
+    }
     await CaptureOrientationSession.onRouteChanged('/settings/inbox');
     expect(CaptureOrientationSession.isActive, isFalse);
   });
@@ -89,5 +116,53 @@ void main() {
     );
     controller.resetToFull();
     expect(controller.selection, const Rect.fromLTRB(0.05, 0.05, 0.95, 0.95));
+  });
+
+  testWidgets('V5/U2 分析结果页加载后重新应用横拍方向锁', (tester) async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setPreferredOrientations') {
+        calls.add(call);
+      }
+      return null;
+    });
+    addTearDown(() async {
+      await CaptureOrientationSession.release();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+    await CaptureOrientationSession.lockForImageSize(const Size(1600, 900));
+    calls.clear();
+
+    final container = ProviderContainer(overrides: <Override>[
+      questionSplitServiceProvider
+          .overrideWithValue(const QuestionSplitService()),
+    ]);
+    addTearDown(container.dispose);
+    container.read(currentQuestionProvider.notifier).state =
+        QuestionRecord.draft(
+      id: 'q-result-orientation',
+      imagePath: '',
+      subject: Subject.math,
+      recognizedText: '求阴影面积',
+    ).copyWith(
+      analysisResult: const AnalysisResult(
+        finalAnswer: 'A',
+        steps: <String>['步骤'],
+        aiTags: <String>[],
+        knowledgePoints: <String>[],
+        mistakeReason: '',
+        studyAdvice: '',
+      ),
+    );
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: AnalysisResultScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(calls, isNotEmpty);
+    expect(calls.last.arguments, contains('DeviceOrientation.landscapeLeft'));
   });
 }

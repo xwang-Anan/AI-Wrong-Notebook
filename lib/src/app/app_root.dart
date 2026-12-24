@@ -55,7 +55,6 @@ import 'package:smart_wrong_notebook/src/features/materials/presentation/materia
 import 'package:smart_wrong_notebook/src/features/notebook/presentation/inbox_screen.dart';
 import 'package:smart_wrong_notebook/src/features/notebook/presentation/notebook_screen.dart';
 import 'package:smart_wrong_notebook/src/features/notebook/presentation/question_detail_screen.dart';
-import 'package:smart_wrong_notebook/src/features/ocr/presentation/question_save_confirmation_screen.dart';
 import 'package:smart_wrong_notebook/src/features/ocr/presentation/question_split_confirmation_screen.dart';
 import 'package:smart_wrong_notebook/src/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:smart_wrong_notebook/src/features/papers/presentation/paper_list_screen.dart';
@@ -509,10 +508,6 @@ class _AppRootState extends State<AppRoot> {
         GoRoute(
             path: '/capture/correction',
             builder: (context, state) => const QuestionCorrectionScreen()),
-        GoRoute(
-            path: '/capture/save-confirmation',
-            builder: (context, state) =>
-                const QuestionSaveConfirmationScreen()),
         GoRoute(
             path: '/capture/split-confirmation',
             builder: (context, state) =>
