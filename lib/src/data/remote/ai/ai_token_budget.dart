@@ -1,9 +1,20 @@
 import 'dart:convert';
 
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_usage_record.dart';
 
 /// 业务调用场景，用于决定 max_tokens 的下限。
 enum AiBudgetTask { vision, analysis, generation, classification, other }
+
+extension AiBudgetTaskUsage on AiBudgetTask {
+  AiUsageTask get usageTask => switch (this) {
+        AiBudgetTask.vision => AiUsageTask.vision,
+        AiBudgetTask.analysis => AiUsageTask.analysis,
+        AiBudgetTask.generation => AiUsageTask.generation,
+        AiBudgetTask.classification => AiUsageTask.classification,
+        AiBudgetTask.other => AiUsageTask.other,
+      };
+}
 
 enum AiTruncationKind { length, reasoningOnly }
 

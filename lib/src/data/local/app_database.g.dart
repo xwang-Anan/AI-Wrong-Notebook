@@ -20357,6 +20357,532 @@ class WrongWordsCompanion extends UpdateCompanion<WrongWordRow> {
   }
 }
 
+class $AiUsageLogsTable extends AiUsageLogs
+    with TableInfo<$AiUsageLogsTable, AiUsageLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiUsageLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _providerIdMeta =
+      const VerificationMeta('providerId');
+  @override
+  late final GeneratedColumn<String> providerId = GeneratedColumn<String>(
+      'provider_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _providerNameMeta =
+      const VerificationMeta('providerName');
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+      'provider_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+      'model', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _taskTypeMeta =
+      const VerificationMeta('taskType');
+  @override
+  late final GeneratedColumn<String> taskType = GeneratedColumn<String>(
+      'task_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _inputTokensMeta =
+      const VerificationMeta('inputTokens');
+  @override
+  late final GeneratedColumn<int> inputTokens = GeneratedColumn<int>(
+      'input_tokens', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _outputTokensMeta =
+      const VerificationMeta('outputTokens');
+  @override
+  late final GeneratedColumn<int> outputTokens = GeneratedColumn<int>(
+      'output_tokens', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _totalTokensMeta =
+      const VerificationMeta('totalTokens');
+  @override
+  late final GeneratedColumn<int> totalTokens = GeneratedColumn<int>(
+      'total_tokens', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _isTruncationRetryMeta =
+      const VerificationMeta('isTruncationRetry');
+  @override
+  late final GeneratedColumn<bool> isTruncationRetry = GeneratedColumn<bool>(
+      'is_truncation_retry', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_truncation_retry" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        createdAt,
+        providerId,
+        providerName,
+        model,
+        taskType,
+        inputTokens,
+        outputTokens,
+        totalTokens,
+        isTruncationRetry
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_usage_logs';
+  @override
+  VerificationContext validateIntegrity(Insertable<AiUsageLog> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('provider_id')) {
+      context.handle(
+          _providerIdMeta,
+          providerId.isAcceptableOrUnknown(
+              data['provider_id']!, _providerIdMeta));
+    }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+          _providerNameMeta,
+          providerName.isAcceptableOrUnknown(
+              data['provider_name']!, _providerNameMeta));
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+          _modelMeta, model.isAcceptableOrUnknown(data['model']!, _modelMeta));
+    }
+    if (data.containsKey('task_type')) {
+      context.handle(_taskTypeMeta,
+          taskType.isAcceptableOrUnknown(data['task_type']!, _taskTypeMeta));
+    } else if (isInserting) {
+      context.missing(_taskTypeMeta);
+    }
+    if (data.containsKey('input_tokens')) {
+      context.handle(
+          _inputTokensMeta,
+          inputTokens.isAcceptableOrUnknown(
+              data['input_tokens']!, _inputTokensMeta));
+    }
+    if (data.containsKey('output_tokens')) {
+      context.handle(
+          _outputTokensMeta,
+          outputTokens.isAcceptableOrUnknown(
+              data['output_tokens']!, _outputTokensMeta));
+    }
+    if (data.containsKey('total_tokens')) {
+      context.handle(
+          _totalTokensMeta,
+          totalTokens.isAcceptableOrUnknown(
+              data['total_tokens']!, _totalTokensMeta));
+    }
+    if (data.containsKey('is_truncation_retry')) {
+      context.handle(
+          _isTruncationRetryMeta,
+          isTruncationRetry.isAcceptableOrUnknown(
+              data['is_truncation_retry']!, _isTruncationRetryMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiUsageLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiUsageLog(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      providerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}provider_id'])!,
+      providerName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}provider_name'])!,
+      model: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}model'])!,
+      taskType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}task_type'])!,
+      inputTokens: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}input_tokens']),
+      outputTokens: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}output_tokens']),
+      totalTokens: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}total_tokens']),
+      isTruncationRetry: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}is_truncation_retry'])!,
+    );
+  }
+
+  @override
+  $AiUsageLogsTable createAlias(String alias) {
+    return $AiUsageLogsTable(attachedDatabase, alias);
+  }
+}
+
+class AiUsageLog extends DataClass implements Insertable<AiUsageLog> {
+  final int id;
+  final DateTime createdAt;
+  final String providerId;
+  final String providerName;
+  final String model;
+  final String taskType;
+  final int? inputTokens;
+  final int? outputTokens;
+  final int? totalTokens;
+  final bool isTruncationRetry;
+  const AiUsageLog(
+      {required this.id,
+      required this.createdAt,
+      required this.providerId,
+      required this.providerName,
+      required this.model,
+      required this.taskType,
+      this.inputTokens,
+      this.outputTokens,
+      this.totalTokens,
+      required this.isTruncationRetry});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['provider_id'] = Variable<String>(providerId);
+    map['provider_name'] = Variable<String>(providerName);
+    map['model'] = Variable<String>(model);
+    map['task_type'] = Variable<String>(taskType);
+    if (!nullToAbsent || inputTokens != null) {
+      map['input_tokens'] = Variable<int>(inputTokens);
+    }
+    if (!nullToAbsent || outputTokens != null) {
+      map['output_tokens'] = Variable<int>(outputTokens);
+    }
+    if (!nullToAbsent || totalTokens != null) {
+      map['total_tokens'] = Variable<int>(totalTokens);
+    }
+    map['is_truncation_retry'] = Variable<bool>(isTruncationRetry);
+    return map;
+  }
+
+  AiUsageLogsCompanion toCompanion(bool nullToAbsent) {
+    return AiUsageLogsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      providerId: Value(providerId),
+      providerName: Value(providerName),
+      model: Value(model),
+      taskType: Value(taskType),
+      inputTokens: inputTokens == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inputTokens),
+      outputTokens: outputTokens == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outputTokens),
+      totalTokens: totalTokens == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalTokens),
+      isTruncationRetry: Value(isTruncationRetry),
+    );
+  }
+
+  factory AiUsageLog.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiUsageLog(
+      id: serializer.fromJson<int>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      providerId: serializer.fromJson<String>(json['providerId']),
+      providerName: serializer.fromJson<String>(json['providerName']),
+      model: serializer.fromJson<String>(json['model']),
+      taskType: serializer.fromJson<String>(json['taskType']),
+      inputTokens: serializer.fromJson<int?>(json['inputTokens']),
+      outputTokens: serializer.fromJson<int?>(json['outputTokens']),
+      totalTokens: serializer.fromJson<int?>(json['totalTokens']),
+      isTruncationRetry: serializer.fromJson<bool>(json['isTruncationRetry']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'providerId': serializer.toJson<String>(providerId),
+      'providerName': serializer.toJson<String>(providerName),
+      'model': serializer.toJson<String>(model),
+      'taskType': serializer.toJson<String>(taskType),
+      'inputTokens': serializer.toJson<int?>(inputTokens),
+      'outputTokens': serializer.toJson<int?>(outputTokens),
+      'totalTokens': serializer.toJson<int?>(totalTokens),
+      'isTruncationRetry': serializer.toJson<bool>(isTruncationRetry),
+    };
+  }
+
+  AiUsageLog copyWith(
+          {int? id,
+          DateTime? createdAt,
+          String? providerId,
+          String? providerName,
+          String? model,
+          String? taskType,
+          Value<int?> inputTokens = const Value.absent(),
+          Value<int?> outputTokens = const Value.absent(),
+          Value<int?> totalTokens = const Value.absent(),
+          bool? isTruncationRetry}) =>
+      AiUsageLog(
+        id: id ?? this.id,
+        createdAt: createdAt ?? this.createdAt,
+        providerId: providerId ?? this.providerId,
+        providerName: providerName ?? this.providerName,
+        model: model ?? this.model,
+        taskType: taskType ?? this.taskType,
+        inputTokens: inputTokens.present ? inputTokens.value : this.inputTokens,
+        outputTokens:
+            outputTokens.present ? outputTokens.value : this.outputTokens,
+        totalTokens: totalTokens.present ? totalTokens.value : this.totalTokens,
+        isTruncationRetry: isTruncationRetry ?? this.isTruncationRetry,
+      );
+  AiUsageLog copyWithCompanion(AiUsageLogsCompanion data) {
+    return AiUsageLog(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      providerId:
+          data.providerId.present ? data.providerId.value : this.providerId,
+      providerName: data.providerName.present
+          ? data.providerName.value
+          : this.providerName,
+      model: data.model.present ? data.model.value : this.model,
+      taskType: data.taskType.present ? data.taskType.value : this.taskType,
+      inputTokens:
+          data.inputTokens.present ? data.inputTokens.value : this.inputTokens,
+      outputTokens: data.outputTokens.present
+          ? data.outputTokens.value
+          : this.outputTokens,
+      totalTokens:
+          data.totalTokens.present ? data.totalTokens.value : this.totalTokens,
+      isTruncationRetry: data.isTruncationRetry.present
+          ? data.isTruncationRetry.value
+          : this.isTruncationRetry,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiUsageLog(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('providerId: $providerId, ')
+          ..write('providerName: $providerName, ')
+          ..write('model: $model, ')
+          ..write('taskType: $taskType, ')
+          ..write('inputTokens: $inputTokens, ')
+          ..write('outputTokens: $outputTokens, ')
+          ..write('totalTokens: $totalTokens, ')
+          ..write('isTruncationRetry: $isTruncationRetry')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      createdAt,
+      providerId,
+      providerName,
+      model,
+      taskType,
+      inputTokens,
+      outputTokens,
+      totalTokens,
+      isTruncationRetry);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiUsageLog &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.providerId == this.providerId &&
+          other.providerName == this.providerName &&
+          other.model == this.model &&
+          other.taskType == this.taskType &&
+          other.inputTokens == this.inputTokens &&
+          other.outputTokens == this.outputTokens &&
+          other.totalTokens == this.totalTokens &&
+          other.isTruncationRetry == this.isTruncationRetry);
+}
+
+class AiUsageLogsCompanion extends UpdateCompanion<AiUsageLog> {
+  final Value<int> id;
+  final Value<DateTime> createdAt;
+  final Value<String> providerId;
+  final Value<String> providerName;
+  final Value<String> model;
+  final Value<String> taskType;
+  final Value<int?> inputTokens;
+  final Value<int?> outputTokens;
+  final Value<int?> totalTokens;
+  final Value<bool> isTruncationRetry;
+  const AiUsageLogsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.providerId = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.model = const Value.absent(),
+    this.taskType = const Value.absent(),
+    this.inputTokens = const Value.absent(),
+    this.outputTokens = const Value.absent(),
+    this.totalTokens = const Value.absent(),
+    this.isTruncationRetry = const Value.absent(),
+  });
+  AiUsageLogsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime createdAt,
+    this.providerId = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.model = const Value.absent(),
+    required String taskType,
+    this.inputTokens = const Value.absent(),
+    this.outputTokens = const Value.absent(),
+    this.totalTokens = const Value.absent(),
+    this.isTruncationRetry = const Value.absent(),
+  })  : createdAt = Value(createdAt),
+        taskType = Value(taskType);
+  static Insertable<AiUsageLog> custom({
+    Expression<int>? id,
+    Expression<DateTime>? createdAt,
+    Expression<String>? providerId,
+    Expression<String>? providerName,
+    Expression<String>? model,
+    Expression<String>? taskType,
+    Expression<int>? inputTokens,
+    Expression<int>? outputTokens,
+    Expression<int>? totalTokens,
+    Expression<bool>? isTruncationRetry,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (providerId != null) 'provider_id': providerId,
+      if (providerName != null) 'provider_name': providerName,
+      if (model != null) 'model': model,
+      if (taskType != null) 'task_type': taskType,
+      if (inputTokens != null) 'input_tokens': inputTokens,
+      if (outputTokens != null) 'output_tokens': outputTokens,
+      if (totalTokens != null) 'total_tokens': totalTokens,
+      if (isTruncationRetry != null) 'is_truncation_retry': isTruncationRetry,
+    });
+  }
+
+  AiUsageLogsCompanion copyWith(
+      {Value<int>? id,
+      Value<DateTime>? createdAt,
+      Value<String>? providerId,
+      Value<String>? providerName,
+      Value<String>? model,
+      Value<String>? taskType,
+      Value<int?>? inputTokens,
+      Value<int?>? outputTokens,
+      Value<int?>? totalTokens,
+      Value<bool>? isTruncationRetry}) {
+    return AiUsageLogsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      providerId: providerId ?? this.providerId,
+      providerName: providerName ?? this.providerName,
+      model: model ?? this.model,
+      taskType: taskType ?? this.taskType,
+      inputTokens: inputTokens ?? this.inputTokens,
+      outputTokens: outputTokens ?? this.outputTokens,
+      totalTokens: totalTokens ?? this.totalTokens,
+      isTruncationRetry: isTruncationRetry ?? this.isTruncationRetry,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (providerId.present) {
+      map['provider_id'] = Variable<String>(providerId.value);
+    }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (taskType.present) {
+      map['task_type'] = Variable<String>(taskType.value);
+    }
+    if (inputTokens.present) {
+      map['input_tokens'] = Variable<int>(inputTokens.value);
+    }
+    if (outputTokens.present) {
+      map['output_tokens'] = Variable<int>(outputTokens.value);
+    }
+    if (totalTokens.present) {
+      map['total_tokens'] = Variable<int>(totalTokens.value);
+    }
+    if (isTruncationRetry.present) {
+      map['is_truncation_retry'] = Variable<bool>(isTruncationRetry.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiUsageLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('providerId: $providerId, ')
+          ..write('providerName: $providerName, ')
+          ..write('model: $model, ')
+          ..write('taskType: $taskType, ')
+          ..write('inputTokens: $inputTokens, ')
+          ..write('outputTokens: $outputTokens, ')
+          ..write('totalTokens: $totalTokens, ')
+          ..write('isTruncationRetry: $isTruncationRetry')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -20417,6 +20943,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TaxonomyMergeLogsTable taxonomyMergeLogs =
       $TaxonomyMergeLogsTable(this);
   late final $WrongWordsTable wrongWords = $WrongWordsTable(this);
+  late final $AiUsageLogsTable aiUsageLogs = $AiUsageLogsTable(this);
   late final Index idxQuestionSubject = Index('idx_question_subject',
       'CREATE INDEX idx_question_subject ON question_records (subject_id)');
   late final Index idxQuestionMaterial = Index('idx_question_material',
@@ -20523,6 +21050,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         knowledgePointNormalizations,
         taxonomyMergeLogs,
         wrongWords,
+        aiUsageLogs,
         idxQuestionSubject,
         idxQuestionMaterial,
         idxQuestionGrade,
@@ -30742,6 +31270,246 @@ typedef $$WrongWordsTableProcessedTableManager = ProcessedTableManager<
     ),
     WrongWordRow,
     PrefetchHooks Function()>;
+typedef $$AiUsageLogsTableCreateCompanionBuilder = AiUsageLogsCompanion
+    Function({
+  Value<int> id,
+  required DateTime createdAt,
+  Value<String> providerId,
+  Value<String> providerName,
+  Value<String> model,
+  required String taskType,
+  Value<int?> inputTokens,
+  Value<int?> outputTokens,
+  Value<int?> totalTokens,
+  Value<bool> isTruncationRetry,
+});
+typedef $$AiUsageLogsTableUpdateCompanionBuilder = AiUsageLogsCompanion
+    Function({
+  Value<int> id,
+  Value<DateTime> createdAt,
+  Value<String> providerId,
+  Value<String> providerName,
+  Value<String> model,
+  Value<String> taskType,
+  Value<int?> inputTokens,
+  Value<int?> outputTokens,
+  Value<int?> totalTokens,
+  Value<bool> isTruncationRetry,
+});
+
+class $$AiUsageLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiUsageLogsTable> {
+  $$AiUsageLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get providerId => $composableBuilder(
+      column: $table.providerId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get providerName => $composableBuilder(
+      column: $table.providerName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get model => $composableBuilder(
+      column: $table.model, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get taskType => $composableBuilder(
+      column: $table.taskType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get inputTokens => $composableBuilder(
+      column: $table.inputTokens, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get outputTokens => $composableBuilder(
+      column: $table.outputTokens, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get totalTokens => $composableBuilder(
+      column: $table.totalTokens, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isTruncationRetry => $composableBuilder(
+      column: $table.isTruncationRetry,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$AiUsageLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiUsageLogsTable> {
+  $$AiUsageLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get providerId => $composableBuilder(
+      column: $table.providerId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get providerName => $composableBuilder(
+      column: $table.providerName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get model => $composableBuilder(
+      column: $table.model, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get taskType => $composableBuilder(
+      column: $table.taskType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get inputTokens => $composableBuilder(
+      column: $table.inputTokens, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get outputTokens => $composableBuilder(
+      column: $table.outputTokens,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get totalTokens => $composableBuilder(
+      column: $table.totalTokens, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isTruncationRetry => $composableBuilder(
+      column: $table.isTruncationRetry,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$AiUsageLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiUsageLogsTable> {
+  $$AiUsageLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get providerId => $composableBuilder(
+      column: $table.providerId, builder: (column) => column);
+
+  GeneratedColumn<String> get providerName => $composableBuilder(
+      column: $table.providerName, builder: (column) => column);
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get taskType =>
+      $composableBuilder(column: $table.taskType, builder: (column) => column);
+
+  GeneratedColumn<int> get inputTokens => $composableBuilder(
+      column: $table.inputTokens, builder: (column) => column);
+
+  GeneratedColumn<int> get outputTokens => $composableBuilder(
+      column: $table.outputTokens, builder: (column) => column);
+
+  GeneratedColumn<int> get totalTokens => $composableBuilder(
+      column: $table.totalTokens, builder: (column) => column);
+
+  GeneratedColumn<bool> get isTruncationRetry => $composableBuilder(
+      column: $table.isTruncationRetry, builder: (column) => column);
+}
+
+class $$AiUsageLogsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AiUsageLogsTable,
+    AiUsageLog,
+    $$AiUsageLogsTableFilterComposer,
+    $$AiUsageLogsTableOrderingComposer,
+    $$AiUsageLogsTableAnnotationComposer,
+    $$AiUsageLogsTableCreateCompanionBuilder,
+    $$AiUsageLogsTableUpdateCompanionBuilder,
+    (AiUsageLog, BaseReferences<_$AppDatabase, $AiUsageLogsTable, AiUsageLog>),
+    AiUsageLog,
+    PrefetchHooks Function()> {
+  $$AiUsageLogsTableTableManager(_$AppDatabase db, $AiUsageLogsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiUsageLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiUsageLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiUsageLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<String> providerId = const Value.absent(),
+            Value<String> providerName = const Value.absent(),
+            Value<String> model = const Value.absent(),
+            Value<String> taskType = const Value.absent(),
+            Value<int?> inputTokens = const Value.absent(),
+            Value<int?> outputTokens = const Value.absent(),
+            Value<int?> totalTokens = const Value.absent(),
+            Value<bool> isTruncationRetry = const Value.absent(),
+          }) =>
+              AiUsageLogsCompanion(
+            id: id,
+            createdAt: createdAt,
+            providerId: providerId,
+            providerName: providerName,
+            model: model,
+            taskType: taskType,
+            inputTokens: inputTokens,
+            outputTokens: outputTokens,
+            totalTokens: totalTokens,
+            isTruncationRetry: isTruncationRetry,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime createdAt,
+            Value<String> providerId = const Value.absent(),
+            Value<String> providerName = const Value.absent(),
+            Value<String> model = const Value.absent(),
+            required String taskType,
+            Value<int?> inputTokens = const Value.absent(),
+            Value<int?> outputTokens = const Value.absent(),
+            Value<int?> totalTokens = const Value.absent(),
+            Value<bool> isTruncationRetry = const Value.absent(),
+          }) =>
+              AiUsageLogsCompanion.insert(
+            id: id,
+            createdAt: createdAt,
+            providerId: providerId,
+            providerName: providerName,
+            model: model,
+            taskType: taskType,
+            inputTokens: inputTokens,
+            outputTokens: outputTokens,
+            totalTokens: totalTokens,
+            isTruncationRetry: isTruncationRetry,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$AiUsageLogsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AiUsageLogsTable,
+    AiUsageLog,
+    $$AiUsageLogsTableFilterComposer,
+    $$AiUsageLogsTableOrderingComposer,
+    $$AiUsageLogsTableAnnotationComposer,
+    $$AiUsageLogsTableCreateCompanionBuilder,
+    $$AiUsageLogsTableUpdateCompanionBuilder,
+    (AiUsageLog, BaseReferences<_$AppDatabase, $AiUsageLogsTable, AiUsageLog>),
+    AiUsageLog,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -30827,4 +31595,6 @@ class $AppDatabaseManager {
       $$TaxonomyMergeLogsTableTableManager(_db, _db.taxonomyMergeLogs);
   $$WrongWordsTableTableManager get wrongWords =>
       $$WrongWordsTableTableManager(_db, _db.wrongWords);
+  $$AiUsageLogsTableTableManager get aiUsageLogs =>
+      $$AiUsageLogsTableTableManager(_db, _db.aiUsageLogs);
 }

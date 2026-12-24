@@ -6,6 +6,7 @@ import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     show AppDatabase, ImportTaskRow;
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/ai_usage_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/seed_importer.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_point_governance_service.dart';
@@ -120,6 +121,7 @@ final Provider<AiAnalysisService> aiAnalysisServiceProvider =
     settingsRepository: ref.read(settingsRepositoryProvider),
     questionRepository: ref.read(questionRepositoryProvider),
     deferConsistencyReview: true,
+    usageRecorder: DriftAiUsageRecorder(ref.read(appDatabaseProvider)),
     materialContextLoader: (materialId) =>
         ref.read(materialServiceProvider).contextText(materialId),
   );
@@ -842,6 +844,7 @@ final Provider<QuestionClassificationService>
     db: ref.watch(appDatabaseProvider),
     taxonomy: ref.watch(taxonomyRepositoryProvider),
     settingsRepository: ref.watch(settingsRepositoryProvider),
+    usageRecorder: DriftAiUsageRecorder(ref.watch(appDatabaseProvider)),
     governance: ref.watch(knowledgePointGovernanceServiceProvider),
   );
 });

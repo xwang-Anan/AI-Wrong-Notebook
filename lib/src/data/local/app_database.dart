@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:smart_wrong_notebook/src/data/local/tables/question_records.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/generated_exercises.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/review_logs.dart';
+import 'package:smart_wrong_notebook/src/data/local/tables/ai_usage_logs.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/settings_entries.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/ai_conversation_messages.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/analysis_jobs.dart';
@@ -53,6 +54,7 @@ part 'app_database.g.dart';
   KnowledgePointNormalizations,
   TaxonomyMergeLogs,
   WrongWords,
+  AiUsageLogs,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase._internal(super.e);
@@ -101,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -267,6 +269,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 20) {
             await _migrateToV20();
+          }
+          if (from < 21) {
+            await migrator.createTable(aiUsageLogs);
           }
         },
       );

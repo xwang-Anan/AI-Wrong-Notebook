@@ -15,6 +15,8 @@ import 'package:smart_wrong_notebook/src/data/repositories/question_repository.d
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_usage_record.dart';
+import 'package:smart_wrong_notebook/src/domain/services/ai_usage_recorder.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
@@ -265,13 +267,16 @@ class AiAnalysisService {
     this.deferConsistencyReview = false,
     AiHttpClient? httpClient,
     ImageProcessingService? imageProcessingService,
+    AiUsageRecorder? usageRecorder,
   })  : _httpClient = httpClient ?? AiHttpClient.shared,
         _imageProcessing =
-            imageProcessingService ?? ImageProcessingService.shared;
+            imageProcessingService ?? ImageProcessingService.shared,
+        usageRecorder = usageRecorder ?? const NoopAiUsageRecorder();
 
   final SettingsRepository settingsRepository;
   final AiHttpClient _httpClient;
   final ImageProcessingService _imageProcessing;
+  final AiUsageRecorder usageRecorder;
 
   /// 阅读材料原文上下文加载器（材料题举一反三使用）。
   final MaterialContextLoader? materialContextLoader;
@@ -310,6 +315,7 @@ class AiAnalysisService {
     AiProviderConfig? config,
     AiBudgetTask task = AiBudgetTask.other,
     bool preserveProbeBudget = false,
+    AiUsageTask? usageTask,
   }) async {
     var requestData = data;
     if (config != null) {
@@ -340,18 +346,49 @@ class AiAnalysisService {
         data: activeData,
         maxRetries: maxRetries,
       );
+      if (config != null) {
+        await _recordUsage(
+          config: config,
+          data: response.data,
+          budgetTask: task,
+          usageTask: usageTask,
+        );
+      }
     } on DioException catch (error) {
       if (config == null) rethrow;
+      // 失败的请求没有响应 usage，仍按一次实际调用记未知，不伪造数字。
+      await _recordUsage(
+        config: config,
+        data: null,
+        budgetTask: task,
+        usageTask: usageTask,
+      );
       final dropped = AiJsonClient.parametersToDropForError(error, activeData);
       if (dropped.isEmpty) rethrow;
       final fallback = Map<String, dynamic>.from(activeData)
         ..removeWhere((key, _) => dropped.contains(key));
       activeData = fallback;
-      response = await AiRetryPolicy.post<T>(
-        dio,
-        path,
-        data: fallback,
-        maxRetries: 0,
+      try {
+        response = await AiRetryPolicy.post<T>(
+          dio,
+          path,
+          data: fallback,
+          maxRetries: 0,
+        );
+      } on DioException {
+        await _recordUsage(
+          config: config,
+          data: null,
+          budgetTask: task,
+          usageTask: usageTask,
+        );
+        rethrow;
+      }
+      await _recordUsage(
+        config: config,
+        data: response.data,
+        budgetTask: task,
+        usageTask: usageTask,
       );
       await AiJsonClient.rememberParameterRestrictions(
         settingsRepository,
@@ -382,16 +419,61 @@ class AiAnalysisService {
           );
           final retryData = Map<String, dynamic>.from(activeData)
             ..['max_tokens'] = next;
-          response = await AiRetryPolicy.post<T>(
-            dio,
-            path,
-            data: retryData,
-            maxRetries: 0,
+          try {
+            response = await AiRetryPolicy.post<T>(
+              dio,
+              path,
+              data: retryData,
+              maxRetries: 0,
+            );
+          } on DioException {
+            await _recordUsage(
+              config: config,
+              data: null,
+              budgetTask: task,
+              usageTask: usageTask,
+              isTruncationRetry: true,
+            );
+            rethrow;
+          }
+          await _recordUsage(
+            config: config,
+            data: response.data,
+            budgetTask: task,
+            usageTask: usageTask,
+            isTruncationRetry: true,
           );
         }
       }
     }
     return response;
+  }
+
+  Future<void> _recordUsage({
+    required AiProviderConfig config,
+    required dynamic data,
+    required AiBudgetTask budgetTask,
+    AiUsageTask? usageTask,
+    bool isTruncationRetry = false,
+  }) async {
+    try {
+      final tokens = AiUsageParser.extract(data);
+      await usageRecorder.record(
+        AiUsageRecord(
+          createdAt: DateTime.now(),
+          providerId: config.id,
+          providerName: config.displayName,
+          model: config.model,
+          task: usageTask ?? budgetTask.usageTask,
+          inputTokens: tokens?.inputTokens,
+          outputTokens: tokens?.outputTokens,
+          totalTokens: tokens?.totalTokens,
+          isTruncationRetry: isTruncationRetry,
+        ),
+      );
+    } catch (error) {
+      debugPrint('[AiUsage] 记录用量失败：${error.runtimeType}');
+    }
   }
 
   bool _isThinkingPayload(Map<String, dynamic> payload) {
@@ -542,24 +624,41 @@ class AiAnalysisService {
             config: config);
       } else if (config.model.toLowerCase().contains('gemini')) {
         debugPrint('[AiAnalysisService] Testing Gemini endpoint');
-        await dio.post(
-          '/v1beta/models/${config.model}:generateContent',
-          data: <String, dynamic>{
-            'contents': [
-              {
-                'parts': [
-                  {'text': '请确认你能接收图片。只回复 OK。'},
-                  {
-                    'inline_data': {
-                      'mime_type': 'image/png',
-                      'data': _connectionProbeImageBase64,
+        Response<dynamic> geminiResponse;
+        try {
+          geminiResponse = await dio.post(
+            '/v1beta/models/${config.model}:generateContent',
+            data: <String, dynamic>{
+              'contents': [
+                {
+                  'parts': [
+                    {'text': '请确认你能接收图片。只回复 OK。'},
+                    {
+                      'inline_data': {
+                        'mime_type': 'image/png',
+                        'data': _connectionProbeImageBase64,
+                      },
                     },
-                  },
-                ]
-              },
-            ],
-            'generationConfig': {'maxOutputTokens': 8},
-          },
+                  ]
+                },
+              ],
+              'generationConfig': {'maxOutputTokens': 8},
+            },
+          );
+        } on DioException {
+          await _recordUsage(
+            config: config,
+            data: null,
+            budgetTask: AiBudgetTask.vision,
+            usageTask: AiUsageTask.other,
+          );
+          rethrow;
+        }
+        await _recordUsage(
+          config: config,
+          data: geminiResponse.data,
+          budgetTask: AiBudgetTask.vision,
+          usageTask: AiUsageTask.other,
         );
       } else {
         debugPrint('[AiAnalysisService] Testing default OpenAI endpoint');
@@ -1320,6 +1419,7 @@ class AiAnalysisService {
         forceThinking: true,
         reasoningEffortOverride: 'high',
         maxHttpRetries: 0,
+        usageTask: AiUsageTask.judge,
       ).timeout(const Duration(seconds: 60));
       final map = _parseResponseJson(content);
       final raw = map['results'];
@@ -1543,6 +1643,7 @@ class AiAnalysisService {
         forceThinking: true,
         reasoningEffortOverride: 'high',
         maxHttpRetries: 0,
+        usageTask: AiUsageTask.judge,
       ).timeout(const Duration(seconds: 15));
       final map = _parseResponseJson(content);
       if (map['pass'] is! bool) return null;
@@ -2088,6 +2189,7 @@ class AiAnalysisService {
         maxTokens: 1200,
         temperature: 0.35,
         task: AiBudgetTask.other,
+        usageTask: AiUsageTask.followUp,
       );
       final answer = content.trim();
       if (answer.isEmpty) throw AiAnalysisException('AI 暂未返回答疑内容');
@@ -2136,6 +2238,7 @@ class AiAnalysisService {
         maxTokens: 2600,
         temperature: 0.15,
         task: AiBudgetTask.other,
+        usageTask: AiUsageTask.followUp,
       );
       return _parseResponseJson(content);
     } on DioException catch (e) {
@@ -2915,6 +3018,7 @@ class AiAnalysisService {
             maxTokens: 1000,
             temperature: 0.1,
             task: AiBudgetTask.other,
+            usageTask: AiUsageTask.analysis,
           );
     final verification = _parseConsistencyVerificationResponse(content);
     return _applyConsistencyVerification(
@@ -3602,6 +3706,7 @@ class AiAnalysisService {
     int maxHttpRetries = _maxRetries,
     void Function(String partial)? onPartialResponse,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
   }) async {
     if (onPartialResponse != null && _usesOpenAiCompatibleChat(config)) {
       return _streamChat(
@@ -3616,6 +3721,7 @@ class AiAnalysisService {
         forceThinking: forceThinking,
         onPartialResponse: onPartialResponse,
         task: task,
+        usageTask: usageTask,
       );
     }
     final dio = _createClient(config);
@@ -3644,6 +3750,7 @@ class AiAnalysisService {
         maxRetries: maxHttpRetries,
         config: config,
         task: task,
+        usageTask: usageTask,
       ),
     );
 
@@ -3660,10 +3767,12 @@ class AiAnalysisService {
     bool? forceThinking,
     required void Function(String partial) onPartialResponse,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
   }) async {
     final client = AiJsonClient(
       settingsRepository: settingsRepository,
       httpClient: _httpClient,
+      usageRecorder: usageRecorder,
     );
     var receivedPartial = false;
     try {
@@ -3678,6 +3787,7 @@ class AiAnalysisService {
           thinking: forceThinking ??
               (allowThinking && (config.thinkingEnabled ?? false)),
           task: task,
+          usageTask: usageTask,
           onDelta: (_, full) {
             receivedPartial = true;
             onPartialResponse(full);
@@ -3869,6 +3979,7 @@ class AiAnalysisService {
     bool allowThinking = false,
     void Function(String partial)? onPartialResponse,
     AiBudgetTask task = AiBudgetTask.vision,
+    AiUsageTask? usageTask,
   }) async {
     final dio = _createClient(config);
     final base64Image = base64Encode(imageBytes);
@@ -3912,6 +4023,7 @@ class AiAnalysisService {
           allowThinking: allowThinking,
           onPartialResponse: onPartialResponse,
           task: task,
+          usageTask: usageTask,
         );
       }
       final response = await AiTiming.measure(
@@ -3922,30 +4034,48 @@ class AiAnalysisService {
           data: payload,
           config: config,
           task: task,
+          usageTask: usageTask,
         ),
       );
       return _extractContentFromResponse(response);
     }
 
     if (model.contains('gemini') && !baseUrl.contains('openrouter')) {
-      final response = await dio.post(
-        '/v1beta/models/${config.model}:generateContent',
-        data: <String, dynamic>{
-          'contents': [
-            {
-              'parts': [
-                {'text': '$systemPrompt\n\n$prompt'},
-                {
-                  'inlineData': {'mimeType': mimeType, 'data': base64Image}
-                },
-              ],
+      Response<dynamic> response;
+      try {
+        response = await dio.post(
+          '/v1beta/models/${config.model}:generateContent',
+          data: <String, dynamic>{
+            'contents': [
+              {
+                'parts': [
+                  {'text': '$systemPrompt\n\n$prompt'},
+                  {
+                    'inlineData': {'mimeType': mimeType, 'data': base64Image}
+                  },
+                ],
+              },
+            ],
+            'generationConfig': {
+              'temperature': temperature,
+              'maxOutputTokens': maxTokens,
             },
-          ],
-          'generationConfig': {
-            'temperature': temperature,
-            'maxOutputTokens': maxTokens,
           },
-        },
+        );
+      } on DioException {
+        await _recordUsage(
+          config: config,
+          data: null,
+          budgetTask: task,
+          usageTask: usageTask,
+        );
+        rethrow;
+      }
+      await _recordUsage(
+        config: config,
+        data: response.data,
+        budgetTask: task,
+        usageTask: usageTask,
       );
       return response.data['candidates'][0]['content']['parts'][0]['text']
           as String;
@@ -3983,6 +4113,7 @@ class AiAnalysisService {
       data: fallbackPayload,
       config: config,
       task: task,
+      usageTask: usageTask,
     );
     return _extractContentFromResponse(response);
   }
@@ -7208,6 +7339,7 @@ class AiAnalysisService {
         }, config, task: AiBudgetTask.other),
         config: config,
         task: AiBudgetTask.other,
+        usageTask: AiUsageTask.judge,
       );
       final content = _extractContentFromResponse(response);
       final lower = content.toLowerCase();

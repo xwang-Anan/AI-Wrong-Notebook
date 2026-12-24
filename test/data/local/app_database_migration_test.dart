@@ -81,7 +81,7 @@ void main() {
           'normalized_length, deleted_at, source FROM question_records ORDER BY id',
         )
         .get();
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
 
     final byId = {for (final r in rows) r.read<String>('id'): r};
     expect(byId['q1']!.read<String>('subject_id'), 'math');
@@ -256,7 +256,7 @@ void main() {
     final items = await db.select(db.paperItems).get();
     expect(items.single.id, 'pi1');
     expect(items.single.sortOrder, 2);
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
   });
 
   test('v9 → v12：组卷、作答、展示图列累进补齐，已有数据保留', () async {
@@ -387,7 +387,7 @@ void main() {
         .getSingle();
     expect(question.data['id'], 'q1');
     expect(question.data['display_image_path'], isNull);
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
   });
 
   test('v12 → v13：import_tasks 按 client_request_id 去重并建立唯一索引', () async {
@@ -416,7 +416,7 @@ void main() {
             'SELECT id, client_request_id FROM import_tasks ORDER BY id')
         .get();
     expect(rows.map((r) => r.read<String>('id')).toList(), ['t1', 't3']);
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
     final indexes =
         await db.customSelect("PRAGMA index_list('import_tasks')").get();
     final uniqueIndexes = indexes
@@ -454,7 +454,7 @@ void main() {
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
     expect(
       names,
       containsAll(<String>[
@@ -495,7 +495,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
     final columns = await db
         .customSelect("PRAGMA table_info('knowledge_prerequisites')")
         .get();
@@ -539,7 +539,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
     expect(
       await _columns(db, 'question_knowledge_points'),
       contains('mistake_related'),
@@ -638,7 +638,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
     final columns = await _columns(db, 'knowledge_mastery');
     expect(columns, contains('mastered_at'));
     expect(columns, contains('reopened_at'));
@@ -689,7 +689,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 20);
+    expect(db.schemaVersion, 21);
     final rows = await db
         .customSelect(
           'SELECT id, question, answer, options_json FROM generated_exercises '
@@ -703,5 +703,40 @@ void main() {
     expect(redo.read<String>('answer'), 'A');
     final legacy = rows.firstWhere((r) => r.read<String>('id') == 'legacy');
     expect(legacy.read<String>('options_json'), '["A. 1","B. 2"]');
+  });
+
+  test('v20 → v21：创建 ai_usage_logs 表且保留旧数据', () async {
+    final file = File(p.join(tempDir.path, 'legacy_v20.db'));
+    final executor = NativeDatabase(file, setup: (raw) {
+      raw.execute(
+          'CREATE TABLE legacy_marker (id INTEGER PRIMARY KEY, note TEXT)');
+      raw.execute("INSERT INTO legacy_marker (id, note) VALUES (1, 'kept')");
+      raw.execute('PRAGMA user_version = 20');
+    });
+
+    final db = AppDatabase.forTesting(executor);
+    addTearDown(db.close);
+
+    expect(db.schemaVersion, 21);
+    final columns = await _columns(db, 'ai_usage_logs');
+    expect(
+      columns,
+      containsAll(<String>[
+        'id',
+        'created_at',
+        'provider_id',
+        'provider_name',
+        'model',
+        'task_type',
+        'input_tokens',
+        'output_tokens',
+        'total_tokens',
+        'is_truncation_retry',
+      ]),
+    );
+    final legacy = await db
+        .customSelect('SELECT note FROM legacy_marker WHERE id = 1')
+        .getSingle();
+    expect(legacy.read<String>('note'), 'kept');
   });
 }

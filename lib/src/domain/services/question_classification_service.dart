@@ -21,6 +21,7 @@ import 'package:smart_wrong_notebook/src/domain/services/knowledge_point_normali
 import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
 import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
+import 'package:smart_wrong_notebook/src/domain/services/ai_usage_recorder.dart';
 
 class ClassificationOutcome {
   const ClassificationOutcome({
@@ -72,7 +73,12 @@ class QuestionClassificationService {
     required this.settingsRepository,
     AiJsonClient? client,
     KnowledgePointGovernanceService? governance,
-  })  : client = client ?? AiJsonClient(settingsRepository: settingsRepository),
+    AiUsageRecorder? usageRecorder,
+  })  : client = client ??
+            AiJsonClient(
+              settingsRepository: settingsRepository,
+              usageRecorder: usageRecorder,
+            ),
         governance = governance ??
             KnowledgePointGovernanceService(db: db, taxonomy: taxonomy);
 

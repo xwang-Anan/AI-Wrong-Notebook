@@ -21,6 +21,7 @@ import 'package:smart_wrong_notebook/src/data/files/image_storage_service.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     hide QuestionRecord;
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_analysis_service.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/ai_usage_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/drift_ai_conversation_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/drift_analysis_job_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/drift_question_repository.dart';
@@ -391,11 +392,13 @@ class _AppRootState extends State<AppRoot> {
     );
     final aiConversationRepo = DriftAiConversationRepository(db);
     final taxonomyRepo = TaxonomyRepository(db);
+    final aiUsageRecorder = DriftAiUsageRecorder(db);
     final aiService = AiAnalysisService(
       settingsRepository: settingsRepo,
       questionRepository: questionRepo,
       deferConsistencyReview: true,
       taxonomy: taxonomyRepo,
+      usageRecorder: aiUsageRecorder,
       materialContextLoader: (materialId) =>
           MaterialService(db).contextText(materialId),
     );
@@ -403,6 +406,7 @@ class _AppRootState extends State<AppRoot> {
       db: db,
       taxonomy: taxonomyRepo,
       settingsRepository: settingsRepo,
+      usageRecorder: aiUsageRecorder,
     );
     final analysisJobRepo = DriftAnalysisJobRepository(db);
     final analysisJobExecutor = AnalysisJobQueueExecutor(

@@ -11,6 +11,8 @@ import 'package:smart_wrong_notebook/src/data/remote/ai/ai_retry_policy.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_token_budget.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_usage_record.dart';
+import 'package:smart_wrong_notebook/src/domain/services/ai_usage_recorder.dart';
 
 /// 分类 / 追问 / 组卷等结构化 JSON 调用的错误类别。
 enum AiJsonErrorKind {
@@ -55,11 +57,13 @@ class AiJsonClient {
     Random? random,
     Future<void> Function(Duration duration)? sleep,
     DateTime Function()? now,
+    AiUsageRecorder? usageRecorder,
   })  : _dioOverride = dio,
         _httpClient = httpClient ?? AiHttpClient.shared,
         _random = random ?? Random(),
         _sleep = sleep ?? Future<void>.delayed,
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now,
+        usageRecorder = usageRecorder ?? const NoopAiUsageRecorder();
 
   final SettingsRepository settingsRepository;
   final Dio? _dioOverride;
@@ -69,6 +73,7 @@ class AiJsonClient {
   final Random _random;
   final Future<void> Function(Duration duration) _sleep;
   final DateTime Function() _now;
+  final AiUsageRecorder usageRecorder;
 
   static const connectTimeout = Duration(seconds: 30);
   static const receiveTimeout = Duration(seconds: 180);
@@ -101,6 +106,33 @@ class AiJsonClient {
   static void resetDiagnostics() {
     lastJsonModeFallbackNotice = null;
     _restrictedParamsByModel.clear();
+  }
+
+  Future<void> _recordUsage({
+    required AiProviderConfig config,
+    required AiBudgetTask budgetTask,
+    AiUsageTask? usageTask,
+    AiUsageTokens? tokens,
+    bool isTruncationRetry = false,
+  }) async {
+    final task = usageTask ?? budgetTask.usageTask;
+    try {
+      await usageRecorder.record(
+        AiUsageRecord(
+          createdAt: _now(),
+          providerId: config.id,
+          providerName: config.displayName,
+          model: config.model,
+          task: task,
+          inputTokens: tokens?.inputTokens,
+          outputTokens: tokens?.outputTokens,
+          totalTokens: tokens?.totalTokens,
+          isTruncationRetry: isTruncationRetry,
+        ),
+      );
+    } catch (error) {
+      debugPrint('[AiUsage] 记录用量失败：${error.runtimeType}');
+    }
   }
 
   static String _restrictionKey(AiProviderConfig config) =>
@@ -376,6 +408,7 @@ class AiJsonClient {
     bool thinking = false,
     bool allowJsonModeFallback = false,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
   }) async {
     _validateConfig(config);
     final dio = _client(config);
@@ -406,8 +439,17 @@ class AiJsonClient {
         config: config,
         payload: payload,
         response: response,
+        budgetTask: task,
+        usageTask: usageTask,
       );
     } on DioException catch (e) {
+      // 失败的请求同样是一次实际调用：没有响应 usage，只记未知，不伪造 0。
+      await _recordUsage(
+        config: config,
+        budgetTask: task,
+        usageTask: usageTask,
+        tokens: null,
+      );
       final removable = _parametersToDrop(e, payload);
       if (removable.isNotEmpty) {
         final fallbackPayload = Map<String, dynamic>.from(payload);
@@ -431,6 +473,8 @@ class AiJsonClient {
             config: config,
             payload: fallbackPayload,
             response: fallbackResponse,
+            budgetTask: task,
+            usageTask: usageTask,
           );
           final dropped = removable.toList()..sort();
           final notice = 'AI 服务不接受参数 ${dropped.join(', ')}，'
@@ -439,6 +483,12 @@ class AiJsonClient {
           debugPrint('[AiJsonClient] $notice');
           await _rememberRestrictions(config, removable);
         } on DioException catch (fallbackError) {
+          await _recordUsage(
+            config: config,
+            budgetTask: task,
+            usageTask: usageTask,
+            tokens: null,
+          );
           final kind = _classify(fallbackError);
           final dropped = removable.toList()..sort();
           final message = '400 参数降级重试失败（已去掉 ${dropped.join(', ')}）：'
@@ -486,6 +536,7 @@ class AiJsonClient {
     CancelToken? cancelToken,
     void Function(String delta, String full)? onDelta,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
   }) async {
     var budget = AiTokenBudget.resolve(
       config,
@@ -506,6 +557,8 @@ class AiJsonClient {
           cancelToken: cancelToken,
           onDelta: onDelta,
           task: task,
+          usageTask: usageTask,
+          isTruncationRetry: retried,
         );
       } on AiJsonException catch (e) {
         if (retried || !AiTokenBudget.isTruncationFailure(e.message)) rethrow;
@@ -534,6 +587,8 @@ class AiJsonClient {
     CancelToken? cancelToken,
     void Function(String delta, String full)? onDelta,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
+    bool isTruncationRetry = false,
   }) async {
     _validateConfig(config);
     final dio = _client(config);
@@ -547,7 +602,9 @@ class AiJsonClient {
       json: json,
       thinking: thinking,
       task: task,
-    )..['stream'] = true;
+    )
+      ..['stream'] = true
+      ..['stream_options'] = <String, dynamic>{'include_usage': true};
     _applyRestrictions(config, payload, await _restrictionsFor(config));
     try {
       Response<ResponseBody> response;
@@ -564,6 +621,13 @@ class AiJsonClient {
       } on DioException catch (e) {
         final removable = await _streamingParametersToDrop(e, payload);
         if (removable.isEmpty) rethrow;
+        await _recordUsage(
+          config: config,
+          budgetTask: task,
+          usageTask: usageTask,
+          tokens: null,
+          isTruncationRetry: isTruncationRetry,
+        );
         final fallbackPayload = Map<String, dynamic>.from(payload);
         for (final key in removable) {
           fallbackPayload.remove(key);
@@ -585,6 +649,13 @@ class AiJsonClient {
           debugPrint('[AiJsonClient] $notice');
           await _rememberRestrictions(config, removable);
         } on DioException catch (fallbackError) {
+          await _recordUsage(
+            config: config,
+            budgetTask: task,
+            usageTask: usageTask,
+            tokens: null,
+            isTruncationRetry: isTruncationRetry,
+          );
           final kind = _classify(fallbackError);
           final dropped = removable.toList()..sort();
           final message = '400 流式参数降级重试失败（已去掉 ${dropped.join(', ')}）：'
@@ -600,6 +671,13 @@ class AiJsonClient {
       }
       final stream = response.data?.stream;
       if (stream == null) {
+        await _recordUsage(
+          config: config,
+          budgetTask: task,
+          usageTask: usageTask,
+          tokens: null,
+          isTruncationRetry: isTruncationRetry,
+        );
         throw const AiJsonException(AiJsonErrorKind.invalidJson, 'AI 响应缺少内容流');
       }
       final content = StringBuffer();
@@ -607,6 +685,7 @@ class AiJsonClient {
       final pending = <int>[];
       var truncated = false;
       var reasoningSeen = false;
+      AiUsageTokens? streamUsage;
       void handleLine(String rawLine) {
         final line = rawLine.trim();
         if (!line.startsWith('data:')) return;
@@ -614,6 +693,10 @@ class AiJsonClient {
         if (body.isEmpty || body == '[DONE]') return;
         try {
           final map = jsonDecode(body) as Map<String, dynamic>;
+          if (map['usage'] is Map || map['usageMetadata'] is Map) {
+            final usage = AiUsageParser.extract(map);
+            if (usage != null) streamUsage = usage;
+          }
           final choices = map['choices'];
           if (choices is List && choices.isNotEmpty && choices.first is Map) {
             final choice = choices.first as Map;
@@ -659,6 +742,13 @@ class AiJsonClient {
       if (pending.isNotEmpty) {
         handleLine(utf8.decode(pending, allowMalformed: true));
       }
+      await _recordUsage(
+        config: config,
+        budgetTask: task,
+        usageTask: usageTask,
+        tokens: streamUsage,
+        isTruncationRetry: isTruncationRetry,
+      );
       if (truncated) {
         throw const AiJsonException(
           AiJsonErrorKind.invalidJson,
@@ -677,6 +767,13 @@ class AiJsonClient {
       }
       return full;
     } on DioException catch (e) {
+      await _recordUsage(
+        config: config,
+        budgetTask: task,
+        usageTask: usageTask,
+        tokens: null,
+        isTruncationRetry: isTruncationRetry,
+      );
       final kind = _classify(e);
       throw AiJsonException(kind, _describeDio(e, kind),
           statusCode: e.response?.statusCode);
@@ -690,6 +787,7 @@ class AiJsonClient {
     double temperature = 0.2,
     bool allowJsonModeFallback = false,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
   }) async {
     final text = await chatText(
       config,
@@ -699,6 +797,7 @@ class AiJsonClient {
       json: true,
       allowJsonModeFallback: allowJsonModeFallback,
       task: task,
+      usageTask: usageTask,
     );
     return parseJsonObject(text);
   }
@@ -708,7 +807,16 @@ class AiJsonClient {
     required AiProviderConfig config,
     required Map<String, dynamic> payload,
     required Response<dynamic> response,
+    required AiBudgetTask budgetTask,
+    AiUsageTask? usageTask,
   }) async {
+    await _recordUsage(
+      config: config,
+      budgetTask: budgetTask,
+      usageTask: usageTask,
+      tokens: AiUsageParser.extract(response.data),
+      isTruncationRetry: false,
+    );
     String extractOnce(dynamic data) {
       final kind = AiTokenBudget.detect(data);
       if (kind == AiTruncationKind.length) {
@@ -754,8 +862,22 @@ class AiJsonClient {
           sleep: _sleep,
           now: _now,
         );
+        await _recordUsage(
+          config: config,
+          budgetTask: budgetTask,
+          usageTask: usageTask,
+          tokens: AiUsageParser.extract(retryResponse.data),
+          isTruncationRetry: true,
+        );
         return extractOnce(retryResponse.data);
       } on DioException catch (retryError) {
+        await _recordUsage(
+          config: config,
+          budgetTask: budgetTask,
+          usageTask: usageTask,
+          tokens: null,
+          isTruncationRetry: true,
+        );
         final kind = _classify(retryError);
         throw AiJsonException(
           kind,
