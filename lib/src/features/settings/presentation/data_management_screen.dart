@@ -11,6 +11,7 @@ import 'package:smart_wrong_notebook/src/data/services/analysis_failure_log_serv
 import 'package:smart_wrong_notebook/src/data/services/backup_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/question_record.dart';
 import '../../../app/theme/design_tokens.dart';
+import 'token_usage_screen.dart';
 
 class DataManagementScreen extends ConsumerWidget {
   const DataManagementScreen({super.key});
@@ -22,6 +23,7 @@ class DataManagementScreen extends ConsumerWidget {
     final scanTaskCountAsync = ref.watch(scanTaskCountProvider);
     final failedTaskCountAsync = ref.watch(failedAnalysisTaskCountProvider);
     final reviewStatsAsync = ref.watch(analysisReviewStatsProvider);
+    final tokenUsageAsync = ref.watch(aiUsageSummaryProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -124,6 +126,46 @@ class DataManagementScreen extends ConsumerWidget {
                 // 统计加载慢时不用无限动画，避免墨水屏闪烁与测试无法 settle。
                 loading: () => Text('统计中…', style: _subtitleStyle(context)),
                 error: (_, __) => Text('加载失败', style: _subtitleStyle(context)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _DataCard(
+              key: const Key('token-usage-card'),
+              icon: CupertinoIcons.number,
+              title: 'Token 消耗',
+              subtitle: tokenUsageAsync.valueOrNull?.isEmpty == true
+                  ? '从本版本起开始记录，历史无数据'
+                  : '今日 / 本月 / 累计，点开查看明细',
+              trailingWidget: tokenUsageAsync.when(
+                data: (summary) {
+                  if (summary.isEmpty) {
+                    return Text('暂无记录', style: _subtitleStyle(context));
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Text(
+                        '今日 ${summary.today.totalTokens}',
+                        style: _trailingStyle(context),
+                      ),
+                      Text(
+                        '本月 ${summary.month.totalTokens}',
+                        style: _subtitleStyle(context),
+                      ),
+                      Text(
+                        '累计 ${summary.all.totalTokens}',
+                        style: _subtitleStyle(context),
+                      ),
+                    ],
+                  );
+                },
+                loading: () => Text('统计中…', style: _subtitleStyle(context)),
+                error: (_, __) => Text('加载失败', style: _subtitleStyle(context)),
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TokenUsageScreen(),
+                ),
               ),
             ),
             const SizedBox(height: 16),

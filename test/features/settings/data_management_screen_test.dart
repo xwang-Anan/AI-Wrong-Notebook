@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
 import 'package:smart_wrong_notebook/src/data/repositories/drift_analysis_job_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_usage_stats.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mastery_level.dart';
@@ -74,6 +75,15 @@ AnalysisJob _analysisJob(String id) {
 }
 
 void main() {
+  const emptyTokenSummary = AiUsageSummary(
+    today: AiUsageTotals(),
+    month: AiUsageTotals(),
+    all: AiUsageTotals(),
+    byProviderModel: <AiUsageBreakdown>[],
+    byTask: <AiUsageBreakdown>[],
+    daily: <AiUsageDay>[],
+  );
+
   testWidgets('shows review log count and clears questions with logs',
       (tester) async {
     final questionRepository = InMemoryQuestionRepository();
@@ -85,6 +95,7 @@ void main() {
       overrides: <Override>[
         questionRepositoryProvider.overrideWithValue(questionRepository),
         reviewLogRepositoryProvider.overrideWithValue(reviewLogRepository),
+        aiUsageSummaryProvider.overrideWith((ref) async => emptyTokenSummary),
       ],
       child: const MaterialApp(home: DataManagementScreen()),
     ));
@@ -133,6 +144,7 @@ void main() {
         reviewLogRepositoryProvider
             .overrideWithValue(InMemoryReviewLogRepository()),
         analysisJobRepositoryProvider.overrideWithValue(analysisJobs),
+        aiUsageSummaryProvider.overrideWith((ref) async => emptyTokenSummary),
       ],
       child: const MaterialApp(home: DataManagementScreen()),
     ));

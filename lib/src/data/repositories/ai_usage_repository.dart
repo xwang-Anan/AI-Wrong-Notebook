@@ -50,4 +50,24 @@ class AiUsageRepository {
           ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
         .get();
   }
+
+  /// 读取全部记录的领域模型，供数据管理统计（V3）使用。
+  Future<List<AiUsageRecord>> allRecords() async {
+    final rows = await recent(limit: 0);
+    return rows
+        .map(
+          (row) => AiUsageRecord(
+            createdAt: row.createdAt,
+            providerId: row.providerId,
+            providerName: row.providerName,
+            model: row.model,
+            task: AiUsageTask.fromCode(row.taskType),
+            inputTokens: row.inputTokens,
+            outputTokens: row.outputTokens,
+            totalTokens: row.totalTokens,
+            isTruncationRetry: row.isTruncationRetry,
+          ),
+        )
+        .toList();
+  }
 }

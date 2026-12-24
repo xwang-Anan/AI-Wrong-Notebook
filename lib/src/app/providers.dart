@@ -53,6 +53,7 @@ import 'package:smart_wrong_notebook/src/data/services/question_analysis_pipelin
 import 'package:smart_wrong_notebook/src/data/services/scan_task_lifecycle_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/ai_learning_task_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_task_spec.dart';
+import 'package:smart_wrong_notebook/src/domain/models/ai_usage_stats.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_job.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/services/mistake_reason_validator.dart';
@@ -1022,6 +1023,19 @@ final FutureProvider<AnalysisReviewStats> analysisReviewStatsProvider =
   ref.watch(questionListProvider);
   final service = ref.watch(analysisReviewServiceProvider);
   return service.stats();
+});
+
+final Provider<AiUsageRepository> aiUsageRepositoryProvider =
+    Provider<AiUsageRepository>((ref) {
+  return AiUsageRepository(ref.watch(appDatabaseProvider));
+});
+
+/// V3：数据管理页的 Token 消耗汇总。
+final FutureProvider<AiUsageSummary> aiUsageSummaryProvider =
+    FutureProvider<AiUsageSummary>((ref) async {
+  final repository = ref.watch(aiUsageRepositoryProvider);
+  final records = await repository.allRecords();
+  return buildAiUsageSummary(records);
 });
 
 /// 手动编辑知识点关联与锁定（5.4）。
