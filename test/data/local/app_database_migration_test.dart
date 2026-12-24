@@ -81,7 +81,7 @@ void main() {
           'normalized_length, deleted_at, source FROM question_records ORDER BY id',
         )
         .get();
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
 
     final byId = {for (final r in rows) r.read<String>('id'): r};
     expect(byId['q1']!.read<String>('subject_id'), 'math');
@@ -256,7 +256,7 @@ void main() {
     final items = await db.select(db.paperItems).get();
     expect(items.single.id, 'pi1');
     expect(items.single.sortOrder, 2);
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
   });
 
   test('v9 → v12：组卷、作答、展示图列累进补齐，已有数据保留', () async {
@@ -387,7 +387,7 @@ void main() {
         .getSingle();
     expect(question.data['id'], 'q1');
     expect(question.data['display_image_path'], isNull);
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
   });
 
   test('v12 → v13：import_tasks 按 client_request_id 去重并建立唯一索引', () async {
@@ -416,7 +416,7 @@ void main() {
             'SELECT id, client_request_id FROM import_tasks ORDER BY id')
         .get();
     expect(rows.map((r) => r.read<String>('id')).toList(), ['t1', 't3']);
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
     final indexes =
         await db.customSelect("PRAGMA index_list('import_tasks')").get();
     final uniqueIndexes = indexes
@@ -454,7 +454,7 @@ void main() {
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
     expect(
       names,
       containsAll(<String>[
@@ -495,7 +495,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
     final columns = await db
         .customSelect("PRAGMA table_info('knowledge_prerequisites')")
         .get();
@@ -539,7 +539,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
     expect(
       await _columns(db, 'question_knowledge_points'),
       contains('mistake_related'),
@@ -638,7 +638,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
     final columns = await _columns(db, 'knowledge_mastery');
     expect(columns, contains('mastered_at'));
     expect(columns, contains('reopened_at'));
@@ -653,5 +653,55 @@ void main() {
     expect(rows[0].read<double>('score'), 0.9);
     expect(rows[0].data['mastered_at'], isNotNull);
     expect(rows[1].data['mastered_at'], isNull);
+  });
+
+  test('v19 → v20：对象数组选项迁移为字符串数组且保留原始数据', () async {
+    final file = File(p.join(tempDir.path, 'legacy_v19.db'));
+    final executor = NativeDatabase(file, setup: (raw) {
+      raw.execute('''
+        CREATE TABLE generated_exercises (
+          id TEXT NOT NULL PRIMARY KEY,
+          question_id TEXT NOT NULL,
+          generation_mode TEXT NOT NULL DEFAULT 'practice',
+          order_index INTEGER,
+          difficulty TEXT NOT NULL,
+          question TEXT NOT NULL,
+          answer TEXT NOT NULL,
+          explanation TEXT,
+          options_json TEXT,
+          user_answer TEXT,
+          is_correct INTEGER,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+      raw.execute('''
+        INSERT INTO generated_exercises
+          (id, question_id, difficulty, question, answer, options_json, created_at)
+        VALUES
+          ('redo', 'q1', 'standard', '变式题', 'A',
+           '[{"key":"A","text":"3"},{"key":"B","text":"4"}]', 0),
+          ('legacy', 'q1', 'standard', '旧题', 'B',
+           '["A. 1","B. 2"]', 0)
+      ''');
+      raw.execute('PRAGMA user_version = 19');
+    });
+
+    final db = AppDatabase.forTesting(executor);
+    addTearDown(db.close);
+
+    expect(db.schemaVersion, 20);
+    final rows = await db
+        .customSelect(
+          'SELECT id, question, answer, options_json FROM generated_exercises '
+          'ORDER BY id',
+        )
+        .get();
+    expect(rows, hasLength(2));
+    final redo = rows.firstWhere((r) => r.read<String>('id') == 'redo');
+    expect(redo.read<String>('options_json'), '["A. 3","B. 4"]');
+    expect(redo.read<String>('question'), '变式题');
+    expect(redo.read<String>('answer'), 'A');
+    final legacy = rows.firstWhere((r) => r.read<String>('id') == 'legacy');
+    expect(legacy.read<String>('options_json'), '["A. 1","B. 2"]');
   });
 }

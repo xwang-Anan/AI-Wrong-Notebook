@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/drift_question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/variant_wrong_question_service.dart';
@@ -479,8 +480,9 @@ void main() {
           ..where((t) => t.questionId.equals(record.id)))
         .get();
     expect(redoExercises, hasLength(1));
-    expect(redoExercises.single.optionsJson, contains('"A"'));
-    expect(redoExercises.single.optionsJson, contains('"3"'));
+    expect(redoExercises.single.optionsJson, '["A. 3","B. 4"]');
+    final loaded = await DriftQuestionRepository(db).getById(record.id);
+    expect(loaded!.savedExercises.single.options, ['A. 3', 'B. 4']);
 
     // 第二次普通答对：不删已有变式错题。
     final second = await service.startAttempt(variantPaper.id);

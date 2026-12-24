@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/repositories/drift_question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/variant_wrong_question_service.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
@@ -203,5 +204,29 @@ void main() {
     expect(updated.question, '若 x+2=5 改为 x+3=6 则 x=');
     expect(updated.userAnswer, isNull);
     expect(updated.isCorrect, isNull);
+  });
+
+  test('V4 试卷对象选项统一存为字符串数组并可仓储往返加载', () async {
+    await service.applyExerciseOutcome(
+      exerciseId: 'vex1',
+      prompt: '变式：若 x+2=5 则 x=?',
+      options: const <Object?>[
+        <String, String>{'key': 'A', 'text': '3'},
+        <String, String>{'key': 'B', 'text': '4'},
+      ],
+      answer: 'A',
+      explanation: 'x=3',
+      originalQuestionId: 'q1',
+      isCorrect: false,
+      knowledgePointId: 'kp1',
+    );
+    final row = (await variants()).single;
+    final exercise = await (db.select(db.generatedExercises)
+          ..where((t) => t.questionId.equals(row.id)))
+        .getSingle();
+    expect(exercise.optionsJson, '["A. 3","B. 4"]');
+    final loaded = await DriftQuestionRepository(db).getById(row.id);
+    expect(loaded!.savedExercises.single.options, ['A. 3', 'B. 4']);
+    expect(loaded.savedExercises.single.question, '变式：若 x+2=5 则 x=?');
   });
 }

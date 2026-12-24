@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'exercise_generation_spec.dart';
+import '../services/exercise_options_codec.dart';
 
 enum ExerciseGenerationMode {
   practice,
@@ -69,10 +70,11 @@ class GeneratedExercise {
   });
 
   factory GeneratedExercise.fromJson(Map<String, dynamic> json) {
-    List<String>? options;
-    if (json['options'] != null) {
-      options = List<String>.from(json['options'] as List);
-    }
+    final options = json['options'] == null
+        ? null
+        : ExerciseOptionsCodec.normalize(
+            (json['options'] as List?) ?? const <Object?>[],
+          );
 
     final modeName = json['generationMode'] as String?;
     final generationMode = ExerciseGenerationMode.values.firstWhere(

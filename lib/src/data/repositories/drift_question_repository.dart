@@ -15,6 +15,7 @@ import 'package:smart_wrong_notebook/src/domain/services/school_calendar.dart';
 import 'package:smart_wrong_notebook/src/domain/services/analysis_field_codec.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'package:smart_wrong_notebook/src/domain/services/exercise_options_codec.dart';
 
 class DriftQuestionRepository implements QuestionRepository {
   DriftQuestionRepository(
@@ -156,6 +157,7 @@ class DriftQuestionRepository implements QuestionRepository {
         final trimmed = (path ?? '').trim();
         if (trimmed.isNotEmpty) candidateImages.add(trimmed);
       }
+
       if (questionRow != null) {
         collect(questionRow.originalImagePath);
         collect(questionRow.displayImagePath);
@@ -168,10 +170,9 @@ class DriftQuestionRepository implements QuestionRepository {
       }
       final materialId = (questionRow?.materialId ?? '').trim();
       if (materialId.isNotEmpty) {
-        final materialAttachments =
-            await (_db.select(_db.questionAttachments)
-                  ..where((t) => t.materialId.equals(materialId)))
-                .get();
+        final materialAttachments = await (_db.select(_db.questionAttachments)
+              ..where((t) => t.materialId.equals(materialId)))
+            .get();
         for (final attachment in materialAttachments) {
           collect(attachment.imagePath);
         }
@@ -183,10 +184,9 @@ class DriftQuestionRepository implements QuestionRepository {
         }
         final pageIds = <String>[for (final page in materialPages) page.id];
         if (pageIds.isNotEmpty) {
-          final pageAttachments =
-              await (_db.select(_db.questionAttachments)
-                    ..where((t) => t.pageId.isIn(pageIds)))
-                  .get();
+          final pageAttachments = await (_db.select(_db.questionAttachments)
+                ..where((t) => t.pageId.isIn(pageIds)))
+              .get();
           for (final attachment in pageAttachments) {
             collect(attachment.imagePath);
           }
@@ -219,8 +219,7 @@ class DriftQuestionRepository implements QuestionRepository {
         await (_db.delete(_db.questionPartKnowledgePoints)
               ..where((t) => t.questionPartId.isIn(partIds)))
             .go();
-        await (_db.delete(_db.questionParts)
-              ..where((t) => t.id.isIn(partIds)))
+        await (_db.delete(_db.questionParts)..where((t) => t.id.isIn(partIds)))
             .go();
       }
       await (_db.delete(_db.questionKnowledgePoints)
@@ -232,11 +231,9 @@ class DriftQuestionRepository implements QuestionRepository {
       await (_db.delete(_db.questionAttachments)
             ..where((t) => t.questionId.equals(id)))
           .go();
-      await (_db.delete(_db.analyses)
-            ..where((t) => t.questionId.equals(id)))
+      await (_db.delete(_db.analyses)..where((t) => t.questionId.equals(id)))
           .go();
-      await (_db.delete(_db.reviewLogs)
-            ..where((t) => t.questionId.equals(id)))
+      await (_db.delete(_db.reviewLogs)..where((t) => t.questionId.equals(id)))
           .go();
       await (_db.delete(_db.aiConversationMessages)
             ..where((t) => t.questionId.equals(id)))
@@ -244,14 +241,12 @@ class DriftQuestionRepository implements QuestionRepository {
       await (_db.delete(_db.generatedExercises)
             ..where((t) => t.questionId.equals(id)))
           .go();
-      await (_db.delete(_db.attempts)
-            ..where((t) => t.questionId.equals(id)))
+      await (_db.delete(_db.attempts)..where((t) => t.questionId.equals(id)))
           .go();
       await (_db.delete(_db.analysisJobs)
             ..where((t) => t.parentQuestionId.equals(id)))
           .go();
-      await (_db.update(_db.paperItems)
-            ..where((t) => t.questionId.equals(id)))
+      await (_db.update(_db.paperItems)..where((t) => t.questionId.equals(id)))
           .write(const db.PaperItemsCompanion(questionId: Value(null)));
       await (_db.delete(_db.settingsEntries)
             ..where((t) => t.key.equals('pending_classification_$id')))
@@ -260,8 +255,7 @@ class DriftQuestionRepository implements QuestionRepository {
       await (_db.delete(_db.importTasks)
             ..where((t) => t.clientRequestId.equals(id)))
           .go();
-      await (_db.delete(_db.questionRecords)
-            ..where((t) => t.id.equals(id)))
+      await (_db.delete(_db.questionRecords)..where((t) => t.id.equals(id)))
           .go();
       if (materialId.isNotEmpty) {
         final remaining = await (_db.select(_db.questionRecords)
@@ -471,8 +465,8 @@ class DriftQuestionRepository implements QuestionRepository {
                   grade: record.grade ?? term?.grade,
                 )),
             materialId: Value(record.materialId ?? existingRecord?.materialId),
-            shortId: Value(record.shortId ??
-                (seqNo != null ? shortIdFor(seqNo) : null)),
+            shortId: Value(
+                record.shortId ?? (seqNo != null ? shortIdFor(seqNo) : null)),
             seqNo: Value(seqNo),
             questionType: Value(record.questionType),
             difficulty: Value(record.difficulty),
@@ -560,15 +554,16 @@ class DriftQuestionRepository implements QuestionRepository {
             isCorrect: Value(exercise.isCorrect ?? existing?.isCorrect),
             roundIndex: Value(exercise.roundIndex),
             roundTotal: Value(exercise.roundTotal),
-            roundGroupId: Value(exercise.roundGroupId ?? existing?.roundGroupId),
+            roundGroupId:
+                Value(exercise.roundGroupId ?? existing?.roundGroupId),
             sourceExerciseId:
                 Value(exercise.sourceExerciseId ?? existing?.sourceExerciseId),
             diagramDataJson: Value(exercise.diagramData == null
                 ? existing?.diagramDataJson
                 : jsonEncode(exercise.diagramData)),
             createdAt: Value(existing?.createdAt ?? exercise.createdAt),
-            knowledgePointId: Value(
-                exercise.knowledgePointId ?? existing?.knowledgePointId),
+            knowledgePointId:
+                Value(exercise.knowledgePointId ?? existing?.knowledgePointId),
             source: Value(exercise.source ?? existing?.source ?? 'ai'),
             seedQuestionId:
                 Value(exercise.seedQuestionId ?? existing?.seedQuestionId),
@@ -700,9 +695,9 @@ class DriftQuestionRepository implements QuestionRepository {
   }
 
   GeneratedExercise _toExerciseModel(db.GeneratedExercise row) {
-    final options = row.optionsJson == null || row.optionsJson!.isEmpty
-        ? null
-        : List<String>.from(jsonDecode(row.optionsJson!) as List);
+    final decodedOptions = ExerciseOptionsCodec.decode(row.optionsJson);
+    final List<String>? options =
+        decodedOptions.isEmpty ? null : decodedOptions;
 
     Map<String, dynamic>? diagramData;
     if (row.diagramDataJson != null && row.diagramDataJson!.isNotEmpty) {

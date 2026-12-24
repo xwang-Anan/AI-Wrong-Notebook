@@ -12,6 +12,7 @@ import 'package:smart_wrong_notebook/src/data/local/tables/ai_conversation_messa
 import 'package:smart_wrong_notebook/src/data/local/tables/analysis_jobs.dart';
 import 'package:smart_wrong_notebook/src/data/local/tables/taxonomy_tables.dart';
 import 'package:smart_wrong_notebook/src/data/local/database_open_exception.dart';
+import 'package:smart_wrong_notebook/src/domain/services/exercise_options_codec.dart';
 
 part 'app_database.g.dart';
 
@@ -100,7 +101,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -264,8 +265,35 @@ class AppDatabase extends _$AppDatabase {
               );
             }
           }
+          if (from < 20) {
+            await _migrateToV20();
+          }
         },
       );
+
+  /// V4：把历史变式练习中对象数组形式的 options_json 统一为字符串数组。
+  Future<void> _migrateToV20() async {
+    final table = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name = 'generated_exercises'",
+    ).get();
+    if (table.isEmpty) return;
+    final rows = await customSelect(
+      "SELECT id, options_json FROM generated_exercises "
+      "WHERE options_json IS NOT NULL AND options_json <> ''",
+    ).get();
+    for (final row in rows) {
+      final id = row.read<String>('id');
+      final raw = row.read<String>('options_json');
+      final normalized = ExerciseOptionsCodec.normalizeJson(raw);
+      if (normalized != raw) {
+        await customStatement(
+          'UPDATE generated_exercises SET options_json = ? WHERE id = ?',
+          [normalized, id],
+        );
+      }
+    }
+  }
 
   Future<void> _migrateToV9(Migrator m) async {
     // 新增表

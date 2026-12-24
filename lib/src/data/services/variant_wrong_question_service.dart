@@ -7,6 +7,7 @@ import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/content_status.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
 import 'package:smart_wrong_notebook/src/domain/models/subject.dart';
+import 'package:smart_wrong_notebook/src/domain/services/exercise_options_codec.dart';
 
 /// 变式题答错自动进入错题本，并保存可重复作答的选项。
 ///
@@ -188,7 +189,7 @@ class VariantWrongQuestionService {
     required DateTime now,
   }) async {
     final exerciseKey = '${id}_redo';
-    final optionsJson = options.isEmpty ? null : jsonEncode(options);
+    final optionsJson = ExerciseOptionsCodec.encode(options);
     final existing = await (_db.select(_db.generatedExercises)
           ..where((t) => t.id.equals(exerciseKey)))
         .getSingleOrNull();
