@@ -127,7 +127,13 @@ void main() {
   });
 
   testWidgets('clears remembered model parameter restrictions', (tester) async {
-    final settings = _RecordingSettingsRepository();
+    final settings = _RecordingSettingsRepository(const AiProviderConfig(
+      id: 'deepseek',
+      displayName: 'DeepSeek 深度求索',
+      baseUrl: 'https://api.deepseek.com/v1',
+      model: 'deepseek-flash',
+      apiKey: 'test-key',
+    ));
     final service = _ProviderConfigTestService();
     const key = 'ai_model_param_restrictions::'
         'deepseek|https://api.deepseek.com/v1|deepseek-flash';
@@ -144,6 +150,38 @@ void main() {
 
     expect(await settings.getString(key), '[]');
     expect(find.textContaining('已清除该模型记住的参数限制记录'), findsOneWidget);
+  });
+
+  testWidgets('clears restrictions for the saved config, not the draft',
+      (tester) async {
+    final settings = _RecordingSettingsRepository(const AiProviderConfig(
+      id: 'deepseek',
+      displayName: 'DeepSeek 深度求索',
+      baseUrl: 'https://api.deepseek.com/v1',
+      model: 'deepseek-flash',
+      apiKey: 'test-key',
+    ));
+    final service = _ProviderConfigTestService();
+    const draftKey = 'ai_model_param_restrictions::'
+        'deepseek|https://api.deepseek.com/v1|deepseek-flash';
+    const savedKey = 'ai_model_param_restrictions::'
+        'deepseek|https://api.deepseek.com/v1|deepseek-v4-pro';
+    await settings.setString(draftKey, '["temperature"]');
+    await settings.setString(savedKey, '["temperature"]');
+
+    await tester.pumpWidget(buildSubject(settings: settings, service: service));
+    await tester.pumpAndSettle();
+    // 模拟已保存配置在别处被改为新模型，当前界面仍是旧草稿。
+    settings.config = settings.config!.copyWith(model: 'deepseek-v4-pro');
+    final clearButton =
+        find.byKey(const Key('clear-model-parameter-restrictions'));
+    await tester.ensureVisible(clearButton);
+    await tester.pumpAndSettle();
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+
+    expect(await settings.getString(savedKey), '[]');
+    expect(await settings.getString(draftKey), '["temperature"]');
   });
 
   testWidgets('preset locks Base URL while custom service makes it editable',
@@ -226,6 +264,25 @@ void main() {
       ),
     );
     expect(baseUrlField.controller!.text, 'https://www.vbcode.io/v1');
+  });
+
+  testWidgets('migrates legacy Kimi endpoint keeping key and model',
+      (tester) async {
+    final settings = _RecordingSettingsRepository(const AiProviderConfig(
+      id: 'kimi-coding',
+      displayName: 'Kimi 订阅会员',
+      baseUrl: 'https://api.kimi.com/coding',
+      model: 'kimi-k2',
+      apiKey: 'sk-kimi',
+    ));
+    final service = _ProviderConfigTestService();
+
+    await tester.pumpWidget(buildSubject(settings: settings, service: service));
+    await tester.pumpAndSettle();
+
+    expect(settings.config?.baseUrl, 'https://api.kimi.com/coding/v1');
+    expect(settings.config?.apiKey, 'sk-kimi');
+    expect(settings.config?.model, 'kimi-k2');
   });
 
   testWidgets('loads models, selects a model, and saves after test',

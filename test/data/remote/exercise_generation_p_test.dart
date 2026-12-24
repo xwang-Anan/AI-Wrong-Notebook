@@ -365,4 +365,160 @@ void main() {
       await server.close();
     }
   });
+
+  Map<String, dynamic> appExercise(
+    String question, {
+    String answer = 'B',
+    List<String>? options,
+    String explanation = '4×5=20元。',
+  }) =>
+      <String, dynamic>{
+        'difficulty': '同级',
+        'question': question,
+        'options': options ?? <String>['A. 16元', 'B. 20元', 'C. 24元', 'D. 9元'],
+        'answer': answer,
+        'explanation': explanation,
+      };
+
+  Map<String, dynamic> appPlan(int count) => <String, dynamic>{
+        'anchor': '应用题数量关系',
+        'items': <dynamic>[
+          for (var i = 0; i < count; i++)
+            <String, dynamic>{
+              'difficulty': '同级',
+              'variation': '更换情境与数字${i + 1}',
+              'difficultyBasis': '保持同级',
+              'answerForm': '金额',
+              'distractorMisconceptions': <String>['漏乘数量', '算错单价', '看错总数'],
+            },
+        ],
+      };
+
+  test('U7 语义修复只重试失败的那道题，通过题不重发', () async {
+    const passed = '小华买了4支铅笔，每支5元，一共要付多少元？';
+    const failed = '小丽买了3支钢笔，每支6元，一共要付多少元？';
+    const failedOptions = <String>['A. 12元', 'B. 18元', 'C. 24元', 'D. 9元'];
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': appPlan(2),
+        'generatedExercises': <dynamic>[
+          appExercise(passed),
+          appExercise(
+            failed,
+            options: failedOptions,
+            explanation: '3×6=18元。',
+          ),
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'results': <dynamic>[
+          <String, dynamic>{
+            'index': 0,
+            'pass': true,
+            'solvedAnswer': 'B',
+            'failedCriteria': <dynamic>[],
+            'evidence': '正确',
+            'repairHint': '',
+          },
+          <String, dynamic>{
+            'index': 1,
+            'pass': false,
+            'failedCriteria': <String>['问法歧义'],
+            'evidence': '缺少单位',
+            'repairHint': '补单位',
+          },
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'plan': appPlan(1),
+        'generatedExercises': <dynamic>[
+          appExercise(
+            failed,
+            options: failedOptions,
+            explanation: '3×6=18元。',
+          ),
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'pass': true,
+        'failedCriteria': <dynamic>[],
+        'evidence': '问法已明确',
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(
+        _question('小明买了3支水笔，每支水笔6元，一共多少元？'),
+      );
+      expect(exercises, hasLength(2));
+      expect(server.requests, hasLength(4));
+      final repairMessages = _messagesOf(_bodyAsJson(server.requests[2]));
+      expect(repairMessages, contains(failed));
+      expect(repairMessages, isNot(contains(passed)));
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('U7 代码门与语义双重失败时只修一次（跨档不重置）', () async {
+    const passed = '小华买了4支铅笔，每支5元，一共要付多少元？';
+    const invalid = '小丽买了4支钢笔，每支5元，一共要付多少元？';
+    const repairedQuestion = '小刚买了4支铅笔，每支5元，一共要付多少元？';
+    final server = await _QueuedServer.start(<String>[
+      _responseWith(<String, dynamic>{
+        'plan': appPlan(2),
+        'generatedExercises': <dynamic>[
+          appExercise(passed),
+          <String, dynamic>{
+            'difficulty': '同级',
+            'question': invalid,
+            'options': <String>['A. 16元', 'B. 20元'],
+            'answer': 'B',
+            'explanation': '3×6=18元。',
+          },
+        ],
+      }),
+      _responseWith(<String, dynamic>{
+        'plan': appPlan(1),
+        'generatedExercises': <dynamic>[appExercise(repairedQuestion)],
+      }),
+      _responseWith(<String, dynamic>{
+        'results': <dynamic>[
+          <String, dynamic>{
+            'index': 0,
+            'pass': true,
+            'solvedAnswer': 'B',
+            'failedCriteria': <dynamic>[],
+            'evidence': '正确',
+            'repairHint': '',
+          },
+          <String, dynamic>{
+            'index': 1,
+            'pass': false,
+            'failedCriteria': <String>['难度'],
+            'evidence': '仍不合格',
+            'repairHint': '继续修改',
+          },
+        ],
+      }),
+    ]);
+    final service = await _serviceFor(server);
+    try {
+      final exercises = await service.generateExercisesForQuestion(
+        _question('小明买了3支水笔，每支水笔6元，一共多少元？'),
+      );
+      expect(exercises, hasLength(1));
+      expect(exercises.single.question, passed);
+      expect(exercises.single.verification?['repairFailures'], isNotEmpty);
+      expect(server.requests, hasLength(3));
+      final repairRequests = server.requests
+          .map(_bodyAsJson)
+          .map(_messagesOf)
+          .where((messages) => messages.contains('只修复下面这一道不合格的举一反三题'))
+          .toList();
+      expect(repairRequests, hasLength(1));
+    } finally {
+      await server.close();
+    }
+  });
 }

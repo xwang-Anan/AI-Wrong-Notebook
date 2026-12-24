@@ -3452,4 +3452,81 @@ data: [DONE]
         <String>['ai-simple']);
     expect(exercises.every((exercise) => exercise.diagramData != null), isTrue);
   });
+
+  test('extraction payload disables DeepSeek thinking and degrades invalid parameter in full chain',
+      () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final requests = <Map<String, dynamic>>[];
+    final subscription = server.listen((request) async {
+      if (request.method != 'HEAD') {
+        final body = await utf8.decoder.bind(request).join();
+        if (body.trim().isNotEmpty) {
+          requests.add(jsonDecode(body) as Map<String, dynamic>);
+        }
+      }
+      request.response.headers.contentType = ContentType.json;
+      if (requests.length == 1) {
+        request.response.statusCode = 400;
+        request.response.write(
+          jsonEncode({
+            'error': {'message': 'invalid temperature parameter'}
+          }),
+        );
+      } else {
+        request.response.write(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'content': jsonEncode({
+                    'subject': '数学',
+                    'extractedQuestionText': '1+1=?',
+                    'normalizedQuestionText': '1+1=?',
+                  }),
+                },
+                'finish_reason': 'stop',
+              }
+            ],
+          }),
+        );
+      }
+      await request.response.close();
+    });
+    addTearDown(() async {
+      await subscription.cancel();
+      await server.close(force: true);
+    });
+
+    final settings = InMemorySettingsRepository();
+    await settings.saveAiProviderConfig(
+      AiProviderConfig(
+        id: 'deepseek',
+        displayName: 'DeepSeek',
+        baseUrl: 'http://${server.address.address}:${server.port}/v1',
+        model: 'deepseek-flash',
+        apiKey: 'test-key',
+        thinkingEnabled: true,
+      ),
+    );
+    final service = AiAnalysisService(settingsRepository: settings);
+    final tempDir = await Directory.systemTemp.createTemp('ai-extract-');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final imageFile = File('${tempDir.path}/question.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xD9]);
+
+    final result = await service.extractQuestionStructure(
+      subjectName: '数学',
+      imagePath: imageFile.path,
+    );
+
+    expect(result.normalizedQuestionText, '1+1=?');
+    expect(requests.length, 2);
+    for (final payload in requests) {
+      final thinking = payload['thinking'] as Map<String, dynamic>;
+      expect(thinking['type'], 'disabled');
+      expect(payload['max_tokens'], 4096);
+    }
+    expect(requests.first.containsKey('temperature'), isTrue);
+    expect(requests.last.containsKey('temperature'), isFalse);
+  });
 }

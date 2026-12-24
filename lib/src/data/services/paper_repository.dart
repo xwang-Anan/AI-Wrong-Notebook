@@ -200,11 +200,8 @@ class PaperRepository {
   }
 
   Future<void> deletePaper(String paperId) async {
-    await db.transaction(() async {
-      await (db.delete(db.paperItems)..where((t) => t.paperId.equals(paperId)))
-          .go();
-      await (db.delete(db.papers)..where((t) => t.id.equals(paperId))).go();
-    });
+    // V6：删卷统一采用“连同作答记录删除、已写入掌握度不回滚”的唯一口径。
+    await deletePaperWithAttempts(paperId);
   }
 
   /// T15：删卷连同作答记录。刻意不重建掌握度：作答已写入的掌握度不回滚，

@@ -202,6 +202,20 @@ class PaperCandidate {
 class QuestionIdentity {
   static String forCandidate(PaperCandidate c) =>
       c.questionId ?? c.seedQuestionId ?? c.exerciseId ?? '${c.knowledgePointId}|${c.prompt}';
+
+  /// 试卷题目行的统一身份：与原题/种子/变式候选取同一键。
+  /// 变式题的 exerciseId 存在快照里，不能退化为题干，否则再组/换题会重复选到它。
+  static String forPaperItem({
+    String? questionId,
+    String? seedQuestionId,
+    String? exerciseId,
+    String? knowledgePointId,
+    required String prompt,
+  }) =>
+      questionId ??
+      seedQuestionId ??
+      (exerciseId != null && exerciseId.isNotEmpty ? exerciseId : null) ??
+      '${knowledgePointId ?? ''}|$prompt';
 }
 
 class PaperSelectedItem {

@@ -88,6 +88,11 @@ void main() {
       expect(payload.containsKey('presence_penalty'), isFalse);
       expect(payload.containsKey('frequency_penalty'), isFalse);
       expect(payload.containsKey('thinking'), isFalse);
+      // V6/U8：Kimi 官方文档支持 JSON Mode（response_format=json_object），
+      // 只发送该类型，不发送 json_schema。
+      expect(payload['response_format'], <String, dynamic>{
+        'type': 'json_object',
+      });
     });
 
     test('U8 id 与 URL 冲突时按 URL 判定：DeepSeek id + Kimi 地址不发 sampling/thinking',
@@ -165,6 +170,56 @@ void main() {
         throwsA(isA<AiJsonException>()),
       );
       expect(calls, 1);
+    });
+
+    test('400 只提及参数名但未明确不支持时不降级', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        return MockAiServer.error(
+          400,
+          'invalid request: temperature must be 1 and response_format was sent',
+        );
+      });
+      await expectLater(
+        _client(server).chatJson(
+          _deepseek,
+          messages: _messages,
+          allowJsonModeFallback: true,
+        ),
+        throwsA(isA<AiJsonException>()),
+      );
+      expect(calls, 1);
+      expect(server.requests.single.data, containsPair('temperature', 0.2));
+      expect(
+        (server.requests.single.data as Map<String, dynamic>)
+            .containsKey('response_format'),
+        isTrue,
+      );
+    });
+
+    test('400 明确点名无效参数时只删除被明确点名的参数', () async {
+      var calls = 0;
+      final server = MockAiServer((_) {
+        calls++;
+        if (calls == 1) {
+          return MockAiServer.error(
+            400,
+            'Unknown parameter: response_format; temperature was sent',
+          );
+        }
+        return MockAiServer.completion('{"ok":true}');
+      });
+      final result = await _client(server).chatJson(
+        _deepseek,
+        messages: _messages,
+        allowJsonModeFallback: true,
+      );
+      expect(result['ok'], true);
+      expect(calls, 2);
+      final second = server.requests[1].data as Map<String, dynamic>;
+      expect(second.containsKey('response_format'), isFalse);
+      expect(second['temperature'], 0.2);
     });
 
     test('400 点名 temperature 时去参重试一次并记住限制', () async {

@@ -71,7 +71,6 @@ class _QuestionTextCorrectionScreenState
                     GestureDetector(
                       onTap: () => _showFullImage(context, record.imagePath),
                       child: Container(
-                        height: 140,
                         decoration: BoxDecoration(
                           color: Theme.of(context)
                               .colorScheme
@@ -85,7 +84,7 @@ class _QuestionTextCorrectionScreenState
                             width: double.infinity,
                             cacheWidth: 900,
                             filterQuality: FilterQuality.medium,
-                            fit: BoxFit.contain,
+                            fit: BoxFit.fitWidth,
                           ),
                         ),
                       ),

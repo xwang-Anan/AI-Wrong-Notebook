@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
+import 'package:smart_wrong_notebook/src/data/services/paper_attempt_service.dart';
 import 'package:smart_wrong_notebook/src/data/services/paper_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/services/paper_blueprint.dart';
 
@@ -145,6 +147,49 @@ void main() {
     await repo.deletePaper(paper.id);
     expect(await repo.byId(paper.id), isNull);
     expect(await repo.itemsOf(paper.id), isEmpty);
+  });
+
+  test('删卷统一连同作答记录删除且不回滚已写入掌握度', () async {
+    final paper = await repo.createPaper(
+      blueprint: blueprint(),
+      items: [item('q1')],
+    );
+    final items = await repo.itemsOf(paper.id);
+    await db.into(db.attempts).insert(
+          AttemptsCompanion.insert(
+            id: 'attempt-row-1',
+            paperItemId: Value(items.single.id),
+            userAnswer: const Value('B'),
+            isCorrect: const Value(false),
+            createdAt: now,
+          ),
+        );
+    await db.into(db.attemptKnowledgePoints).insert(
+          AttemptKnowledgePointsCompanion.insert(
+            attemptId: 'attempt-row-1',
+            knowledgePointId: 'kp1',
+          ),
+        );
+    final attempt = await PaperAttemptService(db).startAttempt(paper.id);
+    await db.into(db.knowledgeMastery).insert(
+          KnowledgeMasteryCompanion.insert(
+            knowledgePointId: 'kp1',
+            score: const Value(0.75),
+            evaluatedAt: now,
+          ),
+        );
+
+    await repo.deletePaperWithAttempts(paper.id);
+
+    expect(await repo.byId(paper.id), isNull);
+    expect(await repo.itemsOf(paper.id), isEmpty);
+    expect(await db.select(db.attempts).get(), isEmpty);
+    expect(await db.select(db.attemptKnowledgePoints).get(), isEmpty);
+    expect(await db.select(db.paperAttempts).get(), isEmpty);
+    expect(await db.select(db.paperAttemptItems).get(), isEmpty);
+    final mastery = await db.select(db.knowledgeMastery).getSingle();
+    expect(mastery.score, 0.75);
+    expect(attempt.id, isNotEmpty);
   });
 
   test('新字段可独立读取（答题记录快照字段确实落库）', () async {

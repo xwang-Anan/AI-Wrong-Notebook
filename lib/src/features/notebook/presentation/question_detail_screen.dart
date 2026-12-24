@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
 import 'package:smart_wrong_notebook/src/app/theme/eink_theme.dart';
+import 'package:smart_wrong_notebook/src/core/app_page_titles.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart'
     show AnalysisRow, KnowledgePointRow;
 import 'package:smart_wrong_notebook/src/data/services/analysis_version_service.dart';
@@ -57,7 +58,7 @@ class QuestionDetailScreen extends ConsumerWidget {
 
     if (current == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('错题详情')),
+        appBar: AppBar(title: const Text(AppPageTitles.questionDetail)),
         body: const Center(child: Text('未找到该错题')),
       );
     }
@@ -697,7 +698,7 @@ class QuestionDetailScreen extends ConsumerWidget {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('错题详情'),
+        title: const Text(AppPageTitles.questionDetail),
         leading: IconButton(
           icon: const Icon(CupertinoIcons.chevron_left),
           onPressed: () => context.go('/notebook'),

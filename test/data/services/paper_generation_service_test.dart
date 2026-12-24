@@ -174,6 +174,39 @@ void main() {
     expect(second.selection.isComplete, isTrue);
   });
 
+  test('再组排除试卷中的变式题时使用快照 exerciseId 身份', () async {
+    const blueprint = PaperBlueprint(
+      title: '再组排除变式',
+      subjectId: 'math',
+      grade: 9,
+      semester: '上学期',
+      knowledgePointIds: ['kp1'],
+      totalQuestions: 1,
+      totalScore: 20,
+      difficultyRatios: {},
+    );
+    final pool = await candidates.loadCandidates(blueprint);
+    final variant = pool.firstWhere((candidate) => candidate.exerciseId != null);
+    final itemIdentity = QuestionIdentity.forPaperItem(
+      questionId: null,
+      seedQuestionId: null,
+      exerciseId: variant.exerciseId,
+      knowledgePointId: variant.knowledgePointId,
+      prompt: variant.prompt,
+    );
+    expect(itemIdentity, variant.identity);
+
+    final generated = await generator.generate(
+      blueprint: blueprint,
+      random: Random(7),
+      excludedIdentities: <String>{itemIdentity},
+    );
+    expect(
+      generated.items.map((item) => item.candidate.identity),
+      isNot(contains(variant.identity)),
+    );
+  });
+
   test('变式题不足时由 AI 填充器补充变式题', () async {
     // 只保留 kp1 的种子题和诊断题，先删除已有变式题。
     await (db.delete(db.generatedExercises)).go();

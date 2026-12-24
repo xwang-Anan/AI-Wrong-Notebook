@@ -269,6 +269,16 @@ class AiJsonClient {
   ) {
     final lower = message.toLowerCase();
     if (lower.trim().isEmpty) return <String>{};
+    // 只有 400 明确把参数名与「不支持/无效/未知」语义绑定在同一分句时
+    // 才降级；消息里仅仅提到参数名（如 "invalid request: temperature must
+    // be 1"）不能触发去参，否则会把有效的采样参数静默删掉并持久化。
+    final clauses = lower.split(RegExp(r'[.;\n。；]'));
+    final unsupported = r'''(?:not\s+support(?:ed)?|unsupported|'''
+        r'''does\s+not\s+support|doesn['’]t\s+support|'''
+        r'''isn['’]t\s+supported|not\s+allowed|not\s+permitted)''';
+    final badValue = r'(?:invalid|unknown|unrecognized|unexpected|'
+        r'not\s+allowed|not\s+permitted)';
+    final chineseRejection = r'(?:不支持|无效|未知|无法识别|不允许)';
     final dropped = <String>{};
     for (final key in _removableParameters) {
       if (!payload.containsKey(key)) continue;
@@ -284,9 +294,36 @@ class AiJsonClient {
         ],
       };
       for (final alias in aliases) {
-        final pattern =
-            RegExp('(?<![a-z0-9])${RegExp.escape(alias)}(?![a-z0-9])');
-        if (pattern.hasMatch(lower)) {
+        final token = RegExp.escape(alias);
+        final parameter = "[\"'`]?$token[\"'`]?";
+        final patterns = <RegExp>[
+          // response_format is not supported / temperature not allowed
+          RegExp(
+            '(?<![a-z0-9])$parameter\\s*(?:is|are|was|were)?\\s*$unsupported',
+          ),
+          // unsupported parameter: response_format / unknown field temperature
+          RegExp(
+            '(?<![a-z0-9])$unsupported\\s*'
+            '(?:parameter|parameter name|field|argument|property|value)?\\s*'
+            '(?:[:=]|for|of)?\\s*$parameter(?![a-z0-9])',
+          ),
+          // invalid temperature / invalid value for temperature
+          RegExp(
+            '(?<![a-z0-9])$badValue\\s*'
+            '(?:parameter|parameter name|field|argument|property|value)?\\s*'
+            '(?:[:=]|for|of)?\\s*$parameter(?![a-z0-9])',
+          ),
+          // temperature is invalid / parameter temperature unknown
+          RegExp(
+            '(?<![a-z0-9])$parameter\\s*(?:is|are|was|were)?\\s*$badValue',
+          ),
+          RegExp('(?<![a-z0-9])$chineseRejection\\s*(?:参数)?\\s*'
+              '[:：]?\\s*$token(?![a-z0-9])'),
+          RegExp('(?<![a-z0-9])$token\\s*(?:参数)?\\s*$chineseRejection'),
+        ];
+        if (clauses.any(
+          (clause) => patterns.any((pattern) => pattern.hasMatch(clause)),
+        )) {
           dropped.add(key);
           break;
         }

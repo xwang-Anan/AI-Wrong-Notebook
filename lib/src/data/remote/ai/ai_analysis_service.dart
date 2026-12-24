@@ -933,12 +933,39 @@ class AiAnalysisService {
       studentHandwriting: studentHandwriting,
       teacherMarks: teacherMarks,
     );
+    var effectiveAnalysis = analysis;
+    // V6/U5：切空时强制 inferred/low，即使模型把错因说成学生作答或
+    // 仅凭答案栏判断。
+    if (studentHandwriting.trim().isEmpty) {
+      final rawReason = effectiveAnalysis.mistakeReasonDetail ??
+          MistakeReason.tryParse(effectiveAnalysis.mistakeReason);
+      if (rawReason != null &&
+          rawReason.evidence != MistakeReasonEvidence.inferred) {
+        final forced = MistakeReasonValidator.validate(
+          rawReason,
+          questionText: candidateText,
+          studentHandwriting: studentHandwriting,
+          forceInferredWhenEmptyHandwriting: true,
+          wrongWordTexts: [
+            for (final w in effectiveAnalysis.wrongWords) w.word,
+          ],
+        );
+        effectiveAnalysis = effectiveAnalysis.copyWith(
+          mistakeReason: forced.reason.displayText,
+          mistakeReasonDetail: forced.reason,
+          localCheckWarnings: [
+            ...effectiveAnalysis.localCheckWarnings,
+            ...forced.violations.map((v) => '错因门槛：$v'),
+          ],
+        );
+      }
+    }
 
     return CandidateAnalysisPayload(
       candidateId: candidate.id,
       order: candidate.order,
       questionText: candidateText,
-      analysisResult: analysis,
+      analysisResult: effectiveAnalysis,
       savedExercises: const <GeneratedExercise>[],
       subject: analysis.subject,
       aiTags: analysis.aiTags,
@@ -1496,6 +1523,16 @@ class AiAnalysisService {
     return match?.group(1)?.toUpperCase();
   }
 
+  /// U7：每题最多修复一次，代码门与语义验证共享同一份计数（跨档不重置）。
+  static bool _hasUsedRepair(GeneratedExercise exercise) {
+    final verification = exercise.verification;
+    if (verification == null) return false;
+    final count = verification['repairCount'];
+    if (count is num && count >= 1) return true;
+    final status = verification['status'];
+    return status is String && status.startsWith('repaired_');
+  }
+
   Future<GeneratedExercise?> _repairFailedExercise({
     required AiProviderConfig config,
     required QuestionRecord question,
@@ -1584,6 +1621,9 @@ class AiAnalysisService {
             )
           : null;
       if (recheck != null && recheck['pass'] != true) return null;
+      final priorRepairCount = (exercise.verification?['repairCount'] is num)
+          ? (exercise.verification!['repairCount'] as num).toInt()
+          : 0;
       return repaired.copyWith(
         questionType: type.name,
         generationLevel: level,
@@ -1593,6 +1633,7 @@ class AiAnalysisService {
               : recheck != null
                   ? 'repaired_verified'
                   : 'repaired_recheck_unverified',
+          'repairCount': priorRepairCount + 1,
           'originalFailure': failure,
           if (recheck != null)
             'failedCriteria': recheck['failedCriteria'] ?? const <Object>[],
@@ -1737,6 +1778,15 @@ class AiAnalysisService {
           'evidence': result['evidence'] ?? '',
           'repairHint': result['repairHint'] ?? '',
         }));
+        continue;
+      }
+      if (_hasUsedRepair(exercises[i])) {
+        repairFailures.add(<String, dynamic>{
+          'question': exercises[i].question,
+          'origin': 'semantic_gate',
+          'reason': '已有一次修复记录（每题最多修复一次，跨档不重置）',
+          'failedCriteria': result['failedCriteria'] ?? const <Object>[],
+        });
         continue;
       }
       final repaired = await _repairFailedExercise(
@@ -1937,13 +1987,11 @@ class AiAnalysisService {
             final repairedByIdx = <int, GeneratedExercise>{};
             for (final idx in failedIndices) {
               // U7：代码门修复已消耗每题唯一的一次修复机会，语义未过不得二次修复。
-              final alreadyRepaired = exercises[idx].verification?['status'] ==
-                  'repaired_code_gate';
-              if (alreadyRepaired) {
+              if (_hasUsedRepair(exercises[idx])) {
                 repairFailures.add(<String, dynamic>{
                   'question': exercises[idx].question,
                   'origin': 'semantic_gate',
-                  'reason': '代码门修复后语义验证仍未通过（每题最多修复一次）',
+                  'reason': '已有一次修复记录（每题最多修复一次，跨档不重置）',
                   'failedCriteria':
                       failedResults[idx]?['failedCriteria'] ?? const <Object>[],
                 });
@@ -3837,14 +3885,8 @@ class AiAnalysisService {
 
   /// 当前服务商是否为 DeepSeek 官方 API。
   bool isDeepSeekProvider(AiProviderConfig config) {
-    final baseUrl = config.baseUrl.trim().toLowerCase();
-    // Kimi 地址优先判为非 DeepSeek，避免误发 DeepSeek 专属参数；
-    // 其余兼容地址/本地测试地址保留 id 判定。
-    if (baseUrl.contains('kimi') || baseUrl.contains('moonshot')) {
-      return false;
-    }
-    if (baseUrl.contains('deepseek')) return true;
-    return config.id.toLowerCase() == 'deepseek';
+    // V6/U8：复用 host 解析规则，不再用 URL 子串判定服务商冲突。
+    return config.isDeepSeek;
   }
 
   /// 当前服务商是否为 Kimi 订阅会员（Kimi Code）端点。
@@ -3962,7 +4004,7 @@ class AiAnalysisService {
     final model = config.model.toLowerCase();
     return baseUrl.contains('/v1') ||
         baseUrl.contains('openrouter') ||
-        baseUrl.contains('deepseek') ||
+        config.isDeepSeek ||
         model.contains('gpt') ||
         model.contains('4o') ||
         model.contains('4-turbo');

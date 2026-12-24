@@ -104,6 +104,8 @@ class ImageOrientationMigrationService {
     int batchSize = 20,
   }) async {
     final paths = await _collectImagePaths();
+    // U6：先恢复上一次原子替换中断留下的备份，再继续方向迁移。
+    await recoverOrientationArtifacts(paths);
     final state = await _readState();
     final pending = paths.where((p) => !state.completed.contains(p)).toList();
     final limit = batchSize <= 0 ? pending.length : batchSize;

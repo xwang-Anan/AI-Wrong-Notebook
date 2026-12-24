@@ -10,6 +10,7 @@ class SplitHandwritingSlicer {
   static final RegExp _lineMarker = RegExp(
     r'^\s*(?:\((\d{1,2})\)|（(\d{1,2})）|(\d{1,2})\s*[\.．、\)）:：]|([①-⑳]))',
   );
+  static final RegExp _bareNumberMarker = RegExp(r'^\s*(\d{1,2})\s*$');
 
   static List<String> slice({
     required String handwriting,
@@ -24,19 +25,30 @@ class SplitHandwritingSlicer {
     }
 
     final chunksByOrder = <int, StringBuffer>{};
+    final candidateOrders = candidates.map((c) => c.order).toSet();
     var currentOrder = 0;
     var matchedMarker = false;
     for (final line in trimmed.split('\n')) {
       final match = _lineMarker.firstMatch(line);
-      if (match != null) {
-        final marker = _markerNumber(match);
+      final bareMatch =
+          match == null ? _bareNumberMarker.firstMatch(line) : null;
+      if (match != null || bareMatch != null) {
+        final marker = match != null
+            ? _markerNumber(match)
+            : int.tryParse(bareMatch!.group(1)!);
         if (marker != null) {
-          currentOrder = marker;
-          matchedMarker = true;
-          chunksByOrder.putIfAbsent(currentOrder, StringBuffer.new);
-          final rest = line.substring(match.end).trim();
-          if (rest.isNotEmpty) {
-            chunksByOrder[currentOrder]!.writeln(rest);
+          if (candidateOrders.contains(marker)) {
+            currentOrder = marker;
+            matchedMarker = true;
+            chunksByOrder.putIfAbsent(currentOrder, StringBuffer.new);
+            final rest = line.substring((match ?? bareMatch!).end).trim();
+            if (rest.isNotEmpty) {
+              chunksByOrder[currentOrder]!.writeln(rest);
+            }
+          } else {
+            // V6/U5：非本页子题编号的行是边界，后续无编号行不能串到
+            // 前一个子题上。
+            currentOrder = 0;
           }
           continue;
         }

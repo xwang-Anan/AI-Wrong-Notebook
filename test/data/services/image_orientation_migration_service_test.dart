@@ -269,5 +269,40 @@ void main() {
       expect(leftovers, isEmpty);
       expect(img.decodeImage(await rotatedFile.readAsBytes())!.width, 60);
     });
+
+    test('U6 启动恢复原子替换遗留的备份并清理临时文件', () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final target = File('${tempDir.path}/restore.jpg');
+      final backup = File('${target.path}.orientation-123.bak');
+      final temp = File('${target.path}.orientation-456.tmp');
+      await backup.writeAsBytes(_exifJpg(6), flush: true);
+      await temp.writeAsBytes(<int>[1, 2, 3], flush: true);
+      expect(await target.exists(), isFalse);
+      await db.into(db.questionRecords).insert(
+            QuestionRecordsCompanion.insert(
+              id: 'q-restore',
+              subject: 'math',
+              originalText: '题',
+              correctedText: '题',
+              masteryLevel: 'new',
+              contentStatus: 'ready',
+              createdAt: DateTime(2026, 1, 1),
+              updatedAt: DateTime(2026, 1, 1),
+              originalImagePath: Value(target.path),
+            ),
+          );
+
+      final report =
+          await ImageOrientationMigrationService(db).migratePending();
+
+      expect(report.failed, 0);
+      expect(await target.exists(), isTrue);
+      expect(await temp.exists(), isFalse);
+      expect(await backup.exists(), isFalse);
+      final decoded = img.decodeImage(await target.readAsBytes())!;
+      expect(decoded.width, 60);
+      expect(decoded.height, 120);
+    });
   });
 }

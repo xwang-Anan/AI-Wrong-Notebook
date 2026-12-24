@@ -29,6 +29,7 @@ class MistakeReasonValidator {
     String questionText = '',
     String studentHandwriting = '',
     List<String> wrongWordTexts = const <String>[],
+    bool forceInferredWhenEmptyHandwriting = false,
   }) {
     final violations = <String>[];
     var category = input.category.trim();
@@ -96,6 +97,16 @@ class MistakeReasonValidator {
       }
     }
     if (detailInvalid) {
+      evidence = MistakeReasonEvidence.inferred;
+      confidence = MistakeReasonConfidence.low;
+    }
+
+    // V6/U5：整页切不出子题手写时，不能凭答案栏/参考答案保持
+    // answer_only；强制按 inferred 处理，避免伪直接证据。
+    if (forceInferredWhenEmptyHandwriting &&
+        !hasHandwriting &&
+        evidence != MistakeReasonEvidence.inferred) {
+      violations.add('无手写切片时错因证据强制降级为 inferred');
       evidence = MistakeReasonEvidence.inferred;
       confidence = MistakeReasonConfidence.low;
     }

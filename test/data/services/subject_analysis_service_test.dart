@@ -343,6 +343,64 @@ void main() {
     expect(report.inferredMistakeCategoryCounts['概念不懂'], 1);
   });
 
+  test('V6/U5 复发提示只对概念/方法类触发，不误报计算失误与审题漏看', () async {
+    Future<void> insertReason(
+      String id,
+      String category,
+      String detail,
+    ) async {
+      final analysis = AnalysisResult(
+        finalAnswer: '5/6',
+        steps: const <String>['1/2+1/3=5/6'],
+        aiTags: const <String>[],
+        knowledgePoints: const <String>[],
+        mistakeReason: '$category：$detail',
+        studyAdvice: '',
+        mistakeReasonDetail: MistakeReason(
+          category: category,
+          detail: detail,
+          evidence: MistakeReasonEvidence.studentWork,
+          divergencePoint: '第 1 步',
+          confidence: MistakeReasonConfidence.high,
+        ),
+      );
+      await db.into(db.questionRecords).insert(
+            QuestionRecordsCompanion.insert(
+              id: id,
+              subject: '数学',
+              originalText: '1/2 + 1/3 = ?',
+              correctedText: '1/2 + 1/3 = ?',
+              masteryLevel: 'newQuestion',
+              contentStatus: 'active',
+              subjectId: const Value('math'),
+              grade: const Value(5),
+              semester: const Value('上学期'),
+              aiAnalysisJson: Value(jsonEncode(analysis.toJson())),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+
+    for (var i = 0; i < 3; i++) {
+      await insertReason('q-calc-$i', '计算失误', '把通分结果写错了，步骤编号 $i');
+      await insertReason('q-reading-$i', '审题漏看', '漏看题目中的单位要求，题目编号 $i');
+      await insertReason('q-concept-$i', '概念不懂', '没有理解异分母分数通分规则 $i');
+    }
+    final report = await service.build(
+      subjectId: 'math',
+      grade: 5,
+      semester: '上学期',
+      now: now,
+    );
+    expect(report.mistakeCategoryCounts['计算失误'], 3);
+    expect(report.mistakeCategoryCounts['审题漏看'], 3);
+    expect(report.mistakeCategoryCounts['概念不懂'], 3);
+    expect(report.recurrenceHints.join(), contains('概念不懂'));
+    expect(report.recurrenceHints.join(), isNot(contains('计算失误')));
+    expect(report.recurrenceHints.join(), isNot(contains('审题漏看')));
+  });
+
   test('Q4 旧串进入未分类，非法类别不计入分布，家长改判迁移类别', () async {
     Future<void> insertAnalysis({
       required String id,

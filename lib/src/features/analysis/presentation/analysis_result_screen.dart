@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_wrong_notebook/src/app/providers.dart';
+import 'package:smart_wrong_notebook/src/core/app_page_titles.dart';
 import 'package:smart_wrong_notebook/src/data/services/question_analysis_coordinator.dart';
 import 'package:smart_wrong_notebook/src/domain/models/analysis_result.dart';
 import 'package:smart_wrong_notebook/src/domain/models/mistake_reason.dart';
@@ -49,7 +50,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
     if (record == null) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('AI 解析结果'),
+          title: const Text(AppPageTitles.analysisResult),
           leading: IconButton(
             icon: const Icon(CupertinoIcons.chevron_left),
             onPressed: () => context.go('/analysis/loading'),
@@ -98,7 +99,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI 解析结果'),
+        title: const Text(AppPageTitles.analysisResult),
         leading: IconButton(
           icon: const Icon(CupertinoIcons.chevron_left),
           onPressed: () => context.go('/'),
@@ -296,7 +297,6 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                       onTap: () => _showFullImage(
                           context, questionDisplayImagePath(record)),
                       child: Container(
-                        height: 120,
                         decoration: BoxDecoration(
                           color: Theme.of(context)
                               .colorScheme
@@ -310,10 +310,9 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                               child: Image.file(
                                 File(questionDisplayImagePath(record)),
                                 width: double.infinity,
-                                height: 120,
                                 cacheWidth: 720,
                                 filterQuality: FilterQuality.medium,
-                                fit: BoxFit.contain,
+                                fit: BoxFit.fitWidth,
                               ),
                             ),
                             Positioned(

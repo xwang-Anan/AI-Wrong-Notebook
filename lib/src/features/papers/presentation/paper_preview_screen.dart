@@ -126,13 +126,28 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
     final used = <String>{
       for (var i = 0; i < data.items.length; i++)
         if (i != index)
-          '${data.items[i].source}:${data.items[i].questionId ?? data.items[i].seedQuestionId ?? data.items[i].id}',
+          '${data.items[i].source}:${QuestionIdentity.forPaperItem(
+            questionId: data.items[i].questionId,
+            seedQuestionId: data.items[i].seedQuestionId,
+            exerciseId: _snapshotExerciseId(data.items[i]),
+            knowledgePointId: data.items[i].knowledgePointId,
+            prompt: PaperSnapshot.prompt(
+              PaperSnapshot.decode(data.items[i].questionSnapshotJson),
+            ),
+          )}',
     };
     final currentId =
-        '${current.source}:${current.questionId ?? current.seedQuestionId ?? current.id}';
+        '${current.source}:${QuestionIdentity.forPaperItem(
+          questionId: current.questionId,
+          seedQuestionId: current.seedQuestionId,
+          exerciseId: _snapshotExerciseId(current),
+          knowledgePointId: current.knowledgePointId,
+          prompt: PaperSnapshot.prompt(
+            PaperSnapshot.decode(current.questionSnapshotJson),
+          ),
+        )}';
     final candidates = all.where((c) {
-      final id =
-          '${c.source}:${c.questionId ?? c.seedQuestionId ?? c.exerciseId ?? c.prompt}';
+      final id = '${c.source}:${c.identity}';
       return id != currentId && !used.contains(id);
     }).toList();
     if (candidates.isEmpty) {
@@ -317,6 +332,11 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
             attempt.status == 'submitted' && attempt.submittedAt != null,
       );
 
+  String? _snapshotExerciseId(PaperItemRow item) {
+    final value = PaperSnapshot.decode(item.questionSnapshotJson)['exerciseId'];
+    return value is String && value.isNotEmpty ? value : null;
+  }
+
   Future<void> _regenerate(PaperRow paper, List<PaperItemRow> items) async {
     final blueprint = _blueprintOf(paper);
     if (blueprint == null) {
@@ -350,9 +370,15 @@ class _PaperPreviewScreenState extends ConsumerState<PaperPreviewScreen> {
         variantFiller: ref.read(paperVariantFillerProvider),
         excludedIdentities: <String>{
           for (final item in items)
-            item.questionId ??
-                item.seedQuestionId ??
-                '${item.knowledgePointId ?? ''}|${PaperSnapshot.prompt(PaperSnapshot.decode(item.questionSnapshotJson))}',
+            QuestionIdentity.forPaperItem(
+              questionId: item.questionId,
+              seedQuestionId: item.seedQuestionId,
+              exerciseId: _snapshotExerciseId(item),
+              knowledgePointId: item.knowledgePointId,
+              prompt: PaperSnapshot.prompt(
+                PaperSnapshot.decode(item.questionSnapshotJson),
+              ),
+            ),
         },
       );
       if (!mounted) return;

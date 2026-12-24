@@ -61,9 +61,23 @@
 - 测试：`test/stage_u_regression_test.dart` 的 U2 用例扩展为校验结果页/题干核对页/拆分确认全链保持横拍并重新下发 `DeviceOrientation.landscapeLeft`；新增结果页 widget 断言；`test/features/capture/crop_screen_test.dart` 新增极限拖拽触控区 ≥36dp 断言。
 - 验证：定向测试 21 passed；`flutter analyze --no-pub`：0 error / 0 warning / 174 info（`R:\.toolchain\v5_analyze.log`）；全量 `flutter test --no-pub`：896 passed / 5 skipped（`R:\.toolchain\v5_full_test.log`）。真机效果由 saito 填写，未宣称真机通过。
 
+### V6 U 残留收尾
+
+- 提交：本阶段 V6 单阶段提交（本报告随该提交提交）。
+- U1：`ai_json_client.dart` 的 400 去参匹配收紧为消息中明确出现“不支持/无效参数”语义时才删除；`provider_config_screen.dart` 清除参数限制改读已保存配置；补提取 payload、非流式/流式/截断双倍重传整链断言，DeepSeek 提取保持 `thinking: disabled`。
+- U4：`ai_provider_config.dart` 迁移覆盖无 `v1` 后缀与尾斜杠的旧 Kimi 地址到 `https://api.kimi.com/coding/v1`，保留 API Key 与模型；加载时把迁移结果写回存储。
+- U9：再组/替换候选统一读取 `paper_blueprint.dart` 的 `PaperCandidate.identity`（含 snapshot `exerciseId`），变式题可被排除；删除试卷统一连同作答记录删除且保留已写入掌握度不回滚，报告与测试明确该口径。
+- U6：`analysis_result_screen.dart`、`question_text_correction_screen.dart` 原图去固定高按比例展示；`image_storage_service.dart` 原子替换保留 `.bak` 并在启动/迁移链扫描恢复遗留 `.bak/.tmp`，EXIF 解码/编码移入 Isolate；`image_orientation_migration_service.dart` 接入恢复链（后台迁移保留）。
+- U7：`exercise_generation_p_test.dart` 补单题失败只重试失败题、代码门+语义双重失败仅修一次且跨档计数不重置断言；`ai_analysis_service.dart` 修复计数累加与“已有一次修复记录”跳过语义修复保持。
+- U5：`split_handwriting_slicer.dart` 支持仅编号行并让后续行归属最近编号、未知编号重置归属；`mistake_reason_validator.dart` 增 `forceInferredWhenEmptyHandwriting`，`question_analysis_pipeline.dart`/`providers.dart`/`ai_analysis_service.dart` 多候选切空时强制 inferred；`mistake_reason.dart` 复发提示收窄为概念/方法/记忆/表达四类。
+- U8：Kimi `response_format: {"type":"json_object"}` 已按官方文档核对（https://platform.kimi.com/docs/guide/response_format 、https://platform.kimi.ai/docs/guide/response_format ）；DeepSeek 冲突判定改为解析 host，不靠 URL 子串（保留 provider id 兜底）。
+- U11：`app_page_titles.dart` 统一详情页/分析结果页标题来源；`stage_v_regression_test.dart` 锁 generic/unknown 形态门与标题同源；`docs/stage-s-acceptance.md` 的 T12 矩阵改为真实测试路径与“曾/已拦截”口径。
+- 旧测试同步/新增点名：`test/data/remote/ai_json_client_test.dart`（Kimi JSON Mode 与 400 语义）、`deepseek_provider_test.dart`（host 冲突，保留 DeepSeek 断言）、`ai_analysis_service_test.dart`（提取 payload/整链降级）、`exercise_generation_p_test.dart`（U7 两例）、`paper_generation_service_test.dart`（再组排除变式）、`paper_repository_test.dart`（删卷口径，补 `package:drift/drift.dart` 的 `Value` 导入）、`image_orientation_migration_service_test.dart`（后台迁移/恢复）、`subject_analysis_service_test.dart`（U5 复发收窄）、`stage_u_regression_test.dart`（U5 三例）、`ai_provider_config_test.dart` 与 `provider_config_screen_test.dart`（U4 迁移与清除已保存限制），新增 `test/stage_v_regression_test.dart`。
+- 验证：定向 23 pass（`R:\.toolchain\v6_test2.log`；此前 9 文件 86 pass 见 `R:\.toolchain\v6_test.log`）；`flutter analyze --no-pub`：0 error / 0 warning / 177 info（`R:\.toolchain\v6_analyze.log`）；全量 `flutter test --no-pub`：**914 passed / 5 skipped**（`R:\.toolchain\v6_full_test.log`）。
+- 未验证/边界：未做 V6 专项真机实测；U6 isolate 解码、Kimi 线上 JSON Mode、DeepSeek 真实 400 降级仅由本地模拟测试覆盖；真机结果由 saito 填写，不宣称已真机通过；日志未含 Key 或学生原文。
+
 ## 待办项
 
-- V6 U 残留收尾
 - V7 答案栏与步骤一致性
 - V8 删除 vbcode/dohoya 预设（存量转自定义）
 - V9 手机主流程适配（竖屏折叠无溢出、BOOX 不回退）

@@ -158,6 +158,28 @@ void main() {
         )),
         isFalse,
       );
+      // V6/U8：按 host 判定，不因查询串/路径子串误判。
+      expect(
+        service.isDeepSeekProvider(_deepSeekConfig.copyWith(
+          id: 'kimi-coding',
+          baseUrl: 'https://proxy.example.com/v1?upstream=deepseek',
+        )),
+        isFalse,
+      );
+      expect(
+        service.isDeepSeekProvider(_deepSeekConfig.copyWith(
+          id: 'deepseek',
+          baseUrl: 'https://proxy.example.com/v1?upstream=kimi',
+        )),
+        isTrue,
+      );
+      expect(
+        service.isDeepSeekProvider(_deepSeekConfig.copyWith(
+          id: 'custom',
+          baseUrl: 'https://api.deepseek.com/v1?ref=kimi',
+        )),
+        isTrue,
+      );
     });
   });
 

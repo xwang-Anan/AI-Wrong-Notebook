@@ -318,9 +318,18 @@ class _ProviderConfigScreenState extends ConsumerState<ProviderConfigScreen> {
 
   Future<void> _clearRestrictions() async {
     try {
+      final repository = ref.read(settingsRepositoryProvider);
+      final savedConfig = await repository.getAiProviderConfig();
+      if (savedConfig == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('请先保存 AI 配置，再清除参数限制记录')),
+        );
+        return;
+      }
       await AiJsonClient.clearParameterRestrictions(
-        ref.read(settingsRepositoryProvider),
-        _buildConfig(),
+        repository,
+        savedConfig,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -368,10 +368,13 @@ QuestionRecord buildSplitQuestionRecord({
           candidateSnapshot.printedQuestionText.isNotEmpty
       ? candidateSnapshot.printedQuestionText
       : source.printedQuestionText;
-  final studentHandwriting = candidateSnapshot != null &&
-          candidateSnapshot.studentHandwriting.isNotEmpty
-      ? candidateSnapshot.studentHandwriting
-      : source.studentHandwriting;
+  final isSplitCandidate = candidateSnapshot != null || hasMultipleCandidates;
+  final studentHandwriting = hasMultipleCandidates
+      ? (candidateSnapshot?.studentHandwriting ?? '')
+      : candidateSnapshot != null &&
+              candidateSnapshot.studentHandwriting.isNotEmpty
+          ? candidateSnapshot.studentHandwriting
+          : source.studentHandwriting;
   final teacherMarks =
       candidateSnapshot != null && candidateSnapshot.teacherMarks.isNotEmpty
           ? candidateSnapshot.teacherMarks
@@ -387,6 +390,7 @@ QuestionRecord buildSplitQuestionRecord({
         rawReason,
         questionText: trimmedText,
         studentHandwriting: studentHandwriting,
+        forceInferredWhenEmptyHandwriting: isSplitCandidate,
         wrongWordTexts: [for (final w in analysisResult.wrongWords) w.word],
       );
       savedAnalysis = analysisResult.copyWith(

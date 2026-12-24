@@ -23,13 +23,16 @@ class AiProviderConfig {
 
   /// 是否为 DeepSeek 官方服务。
   bool get isDeepSeek {
-    final lowerUrl = baseUrl.trim().toLowerCase();
-    // Kimi 地址优先判为非 DeepSeek，避免给 Kimi 发送 thinking 等专属参数；
-    // 其余兼容地址/本地测试地址保留 id 判定，兼容旧配置与测试替身。
-    if (lowerUrl.contains('kimi') || lowerUrl.contains('moonshot')) {
+    final host = Uri.tryParse(apiBaseUrl)?.host.toLowerCase() ?? '';
+    // V6/U8：冲突判定按 host 而非 URL 任意子串，避免查询参数/路径中
+    // 出现 deepseek 时误判，同时保留旧配置的 id 兜底。
+    if (host == 'api.kimi.com' ||
+        host.endsWith('.kimi.com') ||
+        host == 'api.moonshot.com' ||
+        host.endsWith('.moonshot.com')) {
       return false;
     }
-    if (lowerUrl.contains('deepseek')) return true;
+    if (host == 'deepseek.com' || host.endsWith('.deepseek.com')) return true;
     return id.toLowerCase() == 'deepseek';
   }
 
@@ -56,7 +59,8 @@ class AiProviderConfig {
     final lower = normalized.toLowerCase();
     if (lower == 'https://api.moonshot.com/coding/v1' ||
         lower == 'https://api.moonshot.com/coding' ||
-        lower == 'https://api.kimi.com/coding/') {
+        lower == 'https://api.kimi.com/coding' ||
+        lower == 'https://api.kimi.com/coding/v1') {
       return 'https://api.kimi.com/coding/v1';
     }
     return normalized;

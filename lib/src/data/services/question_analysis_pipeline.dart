@@ -220,6 +220,7 @@ class QuestionAnalysisPipeline {
               // T9：拆分后按子题自己的手写切分，切不准时留空走 inferred，
               // 禁止把整页手写继承给每个子题造成串题和伪直接证据。
               studentHandwriting: payload.studentHandwriting,
+              forceInferredWhenEmptyHandwriting: true,
               wrongWordTexts: [
                 for (final w in candidateAnalysis.wrongWords) w.word,
               ],

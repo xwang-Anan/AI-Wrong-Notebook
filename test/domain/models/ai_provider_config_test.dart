@@ -41,4 +41,34 @@ void main() {
     expect(legacy.apiKey, 'sk-kimi');
     expect(legacy.model, 'kimi-k2');
   });
+
+  test('migrates the legacy Kimi endpoint without the v1 suffix', () {
+    const legacy = AiProviderConfig(
+      id: 'kimi-coding',
+      displayName: 'Kimi 订阅会员',
+      baseUrl: 'https://api.kimi.com/coding',
+      model: 'kimi-k2',
+      apiKey: 'sk-kimi',
+    );
+
+    expect(legacy.effectiveBaseUrl, 'https://api.kimi.com/coding/v1');
+    expect(legacy.isKimiCoding, isTrue);
+    expect(legacy.apiKey, 'sk-kimi');
+    expect(legacy.model, 'kimi-k2');
+  });
+
+  test('migrates the legacy moonshot endpoint without the v1 suffix', () {
+    const legacy = AiProviderConfig(
+      id: 'kimi-coding',
+      displayName: 'Kimi 订阅会员',
+      baseUrl: 'https://api.moonshot.com/coding/',
+      model: 'kimi-k2',
+      apiKey: 'sk-kimi',
+    );
+
+    expect(legacy.effectiveBaseUrl, 'https://api.kimi.com/coding/v1');
+    expect(legacy.isKimiCoding, isTrue);
+    expect(legacy.apiKey, 'sk-kimi');
+    expect(legacy.model, 'kimi-k2');
+  });
 }
