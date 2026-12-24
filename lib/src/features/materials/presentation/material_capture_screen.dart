@@ -109,9 +109,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
         pageId: p.id,
         imagePath: p.imagePath,
         ocrText: p.ocrText,
-        contentHash: p.imageHash.isNotEmpty
-            ? p.imageHash
-            : await _fileHash(p.imagePath),
+        contentHash:
+            p.imageHash.isNotEmpty ? p.imageHash : await _fileHash(p.imagePath),
         status: p.recognitionStatus == 'done'
             ? 'done'
             : p.recognitionStatus == 'failed'
@@ -145,7 +144,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
   Future<void> _refreshLinkedCount() async {
     final id = _materialId;
     if (id == null) return;
-    final count = await ref.read(materialServiceProvider).linkedQuestionCount(id);
+    final count =
+        await ref.read(materialServiceProvider).linkedQuestionCount(id);
     if (!mounted) return;
     setState(() => _linkedCount = count);
   }
@@ -215,10 +215,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
   Future<void> _persistOrderIfSaved() async {
     final id = _materialId;
     if (id == null) return;
-    final ids = _pages
-        .map((p) => p.pageId)
-        .whereType<String>()
-        .toList(growable: false);
+    final ids =
+        _pages.map((p) => p.pageId).whereType<String>().toList(growable: false);
     if (ids.length != _pages.length) return;
     await ref.read(materialServiceProvider).reorderPages(id, ids);
   }
@@ -284,12 +282,15 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
     try {
       final picked = await _picker.pickImage(source: source, imageQuality: 85);
       if (picked == null) return;
-      final savedPath =
-          await ref.read(imageStorageServiceProvider).saveImage(File(picked.path));
+      final savedPath = await ref
+          .read(imageStorageServiceProvider)
+          .saveImage(File(picked.path));
       final page = _pages[index];
       final id = _materialId;
       if (id != null && page.pageId != null) {
-        await ref.read(materialServiceProvider).updatePageImage(page.pageId!, savedPath);
+        await ref
+            .read(materialServiceProvider)
+            .updatePageImage(page.pageId!, savedPath);
       }
       final newHash = await _fileHash(savedPath);
       if (!mounted) return;
@@ -312,8 +313,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('第 ${index + 1} 页文字'),
-        content: SizedBox(
-          width: 520,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
           child: TextField(
             key: const Key('material-edit-text-field'),
             controller: controller,
@@ -351,7 +352,9 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
       if (trimmed.isEmpty) {
         await ref.read(materialServiceProvider).markPageOcrFailed(page.pageId!);
       } else {
-        await ref.read(materialServiceProvider).updatePageOcr(page.pageId!, trimmed);
+        await ref
+            .read(materialServiceProvider)
+            .updatePageOcr(page.pageId!, trimmed);
       }
     }
   }
@@ -367,9 +370,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
       // 4.9：同一图片内容哈希已有 OCR 结果时直接复用，不重复调用 AI。
       final hash = page.contentHash ?? await _fileHash(page.imagePath);
       page.contentHash = hash;
-      final cached = await ref
-          .read(materialServiceProvider)
-          .cachedOcrForImageHash(hash);
+      final cached =
+          await ref.read(materialServiceProvider).cachedOcrForImageHash(hash);
       final text = (cached != null && cached.trim().isNotEmpty)
           ? cached
           : await ref
@@ -382,7 +384,9 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
       });
       final id = _materialId;
       if (id != null && page.pageId != null) {
-        await ref.read(materialServiceProvider).updatePageOcr(page.pageId!, text);
+        await ref
+            .read(materialServiceProvider)
+            .updatePageOcr(page.pageId!, text);
       }
     } catch (e) {
       if (!mounted) return;
@@ -662,8 +666,7 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
     final hints = <String>[
       if (_pages.isEmpty) '材料草稿缺少材料页，请添加拍照或相册页面。',
       if (missingText > 0) '还有 $missingText 页缺少识别文字，请补识别或手动填写。',
-      if (_materialId != null && _linkedCount == 0)
-        '材料尚未关联小问，请点击“拍摄小问”补充。',
+      if (_materialId != null && _linkedCount == 0) '材料尚未关联小问，请点击“拍摄小问”补充。',
       ..._pageHints(),
     ];
     if (hints.isEmpty) return const SizedBox.shrink();
@@ -722,8 +725,9 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
               IconButton(
                 key: ValueKey('material-page-down-$index'),
                 tooltip: '下移',
-                onPressed:
-                    index == _pages.length - 1 ? null : () => _movePage(index, 1),
+                onPressed: index == _pages.length - 1
+                    ? null
+                    : () => _movePage(index, 1),
                 icon: const Icon(Icons.arrow_downward),
               ),
             ],
@@ -924,7 +928,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
                             border: OutlineInputBorder(),
                           ),
                           items: <DropdownMenuItem<String>>[
-                            for (final entry in _kMaterialSubjectOptions.entries)
+                            for (final entry
+                                in _kMaterialSubjectOptions.entries)
                               DropdownMenuItem<String>(
                                 value: entry.key,
                                 child: Text(entry.value),
@@ -957,9 +962,8 @@ class _MaterialCaptureScreenState extends ConsumerState<MaterialCaptureScreen> {
                       ),
                       OutlinedButton.icon(
                         key: const Key('material-ocr-all-button'),
-                        onPressed: (_busy || _pages.isEmpty)
-                            ? null
-                            : _recognizeAll,
+                        onPressed:
+                            (_busy || _pages.isEmpty) ? null : _recognizeAll,
                         icon: const Icon(Icons.text_snippet_outlined),
                         label: const Text('识别全部页文字'),
                       ),

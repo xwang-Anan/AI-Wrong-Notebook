@@ -95,7 +95,26 @@
 - 验证：`flutter analyze --no-pub` 0 error / 0 warning / 177 info（`R:\.toolchain\v8_analyze.log`）；定向 V8 相关 10 个测试文件 **96 passed**（`R:\.toolchain\v8_targeted.log`）；全量 `flutter test --no-pub`：**927 passed / 3 skipped**（`R:\.toolchain\v8_full_test.log`；跳过数由 5 降为 3 是因删除两个过时实验脚本中的 skip 用例）。
 - 未验证/边界：旧配置迁移由 Drift/SharedPreferences 内存仓库与模拟 SharedPreferences 覆盖，未做真机升级安装实测；真机结果由 saito 填写，不宣称已真机通过；日志不含 Key 或学生原文。
 
+### V9 手机主流程适配（竖屏折叠无溢出、BOOX 不回退）
+
+- 提交：本阶段 V9 单阶段提交（本报告随该提交提交）。
+- 布局策略保持既有断点：`lib/src/app/layout/app_layout.dart` 宽 >=840 使用侧边 `NavigationRail`，<840 使用底部 `NavigationBar`；BOOX 平板（1024×768 / 1280×900）仍走宽屏布局，不把手机改动做成全局缩小。
+- 手机竖屏修复：
+  - `lib/src/features/home/presentation/home_screen.dart` 最近新增卡片副标题由横向 `Row` 改为 `Wrap`，科目与知识点/自定义标签在 360dp 窄屏换行不溢出。
+  - `lib/src/features/notebook/presentation/question_detail_screen.dart` 详情标签行改为 `Wrap`；错字/错词编辑对话框宽度由固定 380 改为 `ConstrainedBox(maxWidth: 380)`。
+  - `lib/src/features/materials/presentation/material_capture_screen.dart` 材料文字编辑对话框宽度由固定 520 改为 `ConstrainedBox(maxWidth: 520)`。
+- 覆盖屏幕与断言（`test/stage_v9_responsive_test.dart` 9 项，另在 `test/features/ocr/question_split_confirmation_screen_test.dart` 增加 1 项）：
+  - AppLayout 断点：360×800 / 430×932 compact + 底部导航；840×1264 expanded（竖屏内容 maxWidth 760）；1024×768 横屏内容 maxWidth 900。
+  - App 壳：360/430 显示 `NavigationBar` 且无 `NavigationRail`；1024×768 显示 `NavigationRail` 且无 `NavigationBar`（BOOX 宽屏不回退）。
+  - 首页 360×800：统计区与最近错题（含超长标题）无 RenderFlex 溢出，找到“学习统计”。
+  - 详情页 360×800：批次标签“拍照批次 · 第 2 题”与多枚超长自定义标签换行无溢出；1024×768：左右双栏并出现 `VerticalDivider`，解析答案可见。
+  - 复习页 360×800：摘要卡片与队列无溢出，找到“整体进度”。
+  - 试卷预览页与做卷页 360×800：预览页显示试卷标题；做卷页点选 `A. 2` 后显示“已选”且无溢出。
+  - 拆分确认页 360×800：题目列表正常显示且无溢出。
+- 截图路径：本项未生成截图（无手机/BOOX 真机截图）；不宣称真机通过。截图与真机结果由 saito 填写。
+- 验证：`test/stage_v9_responsive_test.dart` 9 passed；`test/features/ocr/question_split_confirmation_screen_test.dart` 6 passed；受影响定向 6 个测试文件 33 passed（`R:\.toolchain\v9_targeted.log`）；`flutter analyze --no-pub` 0 error / 0 warning / 177 info（`R:\.toolchain\v9_analyze.log`）；全量 `flutter test --no-pub`：**937 passed / 3 skipped**（`R:\.toolchain\v9_full_test.log`）。
+- 未覆盖/边界：拍照页、框选页、题干核对页的材料编辑对话框未新增手机尺寸 widget 测试；框选几何/手柄已有既有测试（`test/features/capture/crop_screen_test.dart`）但非本次手机全流程截图；非手机端真机验证。无 Key/学生原文进入日志。
+
 ## 待办项
 
-- V9 手机主流程适配（竖屏折叠无溢出、BOOX 不回退）
-- 全阶段真机结果由 saito 填写；日志不得含 Key/学生原文。
+- 全阶段真机结果与手机尺寸截图由 saito 填写；日志不得含 Key/学生原文。

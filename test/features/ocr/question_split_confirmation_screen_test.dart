@@ -336,4 +336,24 @@ void main() {
     expect(find.text('当前题目内容'), findsOneWidget);
     expect(find.byType(TextFormField), findsOneWidget);
   });
+
+  testWidgets('V9 split confirmation fits 360 phone portrait', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = InMemoryQuestionRepository();
+    final container = ProviderContainer(
+      overrides: [questionRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    container.read(currentQuestionSplitSessionProvider.notifier).state =
+        _session();
+    final router = _router();
+    addTearDown(router.dispose);
+
+    await _pumpScreen(tester, container, router);
+    expect(find.text('题目列表'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

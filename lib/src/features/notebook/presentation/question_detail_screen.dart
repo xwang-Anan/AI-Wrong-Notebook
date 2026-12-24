@@ -86,36 +86,33 @@ class QuestionDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // 第一行：科目 + AI识别 + 状态
-            Row(
+            // 第一行：科目 + AI识别 + 状态；窄屏自动换行。
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
               children: <Widget>[
                 _TagChip(
                   label: current.subject.label,
                   bgColor: const Color(0xFFEEF2FF),
                   textColor: const Color(0xFF4F46E5),
                 ),
-                if (result?.subject != null) ...<Widget>[
-                  const SizedBox(width: 8),
+                if (result?.subject != null)
                   const _TagChip(
                     label: 'AI识别',
                     bgColor: Color(0xFFF0FDF4),
                     textColor: Color(0xFF16A34A),
                   ),
-                ],
-                const SizedBox(width: 8),
                 _TagChip(
                   label: _masteryLabel(current.masteryLevel),
                   bgColor: masteryColor.withValues(alpha: 0.1),
                   textColor: masteryColor,
                 ),
-                if (_batchLabel(current) != null) ...<Widget>[
-                  const SizedBox(width: 8),
+                if (_batchLabel(current) != null)
                   _TagChip(
                     label: _batchLabel(current)!,
                     bgColor: const Color(0xFFF8FAFC),
                     textColor: const Color(0xFF64748B),
                   ),
-                ],
               ],
             ),
             // 自定义标签（蓝色）
@@ -1168,8 +1165,8 @@ class QuestionDetailScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('编辑错字/错词记录'),
-          content: SizedBox(
-            width: 380,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

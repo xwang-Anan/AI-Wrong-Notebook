@@ -585,14 +585,16 @@ class _RecentQuestionCard extends ConsumerWidget {
                   fontWeight: FontWeight.w500,
                   color: colorScheme.onSurface),
             ),
-            subtitle: Row(
+            subtitle: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 Text(question.subject.label,
                     style: TextStyle(
                         fontSize: AppFontSizes.caption,
                         color: question.subject.color)),
                 if (allTags.isNotEmpty) ...<Widget>[
-                  const SizedBox(width: 8),
                   ...allTags.take(2).map((tag) {
                     final isKnowledge = knowledgeNames.contains(tag);
                     final tagColor = isKnowledge
