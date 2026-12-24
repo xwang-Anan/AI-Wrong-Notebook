@@ -10,6 +10,7 @@ import 'package:smart_wrong_notebook/src/data/files/image_processing_service.dar
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_http_client.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_retry_policy.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_token_budget.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/question_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
@@ -307,6 +308,8 @@ class AiAnalysisService {
     required Map<String, dynamic> data,
     int maxRetries = _maxRetries,
     AiProviderConfig? config,
+    AiBudgetTask task = AiBudgetTask.other,
+    bool preserveProbeBudget = false,
   }) async {
     var requestData = data;
     if (config != null) {
@@ -318,21 +321,33 @@ class AiAnalysisService {
         requestData = Map<String, dynamic>.from(requestData)
           ..removeWhere((key, _) => restrictions.contains(key));
       }
+      final maxTokens = requestData['max_tokens'];
+      if (maxTokens is int && !preserveProbeBudget) {
+        requestData['max_tokens'] = AiTokenBudget.resolve(
+          config,
+          requested: maxTokens,
+          task: task,
+          thinking: _isThinkingPayload(requestData),
+        );
+      }
     }
+    Response<T> response;
+    var activeData = requestData;
     try {
-      return await AiRetryPolicy.post<T>(
+      response = await AiRetryPolicy.post<T>(
         dio,
         path,
-        data: requestData,
+        data: activeData,
         maxRetries: maxRetries,
       );
     } on DioException catch (error) {
       if (config == null) rethrow;
-      final dropped = AiJsonClient.parametersToDropForError(error, requestData);
+      final dropped = AiJsonClient.parametersToDropForError(error, activeData);
       if (dropped.isEmpty) rethrow;
-      final fallback = Map<String, dynamic>.from(requestData)
+      final fallback = Map<String, dynamic>.from(activeData)
         ..removeWhere((key, _) => dropped.contains(key));
-      final response = await AiRetryPolicy.post<T>(
+      activeData = fallback;
+      response = await AiRetryPolicy.post<T>(
         dio,
         path,
         data: fallback,
@@ -348,8 +363,41 @@ class AiAnalysisService {
         '[AI] ${config.displayName}/${config.model} 不接受参数 '
         '${names.join(', ')}，已去参重试成功并记住限制。',
       );
-      return response;
     }
+    if (config != null) {
+      final signal = AiTokenBudget.detect(response.data);
+      final maxTokens = activeData['max_tokens'];
+      if (signal != null &&
+          maxTokens is int &&
+          maxTokens > AiTokenBudget.probeMaxTokens) {
+        final next = AiTokenBudget.doubleForRetry(maxTokens);
+        if (next > maxTokens) {
+          final finish = signal == AiTruncationKind.reasoningOnly
+              ? 'reasoning_only'
+              : 'length';
+          debugPrint(
+            '[AiTokenBudget] 截断重试 provider=${config.displayName} '
+            'model=${config.model} mode=direct finish=$finish '
+            'max_tokens=$maxTokens->$next',
+          );
+          final retryData = Map<String, dynamic>.from(activeData)
+            ..['max_tokens'] = next;
+          response = await AiRetryPolicy.post<T>(
+            dio,
+            path,
+            data: retryData,
+            maxRetries: 0,
+          );
+        }
+      }
+    }
+    return response;
+  }
+
+  bool _isThinkingPayload(Map<String, dynamic> payload) {
+    final thinking = payload['thinking'];
+    if (thinking is Map) return thinking['type'] == 'enabled';
+    return false;
   }
 
   factory AiAnalysisService.fake() => _FakeAiAnalysisService();
@@ -529,6 +577,7 @@ class AiAnalysisService {
           },
           config,
           allowThinking: false,
+          preserveProbeBudget: true,
         );
         await _retryPost(dio, '/chat/completions',
             data: payload, config: config);
@@ -648,8 +697,9 @@ class AiAnalysisService {
           prompt: _buildExtractionPrompt(
               subjectName: subjectName, textHint: textHint),
           imageBytes: imageBytes,
-          maxTokens: 1200,
+          maxTokens: 4096,
           imageDetail: 'auto',
+          task: AiBudgetTask.vision,
         ),
       );
       final extraction = _parseExtractionResponse(extractionContent);
@@ -861,9 +911,7 @@ class AiAnalysisService {
             systemPrompt: systemPrompt,
             prompt: imagePrompt,
             imageBytes: imageBytes,
-            maxTokens: isCompositeLanguageAnalysis || shouldAnalyzeImageFirst
-                ? 2400
-                : 1600,
+            maxTokens: 8192,
             imageDetail: isCompositeLanguageAnalysis || shouldAnalyzeImageFirst
                 ? 'high'
                 : 'auto',
@@ -871,6 +919,7 @@ class AiAnalysisService {
                 isCompositeLanguageAnalysis || shouldAnalyzeImageFirst,
             temperature: 0.3,
             onPartialResponse: onPartialResponse,
+            task: AiBudgetTask.analysis,
           );
           final analysis = _parseAnalysisResponse(content);
           return _ensureAnalysisConsistency(
@@ -888,10 +937,11 @@ class AiAnalysisService {
           config: config,
           systemPrompt: systemPrompt,
           prompt: prompt,
-          maxTokens: isCompositeLanguageAnalysis ? 2400 : 1600,
+          maxTokens: 8192,
           allowThinking: isCompositeLanguageAnalysis,
           temperature: 0.3,
           onPartialResponse: onPartialResponse,
+          task: AiBudgetTask.analysis,
         );
         final analysis = _parseAnalysisResponse(content);
         return _ensureAnalysisConsistency(
@@ -1173,6 +1223,7 @@ class AiAnalysisService {
           forceThinking: true,
           reasoningEffortOverride: effort,
           maxHttpRetries: 0,
+          task: AiBudgetTask.generation,
         );
         final map = _parseResponseJson(content);
         final reasons = <String>[];
@@ -1395,6 +1446,7 @@ class AiAnalysisService {
         forceThinking: true,
         reasoningEffortOverride: 'high',
         maxHttpRetries: 0,
+        task: AiBudgetTask.generation,
       );
       final map = _parseResponseJson(content);
       final reasons = <String>[];
@@ -2035,6 +2087,7 @@ class AiAnalysisService {
         prompt: prompt,
         maxTokens: 1200,
         temperature: 0.35,
+        task: AiBudgetTask.other,
       );
       final answer = content.trim();
       if (answer.isEmpty) throw AiAnalysisException('AI 暂未返回答疑内容');
@@ -2082,6 +2135,7 @@ class AiAnalysisService {
         prompt: prompt,
         maxTokens: 2600,
         temperature: 0.15,
+        task: AiBudgetTask.other,
       );
       return _parseResponseJson(content);
     } on DioException catch (e) {
@@ -2118,6 +2172,7 @@ class AiAnalysisService {
         maxTokens: 2048,
         temperature: 0.2,
         allowThinking: false,
+        task: AiBudgetTask.vision,
       );
       return content.trim();
     } on AiAnalysisException {
@@ -2851,6 +2906,7 @@ class AiAnalysisService {
             maxTokens: 1200,
             imageDetail: 'high',
             temperature: 0.1,
+            task: AiBudgetTask.vision,
           )
         : await _requestAiContent(
             config: config,
@@ -2858,6 +2914,7 @@ class AiAnalysisService {
             prompt: prompt,
             maxTokens: 1000,
             temperature: 0.1,
+            task: AiBudgetTask.other,
           );
     final verification = _parseConsistencyVerificationResponse(content);
     return _applyConsistencyVerification(
@@ -3544,6 +3601,7 @@ class AiAnalysisService {
     String? reasoningEffortOverride,
     int maxHttpRetries = _maxRetries,
     void Function(String partial)? onPartialResponse,
+    AiBudgetTask task = AiBudgetTask.other,
   }) async {
     if (onPartialResponse != null && _usesOpenAiCompatibleChat(config)) {
       return _streamChat(
@@ -3557,6 +3615,7 @@ class AiAnalysisService {
         allowThinking: allowThinking,
         forceThinking: forceThinking,
         onPartialResponse: onPartialResponse,
+        task: task,
       );
     }
     final dio = _createClient(config);
@@ -3574,6 +3633,7 @@ class AiAnalysisService {
       allowThinking: allowThinking,
       forceThinking: forceThinking,
       reasoningEffortOverride: reasoningEffortOverride,
+      task: task,
     );
     final response = await AiTiming.measure(
       'upload',
@@ -3583,6 +3643,7 @@ class AiAnalysisService {
         data: payload,
         maxRetries: maxHttpRetries,
         config: config,
+        task: task,
       ),
     );
 
@@ -3598,6 +3659,7 @@ class AiAnalysisService {
     required bool allowThinking,
     bool? forceThinking,
     required void Function(String partial) onPartialResponse,
+    AiBudgetTask task = AiBudgetTask.other,
   }) async {
     final client = AiJsonClient(
       settingsRepository: settingsRepository,
@@ -3615,6 +3677,7 @@ class AiAnalysisService {
           json: true,
           thinking: forceThinking ??
               (allowThinking && (config.thinkingEnabled ?? false)),
+          task: task,
           onDelta: (_, full) {
             receivedPartial = true;
             onPartialResponse(full);
@@ -3622,8 +3685,11 @@ class AiAnalysisService {
         ),
       );
     } on AiJsonException catch (e) {
-      if (receivedPartial) {
+      if (receivedPartial && !AiTokenBudget.isTruncationFailure(e.message)) {
         throw AiAnalysisException('AI 输出中断，未完成的结果已丢弃，请重试');
+      }
+      if (AiTokenBudget.isTruncationFailure(e.message)) {
+        throw AiAnalysisException(e.message);
       }
       if (e.kind == AiJsonErrorKind.config) {
         throw AiAnalysisException(e.message);
@@ -3687,6 +3753,8 @@ class AiAnalysisService {
     bool allowThinking = false,
     bool? forceThinking,
     String? reasoningEffortOverride,
+    AiBudgetTask task = AiBudgetTask.other,
+    bool preserveProbeBudget = false,
   }) {
     if (config.isKimiCoding) {
       // Kimi 订阅会员（Kimi Code）的 temperature 等采样参数固定，
@@ -3701,6 +3769,15 @@ class AiAnalysisService {
       ]) {
         payload.remove(key);
       }
+      final maxTokens = payload['max_tokens'];
+      if (maxTokens is int) {
+        payload['max_tokens'] = AiTokenBudget.resolve(
+          config,
+          requested: maxTokens,
+          task: task,
+          preserveProbeBudget: preserveProbeBudget,
+        );
+      }
       return payload;
     }
     if (!isDeepSeekProvider(config)) return payload;
@@ -3711,6 +3788,15 @@ class AiAnalysisService {
         forceThinking ?? (allowThinking && (config.thinkingEnabled ?? false));
     if (!thinkingEnabled) {
       payload['thinking'] = <String, dynamic>{'type': 'disabled'};
+      final maxTokens = payload['max_tokens'];
+      if (maxTokens is int) {
+        payload['max_tokens'] = AiTokenBudget.resolve(
+          config,
+          requested: maxTokens,
+          task: task,
+          preserveProbeBudget: preserveProbeBudget,
+        );
+      }
       return payload;
     }
 
@@ -3727,8 +3813,14 @@ class AiAnalysisService {
     }
     payload.remove('temperature');
     final maxTokens = payload['max_tokens'];
-    if (maxTokens is int && maxTokens < 8192) {
-      payload['max_tokens'] = 8192;
+    if (maxTokens is int) {
+      payload['max_tokens'] = AiTokenBudget.resolve(
+        config,
+        requested: maxTokens,
+        task: task,
+        thinking: true,
+        preserveProbeBudget: preserveProbeBudget,
+      );
     }
     return payload;
   }
@@ -3741,6 +3833,8 @@ class AiAnalysisService {
     bool allowThinking = false,
     bool? forceThinking,
     String? reasoningEffortOverride,
+    AiBudgetTask task = AiBudgetTask.other,
+    bool preserveProbeBudget = false,
   }) {
     return _applyProviderOptions(
       payload,
@@ -3748,6 +3842,8 @@ class AiAnalysisService {
       allowThinking: allowThinking,
       forceThinking: forceThinking,
       reasoningEffortOverride: reasoningEffortOverride,
+      task: task,
+      preserveProbeBudget: preserveProbeBudget,
     );
   }
 
@@ -3772,6 +3868,7 @@ class AiAnalysisService {
     double temperature = 0.7,
     bool allowThinking = false,
     void Function(String partial)? onPartialResponse,
+    AiBudgetTask task = AiBudgetTask.vision,
   }) async {
     final dio = _createClient(config);
     final base64Image = base64Encode(imageBytes);
@@ -3804,6 +3901,7 @@ class AiAnalysisService {
         },
         config,
         allowThinking: allowThinking,
+        task: task,
       );
       if (onPartialResponse != null) {
         return _streamChat(
@@ -3813,6 +3911,7 @@ class AiAnalysisService {
           temperature: temperature,
           allowThinking: allowThinking,
           onPartialResponse: onPartialResponse,
+          task: task,
         );
       }
       final response = await AiTiming.measure(
@@ -3822,6 +3921,7 @@ class AiAnalysisService {
           '/chat/completions',
           data: payload,
           config: config,
+          task: task,
         ),
       );
       return _extractContentFromResponse(response);
@@ -3875,14 +3975,16 @@ class AiAnalysisService {
       },
       config,
       allowThinking: allowThinking,
+      task: task,
     );
     final response = await _retryPost(
       dio,
       '/chat/completions',
       data: fallbackPayload,
       config: config,
+      task: task,
     );
-    return response.data['choices'][0]['message']['content'] as String;
+    return _extractContentFromResponse(response);
   }
 
   static const _defaultAnalysisSystemPrompt = r'''你是一个专业的错题分析助手，专门帮助学生分析和理解错题。
@@ -7103,11 +7205,11 @@ class AiAnalysisService {
           ],
           'temperature': 0.1,
           'max_tokens': 50,
-        }, config),
+        }, config, task: AiBudgetTask.other),
         config: config,
+        task: AiBudgetTask.other,
       );
-      final content =
-          response.data['choices'][0]['message']['content'] as String;
+      final content = _extractContentFromResponse(response);
       final lower = content.toLowerCase();
       if (lower.contains('正确') && !lower.contains('不正')) {
         return AnswerVerdict.correct;

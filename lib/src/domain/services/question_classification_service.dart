@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/local/app_database.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_json_client.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_token_budget.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/taxonomy_repository.dart';
 import 'package:smart_wrong_notebook/src/data/services/knowledge_point_governance_service.dart';
@@ -253,6 +254,7 @@ class QuestionClassificationService {
           ],
           maxTokens: 1500,
           allowJsonModeFallback: true,
+          task: AiBudgetTask.classification,
         ),
       );
     } on AiJsonException catch (e) {

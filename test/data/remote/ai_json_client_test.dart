@@ -52,7 +52,8 @@ void main() {
       final payload = _client(server)
           .buildPayload(_deepseek, messages: _messages, maxTokens: 512);
       expect(payload['model'], 'deepseek-flash');
-      expect(payload['max_tokens'], 512);
+      // V1：DeepSeek 关闭思考时输出预算下限 4096。
+      expect(payload['max_tokens'], 4096);
       expect(payload['thinking'], {'type': 'disabled'});
       expect(payload['response_format'], {'type': 'json_object'});
       expect(payload['temperature'], 0.2);
@@ -422,7 +423,7 @@ void main() {
           .chatJson(_deepseek, messages: _messages, maxTokens: 300);
       expect(sent['model'], 'deepseek-flash');
       expect(sent['thinking'], {'type': 'disabled'});
-      expect(sent['max_tokens'], 300);
+      expect(sent['max_tokens'], 4096);
       expect(jsonEncode(sent), contains('"messages"'));
     });
   });

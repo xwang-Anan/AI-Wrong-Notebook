@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:smart_wrong_notebook/src/core/diagnostics/ai_timing.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_http_client.dart';
 import 'package:smart_wrong_notebook/src/data/remote/ai/ai_retry_policy.dart';
+import 'package:smart_wrong_notebook/src/data/remote/ai/ai_token_budget.dart';
 import 'package:smart_wrong_notebook/src/data/repositories/settings_repository.dart';
 import 'package:smart_wrong_notebook/src/domain/models/ai_provider_config.dart';
 
@@ -319,11 +320,18 @@ class AiJsonClient {
     bool json = true,
     bool thinking = false,
     bool allowJsonMode = true,
+    AiBudgetTask task = AiBudgetTask.other,
   }) {
+    final effectiveMaxTokens = AiTokenBudget.resolve(
+      config,
+      requested: maxTokens ?? 2048,
+      task: task,
+      thinking: thinking,
+    );
     final payload = <String, dynamic>{
       'model': config.model,
       'messages': messages,
-      'max_tokens': maxTokens ?? 2048,
+      'max_tokens': effectiveMaxTokens,
     };
     if (_isDeepSeek(config)) {
       // DeepSeek 默认开启思考；结构化抽取场景关闭以降低延迟并避免 content 为空。
@@ -367,6 +375,7 @@ class AiJsonClient {
     bool json = true,
     bool thinking = false,
     bool allowJsonModeFallback = false,
+    AiBudgetTask task = AiBudgetTask.other,
   }) async {
     _validateConfig(config);
     final dio = _client(config);
@@ -378,6 +387,7 @@ class AiJsonClient {
       temperature: temperature,
       json: json,
       thinking: thinking,
+      task: task,
     );
     _applyRestrictions(config, payload, await _restrictionsFor(config));
     try {
@@ -391,7 +401,12 @@ class AiJsonClient {
         sleep: _sleep,
         now: _now,
       );
-      content = _extractContent(response.data);
+      content = await _extractWithTruncationRetry(
+        dio: dio,
+        config: config,
+        payload: payload,
+        response: response,
+      );
     } on DioException catch (e) {
       final removable = _parametersToDrop(e, payload);
       if (removable.isNotEmpty) {
@@ -411,7 +426,12 @@ class AiJsonClient {
             sleep: _sleep,
             now: _now,
           );
-          content = _extractContent(fallbackResponse.data);
+          content = await _extractWithTruncationRetry(
+            dio: dio,
+            config: config,
+            payload: fallbackPayload,
+            response: fallbackResponse,
+          );
           final dropped = removable.toList()..sort();
           final notice = 'AI 服务不接受参数 ${dropped.join(', ')}，'
               '已去掉该参数重试成功（${config.displayName}/${config.model}）';
@@ -465,6 +485,55 @@ class AiJsonClient {
     bool thinking = false,
     CancelToken? cancelToken,
     void Function(String delta, String full)? onDelta,
+    AiBudgetTask task = AiBudgetTask.other,
+  }) async {
+    var budget = AiTokenBudget.resolve(
+      config,
+      requested: maxTokens ?? 2048,
+      task: task,
+      thinking: thinking,
+    );
+    var retried = false;
+    while (true) {
+      try {
+        return await _chatTextStreamingAttempt(
+          config,
+          messages: messages,
+          maxTokens: budget,
+          temperature: temperature,
+          json: json,
+          thinking: thinking,
+          cancelToken: cancelToken,
+          onDelta: onDelta,
+          task: task,
+        );
+      } on AiJsonException catch (e) {
+        if (retried || !AiTokenBudget.isTruncationFailure(e.message)) rethrow;
+        final next = AiTokenBudget.doubleForRetry(budget);
+        if (budget <= AiTokenBudget.probeMaxTokens || next <= budget) rethrow;
+        _logTruncationRetry(
+          config: config,
+          message: e.message,
+          from: budget,
+          to: next,
+          streaming: true,
+        );
+        budget = next;
+        retried = true;
+      }
+    }
+  }
+
+  Future<String> _chatTextStreamingAttempt(
+    AiProviderConfig config, {
+    required List<Map<String, dynamic>> messages,
+    int? maxTokens,
+    double temperature = 0.2,
+    bool json = true,
+    bool thinking = false,
+    CancelToken? cancelToken,
+    void Function(String delta, String full)? onDelta,
+    AiBudgetTask task = AiBudgetTask.other,
   }) async {
     _validateConfig(config);
     final dio = _client(config);
@@ -477,6 +546,7 @@ class AiJsonClient {
       temperature: temperature,
       json: json,
       thinking: thinking,
+      task: task,
     )..['stream'] = true;
     _applyRestrictions(config, payload, await _restrictionsFor(config));
     try {
@@ -536,6 +606,7 @@ class AiJsonClient {
       // SSE 行按字节切分：多字节 UTF-8 字符可能被拆到相邻 chunk，逐行解码避免中文乱码。
       final pending = <int>[];
       var truncated = false;
+      var reasoningSeen = false;
       void handleLine(String rawLine) {
         final line = rawLine.trim();
         if (!line.startsWith('data:')) return;
@@ -548,6 +619,13 @@ class AiJsonClient {
             final choice = choices.first as Map;
             if (choice['finish_reason'] == 'length') truncated = true;
             final delta = choice['delta'];
+            if (delta is Map) {
+              final reasoning =
+                  delta['reasoning_content'] ?? delta['reasoning'];
+              if (reasoning is String && reasoning.trim().isNotEmpty) {
+                reasoningSeen = true;
+              }
+            }
             if (delta is Map && delta['content'] is String) {
               final piece = delta['content'] as String;
               if (piece.isNotEmpty) {
@@ -584,11 +662,17 @@ class AiJsonClient {
       if (truncated) {
         throw const AiJsonException(
           AiJsonErrorKind.invalidJson,
-          'AI 输出达到最大长度被截断，未返回完整结果',
+          AiTokenBudget.truncatedMessage,
         );
       }
       final full = content.toString();
       if (full.trim().isEmpty) {
+        if (reasoningSeen) {
+          throw const AiJsonException(
+            AiJsonErrorKind.invalidJson,
+            AiTokenBudget.reasoningOnlyMessage,
+          );
+        }
         throw const AiJsonException(AiJsonErrorKind.invalidJson, 'AI 返回内容为空');
       }
       return full;
@@ -605,6 +689,7 @@ class AiJsonClient {
     int? maxTokens,
     double temperature = 0.2,
     bool allowJsonModeFallback = false,
+    AiBudgetTask task = AiBudgetTask.other,
   }) async {
     final text = await chatText(
       config,
@@ -613,8 +698,87 @@ class AiJsonClient {
       temperature: temperature,
       json: true,
       allowJsonModeFallback: allowJsonModeFallback,
+      task: task,
     );
     return parseJsonObject(text);
+  }
+
+  Future<String> _extractWithTruncationRetry({
+    required Dio dio,
+    required AiProviderConfig config,
+    required Map<String, dynamic> payload,
+    required Response<dynamic> response,
+  }) async {
+    String extractOnce(dynamic data) {
+      final kind = AiTokenBudget.detect(data);
+      if (kind == AiTruncationKind.length) {
+        throw const AiJsonException(
+          AiJsonErrorKind.invalidJson,
+          AiTokenBudget.truncatedMessage,
+        );
+      }
+      if (kind == AiTruncationKind.reasoningOnly) {
+        throw const AiJsonException(
+          AiJsonErrorKind.invalidJson,
+          AiTokenBudget.reasoningOnlyMessage,
+        );
+      }
+      return _extractContent(data);
+    }
+
+    try {
+      return extractOnce(response.data);
+    } on AiJsonException catch (e) {
+      if (!AiTokenBudget.isTruncationFailure(e.message)) rethrow;
+      final current = payload['max_tokens'];
+      if (current is! int || current <= AiTokenBudget.probeMaxTokens) rethrow;
+      final next = AiTokenBudget.doubleForRetry(current);
+      if (next <= current) rethrow;
+      _logTruncationRetry(
+        config: config,
+        message: e.message,
+        from: current,
+        to: next,
+        streaming: false,
+      );
+      final retryPayload = Map<String, dynamic>.from(payload)
+        ..['max_tokens'] = next;
+      try {
+        final retryResponse = await AiRetryPolicy.post<dynamic>(
+          dio,
+          '/chat/completions',
+          data: retryPayload,
+          maxRetries: 0,
+          baseDelay: retryDelay,
+          random: _random,
+          sleep: _sleep,
+          now: _now,
+        );
+        return extractOnce(retryResponse.data);
+      } on DioException catch (retryError) {
+        final kind = _classify(retryError);
+        throw AiJsonException(
+          kind,
+          _describeDio(retryError, kind),
+          statusCode: retryError.response?.statusCode,
+        );
+      }
+    }
+  }
+
+  void _logTruncationRetry({
+    required AiProviderConfig config,
+    required String message,
+    required int from,
+    required int to,
+    required bool streaming,
+  }) {
+    final finish = message.contains('思考过程') ? 'reasoning_only' : 'length';
+    final mode = streaming ? 'stream' : 'json';
+    debugPrint(
+      '[AiTokenBudget] 截断重试 provider=${config.displayName} '
+      'model=${config.model} mode=$mode finish=$finish max_tokens=$from->$to',
+    );
   }
 
   /// 6.6：获取可用模型列表（GET {baseUrl}/models）。

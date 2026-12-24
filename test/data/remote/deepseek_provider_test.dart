@@ -74,7 +74,8 @@ void main() {
       expect(payload['thinking'], <String, dynamic>{'type': 'disabled'});
       expect(payload.containsKey('reasoning_effort'), isFalse);
       expect(payload['temperature'], 0.7);
-      expect(payload['max_tokens'], 1200);
+      // V1：DeepSeek 关闭思考时输出预算下限 4096。
+      expect(payload['max_tokens'], 4096);
     });
 
     test('显式开启思考模式：固定推理强度、移除 temperature、提高输出预算', () {
@@ -105,7 +106,7 @@ void main() {
 
       expect(payload['thinking'], <String, dynamic>{'type': 'disabled'});
       expect(payload['temperature'], 0.7);
-      expect(payload['max_tokens'], 1200);
+      expect(payload['max_tokens'], 4096);
       expect(payload.containsKey('reasoning_effort'), isFalse);
     });
 
@@ -221,7 +222,8 @@ void main() {
         _kimiConfig,
       );
       expect(payload['model'], 'kimi-k2');
-      expect(payload['max_tokens'], 1200);
+      // V1：Kimi 业务请求输出预算下限 8192。
+      expect(payload['max_tokens'], 8192);
       for (final key in <String>[
         'temperature',
         'top_p',
