@@ -1037,7 +1037,7 @@ final Provider<AiUsageRepository> aiUsageRepositoryProvider =
 });
 
 /// V3：数据管理页的 Token 消耗汇总。
-final FutureProvider<AiUsageSummary> aiUsageSummaryProvider =
+final AutoDisposeFutureProvider<AiUsageSummary> aiUsageSummaryProvider =
     FutureProvider.autoDispose<AiUsageSummary>((ref) async {
   final repository = ref.watch(aiUsageRepositoryProvider);
   final records = await repository.allRecords();
