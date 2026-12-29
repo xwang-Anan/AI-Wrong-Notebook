@@ -3043,6 +3043,7 @@ class AiAnalysisService {
             imageDetail: 'high',
             temperature: 0.1,
             task: AiBudgetTask.vision,
+            usageTask: AiUsageTask.analysis,
           )
         : await _requestAiContent(
             config: config,
@@ -3793,6 +3794,7 @@ class AiAnalysisService {
       forceThinking: forceThinking,
       reasoningEffortOverride: reasoningEffortOverride,
       task: task,
+      usageTask: usageTask,
     );
     final response = await AiTiming.measure(
       'upload',
@@ -3911,6 +3913,7 @@ class AiAnalysisService {
     bool? forceThinking,
     String? reasoningEffortOverride,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
     bool preserveProbeBudget = false,
   }) {
     if (config.isKimiCoding) {
@@ -3927,7 +3930,8 @@ class AiAnalysisService {
       }
       // W1：按任务类型注入档位（保存并测试 preserveProbeBudget 时不加档）。
       if (!preserveProbeBudget) {
-        payload['reasoning_effort'] = kimiReasoningEffortFor(task);
+        payload['reasoning_effort'] =
+            kimiReasoningEffortFor(task, usageTask: usageTask);
       } else {
         payload.remove('reasoning_effort');
       }
@@ -4065,6 +4069,7 @@ class AiAnalysisService {
         config,
         allowThinking: allowThinking,
         task: task,
+        usageTask: usageTask,
       );
       if (onPartialResponse != null) {
         return _streamChat(

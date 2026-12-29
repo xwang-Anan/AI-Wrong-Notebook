@@ -185,8 +185,8 @@ class _ImageCropScreenState extends ConsumerState<ImageCropScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: Colors.black,
-      // V5/U3：上下控件占位，中间舞台独立区域；CropStage 统一内缩
-      // 64dp，保证极限拖拽时手柄触控区仍距屏边 ≥36dp。
+      // 上下控件占位，中间舞台独立区域；CropStage 安全区 40dp
+      // （手柄半宽 28 + 手势净距 12），初始图框落在照片边缘。
       body: Column(
         children: <Widget>[
           SafeArea(
