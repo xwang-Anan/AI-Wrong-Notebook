@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -184,11 +185,11 @@ class ImageProcessingService {
       // 缓存读取失败时继续重新生成。
     }
     try {
-      final processed = buildUploadJpeg(
-        original,
-        maxLongEdge: maxLongEdge,
-        quality: jpegQuality,
-      );
+      final processed = await Isolate.run(() => buildUploadJpeg(
+            original,
+            maxLongEdge: maxLongEdge,
+            quality: jpegQuality,
+          ));
       await cacheDir.create(recursive: true);
       final temp = File('${cacheFile.path}.tmp');
       await temp.writeAsBytes(processed, flush: true);
@@ -217,11 +218,11 @@ class ImageProcessingService {
       }
     } catch (_) {}
     try {
-      final processed = buildUploadJpeg(
-        original,
-        maxLongEdge: maxLongEdge,
-        quality: jpegQuality,
-      );
+      final processed = await Isolate.run(() => buildUploadJpeg(
+            original,
+            maxLongEdge: maxLongEdge,
+            quality: jpegQuality,
+          ));
       await cacheDir.create(recursive: true);
       await cacheFile.writeAsBytes(processed, flush: true);
       cacheMisses++;
@@ -252,7 +253,7 @@ class ImageProcessingService {
     } catch (_) {
       // 缓存读取失败时继续重新生成。
     }
-    final png = buildBinaryPng(original);
+    final png = await Isolate.run(() => buildBinaryPng(original));
     await cacheDir.create(recursive: true);
     final temp = File('${cacheFile.path}.tmp');
     await temp.writeAsBytes(png, flush: true);

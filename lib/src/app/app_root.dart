@@ -719,9 +719,13 @@ class ScaffoldWithNavBar extends StatelessWidget {
     final layout = AppLayout.of(context);
     final eink = isEinkMode(context);
 
-    // 宽屏 / 横屏：左侧导航栏（宽 96），内容区居中限制最大宽度。
+    // W9：布局只读当前 MediaQuery.sizeOf，Scaffold 以断点+方向为 key，
+    // 旋转/方向锁释放后强制根布局重建，不缓存 Size。
+    final shellKey = ValueKey<String>(
+        'shell-${layout.breakpoint.name}-${layout.isLandscape}');
     if (layout.useNavigationRail) {
       return Scaffold(
+        key: shellKey,
         backgroundColor: AppColors.paper,
         body: Row(
           children: [
@@ -773,8 +777,8 @@ class ScaffoldWithNavBar extends StatelessWidget {
       );
     }
 
-    // 竖屏 / 紧凑：底部导航。
     return Scaffold(
+      key: shellKey,
       backgroundColor: AppColors.paper,
       body: navigationShell,
       bottomNavigationBar: NavigationBar(

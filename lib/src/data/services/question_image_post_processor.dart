@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
@@ -121,10 +122,12 @@ class QuestionImagePostProcessor {
     final displayPath = _displayPathFor(record, sourcePath);
     try {
       await Directory(File(displayPath).parent.path).create(recursive: true);
-      final displayBytes = ImageProcessingService.buildDisplayJpeg(
-        bytes,
-        maxLongEdge: _imageProcessing.maxLongEdge,
-        quality: _imageProcessing.displayJpegQuality,
+      final displayBytes = await Isolate.run(
+        () => ImageProcessingService.buildDisplayJpeg(
+          bytes,
+          maxLongEdge: _imageProcessing.maxLongEdge,
+          quality: _imageProcessing.displayJpegQuality,
+        ),
       );
       await File(displayPath).writeAsBytes(displayBytes, flush: true);
     } catch (e) {

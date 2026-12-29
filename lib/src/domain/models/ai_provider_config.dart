@@ -53,14 +53,10 @@ class AiProviderConfig {
 
   /// Kimi 订阅会员（Kimi Code）：固定采样参数、思考参数与开放平台不同。
   bool get isKimiCoding {
-    final lowerId = id.toLowerCase();
-    final lowerUrl = effectiveBaseUrl.toLowerCase();
-    return lowerUrl.contains('api.kimi.com/coding') ||
-        lowerUrl.contains('kimi.com/coding') ||
-        lowerUrl.contains('api.moonshot.com/coding') ||
-        lowerUrl.contains('moonshot.com/coding') ||
-        (lowerId == 'kimi-coding' &&
-            (lowerUrl.contains('kimi.com') || lowerUrl.isEmpty));
+    // W6：host 解析判定，禁止 URL 子串 contains。
+    final host = Uri.tryParse(effectiveBaseUrl)?.host.toLowerCase() ?? '';
+    if (host == 'api.kimi.com') return true;
+    return id.toLowerCase() == 'kimi-coding' && effectiveBaseUrl.isEmpty;
   }
 
   String get effectiveBaseUrl {

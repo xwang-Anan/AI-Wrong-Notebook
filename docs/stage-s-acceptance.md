@@ -15,7 +15,7 @@
 | 计算题/填空题 | 曾对 generic/unknown 直接放行；非分数运算符漂移；分数÷分数误锚 | 形态粗检（generic/unknown 也拦截）、运算符漂移拦截、分数锚点优先；`test/data/remote/exercise_generation_p_test.dart`、`test/data/remote/exercise_generation_stage_jb_test.dart`、`test/stage_t_regression_test.dart` | 自动化 | 待 saito 样本 |
 | 应用题 | 几何词优先导致“画出长方形求面积”误判 | 应用题强信号优先于几何词；分类器矩阵测试；`test/stage_t_regression_test.dart` | 自动化 | 待 saito 样本 |
 | 识题/拆分 | 拆分整页手写继承串题；阅读圈选 evidence 超限；弱引用未降级 | 子题手写隔离、切空强制 inferred、单编号归属、复发集收窄、引用门槛收紧、阅读 evidence 上限进代码门；`test/stage_t_regression_test.dart`、`test/stage_u_regression_test.dart`、`test/stage_k_test.dart` | 自动化 | 待 saito 样本 |
-| 框选 | 横拍照片缩小、上下栏挤压、方向固定 | 方向跟随照片并锁定/恢复、边距 0、沉浸式全屏舞台；`test/features/capture/crop_screen_test.dart`、`test/stage_u_regression_test.dart` | 自动化｜真机观感待填 | 待 saito |
+| 框选 | 横拍照片缩小、上下栏挤压、方向固定 | 方向跟随照片并锁定/恢复、安全区等于手柄触控区（W8）；`test/features/capture/crop_screen_test.dart`、`test/stage_u_regression_test.dart` | 自动化｜真机观感待填 | 待 saito |
 | 原图入库/展示 | EXIF Orientation 未 bake、详情固定高 120 导致横躺存图 | JPEG/PNG 入库一次性扶正并清零原始方向标记；存量迁移可续跑；详情按宽等比完整显示；`image_orientation_migration_service_test.dart` | 自动化｜真机待填 | 待 saito |
 | 试卷管理/变式错题 | 删卷/换题/排序/归档/筛选缺口；变式答错未进错题本 | 仓库与预览页生命周期操作；变式错题建题、去重、改判撤销/恢复；`paper_attempt_service_test.dart`、`variant_wrong_question_service_test.dart` | 自动化 | 待 saito 样本 |
 
@@ -30,7 +30,7 @@
 | --- | --- | --- | --- | --- | --- |
 | S2-1 | 选择题作答 | 选择题四选项可读、可点选；字母/内容判题在断网/本地归一场景表现正确 | 待测 | `<填写>` | |
 | S2-2 | 判题改判 | 家长改判错题/变式题可撤销或恢复对应记录，掌握度同步重算且有可见反馈 | 待测 | `<填写>` | |
-| S2-3 | 框选方向 | 横拍照片进入框选为横屏、竖拍为竖屏；边距为 0、控件沉浸式悬浮、整图完整可见不裁切；退出恢复方向策略 | 待测 | `<填写>` | |
+| S2-3 | 框选方向 | 横拍照片进入框选为横屏、竖拍为竖屏；安全区等于手柄触控区、控件占位、整图完整可见不裁切；退出恢复方向策略 | 待测 | `<填写>` | |
 | S2-4 | 照片扶正 | EXIF 6/8/3 样本入库/展示/点击放大均正向；存量迁移后不重复旋转、失败可续跑 | 待测 | `<填写>` | |
 
 ## 挂起与禁止项

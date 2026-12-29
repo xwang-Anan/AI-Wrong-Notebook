@@ -6,6 +6,30 @@ import 'package:smart_wrong_notebook/src/domain/models/ai_usage_record.dart';
 /// 业务调用场景，用于决定 max_tokens 的下限。
 enum AiBudgetTask { vision, analysis, generation, classification, other }
 
+/// W1：Kimi reasoning_effort 分环节档位表（2026-12-25 实测）。
+/// 识图/分类=none，分析/判题/追问/验证/修复/复核=low，出题=high。
+/// 新增 AiBudgetTask/AiUsageTask 必须在此登记，未登记编译期报错（switch 穷举）。
+String kimiReasoningEffortFor(AiBudgetTask task, {AiUsageTask? usageTask}) {
+  if (usageTask != null) {
+    return switch (usageTask) {
+      AiUsageTask.vision => 'none',
+      AiUsageTask.classification => 'none',
+      AiUsageTask.generation => 'high',
+      AiUsageTask.analysis => 'low',
+      AiUsageTask.judge => 'low',
+      AiUsageTask.followUp => 'low',
+      AiUsageTask.other => 'low',
+    };
+  }
+  return switch (task) {
+    AiBudgetTask.vision => 'none',
+    AiBudgetTask.classification => 'none',
+    AiBudgetTask.generation => 'high',
+    AiBudgetTask.analysis => 'low',
+    AiBudgetTask.other => 'low',
+  };
+}
+
 extension AiBudgetTaskUsage on AiBudgetTask {
   AiUsageTask get usageTask => switch (this) {
         AiBudgetTask.vision => AiUsageTask.vision,
@@ -60,7 +84,12 @@ class AiTokenBudget {
         AiBudgetTask.other => deepSeekDefaultMinMaxTokens,
       };
     } else {
-      floor = 0;
+      // W6：Gemini 等其他服务商业务下限 4096，分析/出题 8192。
+      floor = switch (task) {
+        AiBudgetTask.analysis => 8192,
+        AiBudgetTask.generation => 8192,
+        _ => 4096,
+      };
     }
     if (thinking && floor < thinkingMinMaxTokens) return thinkingMinMaxTokens;
     return floor;

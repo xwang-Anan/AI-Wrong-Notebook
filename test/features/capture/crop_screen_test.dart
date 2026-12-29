@@ -433,7 +433,7 @@ void main() {
       expect(pixels.height, greaterThan(0));
     });
 
-    testWidgets('V5/U3 手柄拖到极限时触控区整体距舞台边缘 ≥36dp', (WidgetTester tester) async {
+    testWidgets('W8 安全区等于手柄触控半宽，极限图框落在照片边上', (WidgetTester tester) async {
       final controller = CropSelectionController();
       await _pumpStage(
         tester,
@@ -452,9 +452,8 @@ void main() {
           stageGlobal(tester, crop.topLeft), const Offset(-500, -500));
       await tester.pump();
       final dragged = controller.selectionRectOnScreen;
-      final halfTouch = controller.handleTouchSize / 2;
-      expect(dragged.left - halfTouch, greaterThanOrEqualTo(36));
-      expect(dragged.top - halfTouch, greaterThanOrEqualTo(36));
+      expect(dragged.left, closeTo(rect.left, 0.5));
+      expect(dragged.top, closeTo(rect.top, 0.5));
     });
   });
 }

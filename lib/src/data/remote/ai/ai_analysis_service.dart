@@ -586,6 +586,13 @@ class AiAnalysisService {
         throw const FormatException('当前 Key 没有可用模型');
       }
       final models = modelIds.toList()..sort();
+      // W6：fetchModels 记一行，usage 未知不伪造。
+      await _recordUsage(
+        config: config,
+        data: null,
+        budgetTask: AiBudgetTask.other,
+        usageTask: AiUsageTask.other,
+      );
       return models;
     } on DioException catch (e) {
       throw AiAnalysisException(_dioErrorMessage(e));
@@ -2595,16 +2602,13 @@ class AiAnalysisService {
     if (stepContradiction != null) return stepContradiction;
 
     final finalTokens = _extractLikelyConclusionTokens(analysis.finalAnswer);
-    final derivationTokens = _extractLikelyConclusionTokens(
-      analysis.finalAnswerDerivation,
-    );
-    final stepConclusionTokens = <String>{
-      for (final step in analysis.steps.reversed.take(2))
-        ..._extractLikelyConclusionTokens(step),
-    };
+    // W10：只比答案栏与步骤最后一步结论；中间量与 derivation 不参与，
+    // 避免 465/19 等中间结果误报。提取不可靠判未核对而非不一致。
+    final stepConclusionTokens = analysis.steps.isEmpty
+        ? <String>{}
+        : _extractLikelyConclusionTokens(analysis.steps.last);
 
-    if (finalTokens.isEmpty ||
-        derivationTokens.isEmpty && stepConclusionTokens.isEmpty) {
+    if (finalTokens.isEmpty || stepConclusionTokens.isEmpty) {
       return const _ConsistencyCheck(
         isSuspicious: false,
         isUnverifiable: true,
@@ -2622,26 +2626,7 @@ class AiAnalysisService {
       );
     }
 
-    if (derivationTokens.isNotEmpty &&
-        finalTokens.intersection(derivationTokens).isEmpty) {
-      return _ConsistencyCheck(
-        isSuspicious: true,
-        isUnverifiable: false,
-        note:
-            'finalAnswer 提取为 ${finalTokens.join(', ')}，答案来源提取为 ${derivationTokens.join(', ')}。',
-      );
-    }
 
-    if (derivationTokens.isNotEmpty &&
-        stepConclusionTokens.isNotEmpty &&
-        derivationTokens.intersection(stepConclusionTokens).isEmpty) {
-      return _ConsistencyCheck(
-        isSuspicious: true,
-        isUnverifiable: false,
-        note:
-            '答案来源提取为 ${derivationTokens.join(', ')}，步骤最终结论提取为 ${stepConclusionTokens.join(', ')}。',
-      );
-    }
 
     return const _ConsistencyCheck(
       isSuspicious: false,
@@ -3054,7 +3039,7 @@ class AiAnalysisService {
             systemPrompt: _consistencyVerifierSystemPrompt,
             prompt: prompt,
             imageBytes: imageBytes,
-            maxTokens: 1200,
+            maxTokens: 8192,
             imageDetail: 'high',
             temperature: 0.1,
             task: AiBudgetTask.vision,
@@ -3063,7 +3048,7 @@ class AiAnalysisService {
             config: config,
             systemPrompt: _consistencyVerifierSystemPrompt,
             prompt: prompt,
-            maxTokens: 1000,
+            maxTokens: 8192,
             temperature: 0.1,
             task: AiBudgetTask.other,
             usageTask: AiUsageTask.analysis,
@@ -3192,6 +3177,21 @@ class AiAnalysisService {
     }
 
     if (verification.isConsistent) {
+      // W3 双门：复核器 consistent 且本地一致性检查通过才放行；
+      // 本地仍可疑（19/20 类）不得静默落库，转人工核对。
+      final localCheck = _detectAnalysisConsistencyIssue(
+        analysis,
+        questionText: questionText,
+        studentHandwriting: studentHandwriting,
+        includeReviewTriggers: false,
+      );
+      if (localCheck.isSuspicious) {
+        return analysis.copyWith(
+          consistencyStatus: AnalysisConsistencyStatus.needsReview,
+          consistencyNote: '复核器判一致但本地检查仍发现不一致：${localCheck.note}',
+          wasVerifierUsed: true,
+        );
+      }
       if (existingViolations.isNotEmpty) {
         return analysis.copyWith(
           mistakeReason: validatedExisting!.detail.trim().isNotEmpty
@@ -3922,9 +3922,14 @@ class AiAnalysisService {
         'presence_penalty',
         'frequency_penalty',
         'thinking',
-        'reasoning_effort',
       ]) {
         payload.remove(key);
+      }
+      // W1：按任务类型注入档位（保存并测试 preserveProbeBudget 时不加档）。
+      if (!preserveProbeBudget) {
+        payload['reasoning_effort'] = kimiReasoningEffortFor(task);
+      } else {
+        payload.remove('reasoning_effort');
       }
       final maxTokens = payload['max_tokens'];
       if (maxTokens is int) {
@@ -4105,7 +4110,7 @@ class AiAnalysisService {
             ],
             'generationConfig': {
               'temperature': temperature,
-              'maxOutputTokens': maxTokens,
+              'maxOutputTokens': AiTokenBudget.resolve(config, requested: maxTokens, task: task),
             },
           },
         );
@@ -4244,6 +4249,8 @@ class AiAnalysisService {
 - extractedQuestionText 保留尽量忠实的识别结果
 - normalizedQuestionText 只保留印刷题干（可含选项、材料、小题），不得混入学生手写答案/步骤或教师批改痕迹；无法确认属于印刷题干的内容不要放入
 - 如果图片无法识别出有效题目，两个文本字段都返回空字符串
+- W11 拆题判据：小题数量只认印刷题干的问句与题号；学生手写尝试、订正、批改叉勾永不构成新小题，同一题多处手写合并进 studentHandwriting 并注明先后尝试；禁止按答题区域数拆题
+- W11 表格转写：题干含表格时必须逐格转写进 printedQuestionText 与 normalizedQuestionText（表头与每格数据，用 | 分隔行列）；转写不清的格标 [不清] 待核对，不得省略整表、不得称数据缺失
 - 如果内容包含 LaTeX，必须先生成合法 JSON：所有 LaTeX 反斜杠都写成 JSON 转义形式，例如 \\frac、\\times、\\(x\\)、\\[x\\]
 - 方程组或多行公式必须使用 KaTeX 兼容的 aligned 或 cases 环境，例如 \\begin{cases} x+y=5 \\\\ x-y=1 \\end{cases}，不要使用 \\newline
 - 不要在 JSON 字符串内部直接换行；换行必须写成 \\n

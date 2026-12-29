@@ -87,14 +87,12 @@ class AiJsonClient {
   static final Map<String, Set<String>> _restrictedParamsByModel =
       <String, Set<String>>{};
 
+  // W1/T14：thinking、max_tokens、temperature 永不进自动去参名单；
+  // 仅 reasoning_effort（及既有 response_format/stream_options 功能降级）可去。
   static const Set<String> _removableParameters = <String>{
-    'temperature',
-    'top_p',
-    'presence_penalty',
-    'frequency_penalty',
+    'reasoning_effort',
     'response_format',
     'stream_options',
-    'n',
   };
 
   /// 读取已保存的限制时只保留明确点名的非关键参数，避免历史记录里的
@@ -390,6 +388,7 @@ class AiJsonClient {
     bool thinking = false,
     bool allowJsonMode = true,
     AiBudgetTask task = AiBudgetTask.other,
+    AiUsageTask? usageTask,
   }) {
     final effectiveMaxTokens = AiTokenBudget.resolve(
       config,
@@ -407,8 +406,12 @@ class AiJsonClient {
       payload['thinking'] = {'type': thinking ? 'enabled' : 'disabled'};
       if (!thinking) payload['temperature'] = temperature;
     } else if (!config.isKimiCoding) {
-      // Kimi 订阅会员（Kimi Code）固定采样参数，传 temperature 等会 400。
       payload['temperature'] = temperature;
+    }
+    if (config.isKimiCoding) {
+      // W1：统一入口按任务类型注入档位；DeepSeek/其他服务商不注入。
+      payload['reasoning_effort'] =
+          kimiReasoningEffortFor(task, usageTask: usageTask);
     }
     if (json &&
         allowJsonMode &&
@@ -458,6 +461,7 @@ class AiJsonClient {
       json: json,
       thinking: thinking,
       task: task,
+      usageTask: usageTask,
     );
     _applyRestrictions(config, payload, await _restrictionsFor(config));
     try {
@@ -639,6 +643,7 @@ class AiJsonClient {
       json: json,
       thinking: thinking,
       task: task,
+      usageTask: usageTask,
     )
       ..['stream'] = true
       ..['stream_options'] = <String, dynamic>{'include_usage': true};

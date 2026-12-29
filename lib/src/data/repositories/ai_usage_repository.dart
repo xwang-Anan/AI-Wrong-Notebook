@@ -5,9 +5,12 @@ import 'package:smart_wrong_notebook/src/domain/services/ai_usage_recorder.dart'
 
 /// 将每次 AI 响应的 token 用量写入数据库；写入失败由调用方兜底，不阻塞业务。
 class DriftAiUsageRecorder implements AiUsageRecorder {
-  DriftAiUsageRecorder(this.db);
+  DriftAiUsageRecorder(this.db, {this.onRecorded});
 
   final AppDatabase db;
+
+  /// W2：写入成功后回调（providers 注入 invalidate 汇总）。
+  final void Function()? onRecorded;
 
   @override
   Future<void> record(AiUsageRecord record) async {
@@ -24,6 +27,7 @@ class DriftAiUsageRecorder implements AiUsageRecorder {
             isTruncationRetry: Value(record.isTruncationRetry),
           ),
         );
+    onRecorded?.call();
   }
 }
 

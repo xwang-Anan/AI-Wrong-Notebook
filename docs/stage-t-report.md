@@ -14,7 +14,7 @@
 
 | 项 | 改动文件（主要） | 测试/证据 | 未验证 |
 | --- | --- | --- | --- |
-| T1 框选方向 | `lib/src/features/capture/presentation/image_crop_screen.dart`、`crop_geometry.dart` | 边距 0、沉浸式全屏舞台、进入锁定横竖方向并退出恢复；`test/features/capture/crop_screen_test.dart` | BOOX 横竖观感待 saito |
+| T1 框选方向 | `lib/src/features/capture/presentation/image_crop_screen.dart`、`crop_geometry.dart` | 安全区等于手柄触控区（W8）、进入锁定横竖方向并退出恢复；`test/features/capture/crop_screen_test.dart` | BOOX 横竖观感待 saito |
 | T2 原图入库扶正 | `lib/src/data/files/image_storage_service.dart`、新增 `image_orientation_migration_service.dart`、`app_root.dart`、`question_detail_screen.dart` | JPEG/PNG 入库按 EXIF 一次 bake 并清标记；存量逐批迁移、失败留记录可续跑；详情去固定 120 高、等比完整显示；`image_orientation_migration_service_test.dart` 6 项通过 | EXIF 6/8/3 真机样本、存量设备迁移待 saito |
 | T3 干扰项逐字 | `lib/src/data/remote/ai/ai_analysis_service.dart` | `kDistractorPromptVerbatim` 逐字常量并在分支/通用提示词使用；`exercise_generation_p_test.dart` 断言原文；全仓 grep 命中 1 处常量 | 真实模型输出质量待样本 |
 | T4 形态门补全 | `lib/src/domain/models/exercise_generation_spec.dart` | unknown 粗检、非分数运算符漂移、分数÷分数优先锚点；新增 `test/stage_t_regression_test.dart` | 真实模型漂移样本 |
