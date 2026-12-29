@@ -87,9 +87,10 @@ class AiJsonClient {
   static final Map<String, Set<String>> _restrictedParamsByModel =
       <String, Set<String>>{};
 
-  // W1/T14：thinking、max_tokens、temperature 永不进自动去参名单；
-  // 仅 reasoning_effort（及既有 response_format/stream_options 功能降级）可去。
+  // T14/W1：thinking、max_tokens 永不进自动去参名单；temperature 等采样参数
+  // 与 reasoning_effort、response_format/stream_options 仅在 400 明确点名时可去。
   static const Set<String> _removableParameters = <String>{
+    'temperature',
     'reasoning_effort',
     'response_format',
     'stream_options',

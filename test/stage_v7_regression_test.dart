@@ -368,7 +368,7 @@ void main() {
     expect(repaired.consistencyStatus, AnalysisConsistencyStatus.repaired);
     expect(bodies, hasLength(1));
     final payload = jsonDecode(bodies.single) as Map<String, dynamic>;
-    expect(payload['max_tokens'], 4096);
+    expect(payload['max_tokens'], 8192); // W6 复核预算下限
     expect(payload['thinking'], <String, dynamic>{'type': 'disabled'});
     expect(usage.records, hasLength(1));
     expect(usage.records.single.task, AiUsageTask.analysis);

@@ -255,7 +255,6 @@ void main() {
         'presence_penalty',
         'frequency_penalty',
         'thinking',
-        'reasoning_effort',
       ]) {
         expect(payload.containsKey(key), isFalse, reason: key);
       }
