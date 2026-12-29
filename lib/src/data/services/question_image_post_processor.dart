@@ -122,11 +122,15 @@ class QuestionImagePostProcessor {
     final displayPath = _displayPathFor(record, sourcePath);
     try {
       await Directory(File(displayPath).parent.path).create(recursive: true);
+      // 先把参数取到局部变量：闭包若直接读 _imageProcessing 会捕获 this
+      // （含数据库等不可发送对象），Isolate.run 会抛错导致展示图生成失败。
+      final maxLongEdge = _imageProcessing.maxLongEdge;
+      final displayQuality = _imageProcessing.displayJpegQuality;
       final displayBytes = await Isolate.run(
         () => ImageProcessingService.buildDisplayJpeg(
           bytes,
-          maxLongEdge: _imageProcessing.maxLongEdge,
-          quality: _imageProcessing.displayJpegQuality,
+          maxLongEdge: maxLongEdge,
+          quality: displayQuality,
         ),
       );
       await File(displayPath).writeAsBytes(displayBytes, flush: true);
