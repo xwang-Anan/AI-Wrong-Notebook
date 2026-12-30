@@ -433,7 +433,7 @@ void main() {
       expect(pixels.height, greaterThan(0));
     });
 
-    testWidgets('V5/U3 手柄拖到极限时触控区整体距舞台边缘 ≥36dp', (WidgetTester tester) async {
+    testWidgets('W8 初始图框落在照片边缘，安全区含手势净距', (WidgetTester tester) async {
       final controller = CropSelectionController();
       await _pumpStage(
         tester,
@@ -442,6 +442,18 @@ void main() {
         controller: controller,
       );
       final rect = controller.imageRect;
+      // 进入框选：图框与照片边缘完全重合。
+      expect(controller.selectionRectOnScreen, rect);
+      expect(CropStage.handleEdgeInset, 40);
+      // 手柄触控区距舞台边 ≥12dp，不贴屏边触发系统手势。
+      expect(rect.left - CropStage.handleTouchSize / 2,
+          greaterThanOrEqualTo(CropStage.gestureClearance));
+      expect(rect.top - CropStage.handleTouchSize / 2,
+          greaterThanOrEqualTo(CropStage.gestureClearance));
+      expect(400 - rect.right - CropStage.handleTouchSize / 2,
+          greaterThanOrEqualTo(CropStage.gestureClearance));
+      expect(600 - rect.bottom - CropStage.handleTouchSize / 2,
+          greaterThanOrEqualTo(CropStage.gestureClearance));
       expect(rect.left, greaterThanOrEqualTo(CropStage.handleEdgeInset));
       expect(rect.top, greaterThanOrEqualTo(CropStage.handleEdgeInset));
       expect(rect.right, lessThanOrEqualTo(400 - CropStage.handleEdgeInset));
@@ -452,9 +464,8 @@ void main() {
           stageGlobal(tester, crop.topLeft), const Offset(-500, -500));
       await tester.pump();
       final dragged = controller.selectionRectOnScreen;
-      final halfTouch = controller.handleTouchSize / 2;
-      expect(dragged.left - halfTouch, greaterThanOrEqualTo(36));
-      expect(dragged.top - halfTouch, greaterThanOrEqualTo(36));
+      expect(dragged.left, closeTo(rect.left, 0.5));
+      expect(dragged.top, closeTo(rect.top, 0.5));
     });
   });
 }

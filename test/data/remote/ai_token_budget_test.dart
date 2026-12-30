@@ -155,7 +155,7 @@ void main() {
       );
     });
 
-    test('其他服务商不抬高预算，截断重试双倍且封顶 32768', () {
+    test('W6 其他服务商分析预算下限 8192，截断重试双倍且封顶 32768', () {
       final custom = _deepseek.copyWith(
         id: 'custom',
         baseUrl: 'https://proxy.example.com/v1',
@@ -163,7 +163,7 @@ void main() {
       expect(
         AiTokenBudget.resolve(custom,
             requested: 1200, task: AiBudgetTask.analysis),
-        1200,
+        8192,
       );
       expect(AiTokenBudget.doubleForRetry(4096), 8192);
       expect(AiTokenBudget.doubleForRetry(20000), 32768);

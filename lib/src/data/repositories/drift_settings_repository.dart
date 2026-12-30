@@ -41,8 +41,8 @@ class DriftSettingsRepository implements SettingsRepository {
       thinkingEnabled: thinking == null ? null : thinking == '1',
       reasoningEffort: reasoningEffort,
     );
-    // 6.6：本地/内网无密钥模型允许空 Key；云端服务商缺少 Key 仍视为未配置。
-    if (apiKey == null && !config.allowsEmptyKey) return null;
+    // W4：旧预设迁移只看预设 id，空 Key 不得在迁移判断前返回；
+    // 迁移保留地址/模型，Key 为空保持为空，界面明示需补 Key。
     if (config.isRemovedPreset) {
       final legacyName = config.displayName;
       config = config.migrateRemovedPresetToCustom();
@@ -51,6 +51,9 @@ class DriftSettingsRepository implements SettingsRepository {
         AiProviderConfig.legacyPresetMigrationSettingKey,
         legacyName,
       );
+    }
+    if (apiKey == null && !config.allowsEmptyKey && config.id != 'custom') {
+      return null;
     }
     if (config.effectiveBaseUrl != config.baseUrl) {
       final migrated = config.copyWith(baseUrl: config.effectiveBaseUrl);

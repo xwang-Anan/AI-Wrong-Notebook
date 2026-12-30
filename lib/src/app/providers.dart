@@ -122,7 +122,8 @@ final Provider<AiAnalysisService> aiAnalysisServiceProvider =
     settingsRepository: ref.read(settingsRepositoryProvider),
     questionRepository: ref.read(questionRepositoryProvider),
     deferConsistencyReview: true,
-    usageRecorder: DriftAiUsageRecorder(ref.read(appDatabaseProvider)),
+    usageRecorder: DriftAiUsageRecorder(ref.read(appDatabaseProvider),
+        onRecorded: () => ref.invalidate(aiUsageSummaryProvider)),
     materialContextLoader: (materialId) =>
         ref.read(materialServiceProvider).contextText(materialId),
   );
@@ -849,7 +850,8 @@ final Provider<QuestionClassificationService>
     db: ref.watch(appDatabaseProvider),
     taxonomy: ref.watch(taxonomyRepositoryProvider),
     settingsRepository: ref.watch(settingsRepositoryProvider),
-    usageRecorder: DriftAiUsageRecorder(ref.watch(appDatabaseProvider)),
+    usageRecorder: DriftAiUsageRecorder(ref.watch(appDatabaseProvider),
+        onRecorded: () => ref.invalidate(aiUsageSummaryProvider)),
     governance: ref.watch(knowledgePointGovernanceServiceProvider),
   );
 });
@@ -1035,8 +1037,8 @@ final Provider<AiUsageRepository> aiUsageRepositoryProvider =
 });
 
 /// V3：数据管理页的 Token 消耗汇总。
-final FutureProvider<AiUsageSummary> aiUsageSummaryProvider =
-    FutureProvider<AiUsageSummary>((ref) async {
+final AutoDisposeFutureProvider<AiUsageSummary> aiUsageSummaryProvider =
+    FutureProvider.autoDispose<AiUsageSummary>((ref) async {
   final repository = ref.watch(aiUsageRepositoryProvider);
   final records = await repository.allRecords();
   return buildAiUsageSummary(records);
